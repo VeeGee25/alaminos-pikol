@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (spec §9). Components use these through Tailwind utilities
+ * (bg-primary, text-muted, border-border, ...). No hex values in components.
+ */
+@theme static {
+  --color-primary: #1f6b45;
+  --color-primary-hover: #175536;
+  --color-primary-light: #dcefe3;
+  --color-primary-dark: #143f2a;
+  --color-primary-deep: #0f3221;
+  --color-on-primary: #ffffff;
+
+  --color-background: #faf6ec;
+  --color-surface: #fffdf7;
+  --color-border: #e8e1cf;
+
+  --color-text: #1c2421;
+  --color-muted: #5f6b64;
+
+  --color-accent: #c9d94b;
+  --color-on-accent: #1c2421;
+
+  /* Illustration palette (landing artwork only). */
+  --color-sea: #bfe0d4;
+  --color-sea-deep: #86bfa9;
+  --color-sand: #f3e9cf;
+  --color-leaf: #2f8a5b;
+
+  /* Status colors: each has a strong (text/icon) and a soft (fill) shade. */
+  --color-pending: #92400e;
+  --color-pending-soft: #fef3c7;
+  --color-booked: #1f6b45;
+  --color-booked-soft: #dcefe3;
+  --color-closed: #4b5563;
+  --color-closed-soft: #e5e7eb;
+  --color-openplay: #4d5a0f;
+  --color-openplay-soft: #eef3c4;
+  --color-error: #b42318;
+  --color-error-soft: #fde8e6;
+  --color-success: #1f6b45;
+  --color-success-soft: #dcefe3;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Keep anchored sections clear of the sticky header. */
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-light);
+  }
+}
+
+/* Leaflet map pin (divIcon) and stacking below the sticky header / bottom nav. */
+@layer components {
+  .map-pin {
+    width: 28px;
+    height: 28px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--color-primary);
+    border: 3px solid var(--color-surface);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  }
+
+  .leaflet-container {
+    z-index: 0;
+    font-family: var(--font-sans);
+  }
+}
+
+@layer components {
+  .timeline-gap {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--color-error-soft) 0 3px,
+      var(--color-error) 3px 5px
+    );
+  }
+}

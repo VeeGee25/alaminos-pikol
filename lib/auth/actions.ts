@@ -1,0 +1,197 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { OAUTH_PROVIDERS, SITE_URL } from "@/lib/config";
+import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile, postAuthRedirectPath } from "@/lib/auth/guards";
+import {
+  forgotPasswordSchema,
+  safeNextPath,
+  signInSchema,
+  signUpSchema,
+  updatePasswordSchema,
+} from "@/lib/validators/auth";
+import { profileSchema } from "@/lib/validators/profile";
+
+/** Shape returned to useActionState forms. */
+export interface FormState {
+  error?: string;
+  message?: string;
+  fieldErrors?: Record<string, string[] | undefined>;
+  /** Echo of submitted values so the form can keep them after an error. */
+  values?: Record<string, string>;
+}
+
+function fieldErrors(error: z.ZodError) {
+  return z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
+}
+
+/** Origin of the current request (so redirects work on localhost and 127.0.0.1 alike). */
+async function requestOrigin(): Promise<string> {
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin && /^https?:\/\//.test(origin)) return origin;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return host ? `${proto}://${host}` : SITE_URL;
+}
+
+function str(formData: FormData, key: string): string {
+  const v = formData.get(key);
+  return typeof v === "string" ? v : "";
+}
+
+// ---------------------------------------------------------------------------
+// Email + password
+// ---------------------------------------------------------------------------
+
+export async function signInWithPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { email: str(formData, "email") };
+  const next = safeNextPath(str(formData, "next"));
+  const parsed = signInSchema.safeParse({ email: values.email, password: str(formData, "password") });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    if (error.code === "email_not_confirmed") {
+      return { error: "Please confirm your email first. Check your inbox for the link.", values };
+    }
+    if (error.code === "invalid_credentials") {
+      return { error: "Wrong email or password.", values };
+    }
+    return { error: error.message, values };
+  }
+
+  redirect(await postAuthRedirectPath(next));
+}
+
+export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { email: str(formData, "email") };
+  const next = safeNextPath(str(formData, "next"));
+  const parsed = signUpSchema.safeParse({
+    email: values.email,
+    password: str(formData, "password"),
+    confirm_password: str(formData, "confirm_password"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const supabase = await createClient();
+  const origin = await requestOrigin();
+  const { error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    // The confirmation email links to /auth/confirm?…&next=<this URL>; see supabase/templates.
+    options: { emailRedirectTo: `${origin}${next}` },
+  });
+  if (error) {
+    if (error.code === "weak_password") return { fieldErrors: { password: [error.message] }, values };
+    return { error: error.message, values };
+  }
+
+  // Same message whether or not the email already exists (no account enumeration).
+  return {
+    message: `We sent a confirmation link to ${parsed.data.email}. Open it to finish creating your account.`,
+  };
+}
+
+export async function requestPasswordReset(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { email: str(formData, "email") };
+  const parsed = forgotPasswordSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const supabase = await createClient();
+  const origin = await requestOrigin();
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/update-password`,
+  });
+
+  return { message: "If an account exists for that email, we sent a link to reset your password." };
+}
+
+export async function updatePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = updatePasswordSchema.safeParse({
+    password: str(formData, "password"),
+    confirm_password: str(formData, "confirm_password"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "same_password") {
+      return { fieldErrors: { password: ["Choose a password different from your current one."] } };
+    }
+    return { error: error.message };
+  }
+
+  redirect(await postAuthRedirectPath("/"));
+}
+
+// ---------------------------------------------------------------------------
+// OAuth (Google, Facebook)
+// ---------------------------------------------------------------------------
+
+const providerSchema = z.enum(OAUTH_PROVIDERS);
+
+export async function signInWithOAuth(formData: FormData): Promise<void> {
+  const provider = providerSchema.safeParse(str(formData, "provider"));
+  const next = safeNextPath(str(formData, "next"));
+  if (!provider.success) redirect("/login?error=unknown_provider");
+
+  const supabase = await createClient();
+  const origin = await requestOrigin();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: provider.data,
+    options: {
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      scopes: provider.data === "facebook" ? "email public_profile" : undefined,
+    },
+  });
+  if (error || !data.url) {
+    redirect(`/login?error=oauth_failed&next=${encodeURIComponent(next)}`);
+  }
+  redirect(data.url);
+}
+
+// ---------------------------------------------------------------------------
+// Sign out
+// ---------------------------------------------------------------------------
+
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/");
+}
+
+// ---------------------------------------------------------------------------
+// Profile
+// ---------------------------------------------------------------------------
+
+export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = {
+    full_name: str(formData, "full_name"),
+    mobile_number: str(formData, "mobile_number"),
+    avatar_url: str(formData, "avatar_url"),
+  };
+  const mode = str(formData, "mode") === "onboarding" ? "onboarding" : "settings";
+  const next = safeNextPath(str(formData, "next"));
+
+  const session = await getSessionProfile();
+  if (!session) redirect(`/login?next=${encodeURIComponent(mode === "onboarding" ? "/onboarding" : "/settings")}`);
+
+  const parsed = profileSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update(parsed.data)
+    .eq("id", session.userId);
+  if (error) return { error: "Could not save your profile. Please try again.", values };
+
+  if (mode === "onboarding") redirect(next);
+  return { message: "Profile saved.", values: { ...values, mobile_number: parsed.data.mobile_number } };
+}

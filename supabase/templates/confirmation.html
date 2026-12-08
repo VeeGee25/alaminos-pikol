@@ -1,0 +1,13 @@
+<div style="font-family: Arial, Helvetica, sans-serif; background: #faf6ec; padding: 24px; color: #1c2421;">
+  <div style="max-width: 480px; margin: 0 auto; background: #fffdf7; border: 1px solid #e8e1cf; border-radius: 16px; padding: 24px;">
+    <h1 style="margin: 0 0 12px; font-size: 22px; color: #1f6b45;">Alaminos Pikol</h1>
+    <p style="margin: 0 0 16px;">Welcome! Confirm your email to start booking pickleball courts in Alaminos City.</p>
+    <p style="margin: 0 0 24px;">
+      <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}"
+         style="display: inline-block; background: #1f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 20px; border-radius: 12px;">
+        Confirm my email
+      </a>
+    </p>
+    <p style="margin: 0; font-size: 13px; color: #5f6b64;">If you didn't sign up, you can ignore this email.</p>
+  </div>
+</div>

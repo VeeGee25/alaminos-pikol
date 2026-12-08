@@ -1,0 +1,49 @@
+"use client";
+
+import { useActionState } from "react";
+import type { FormState } from "@/lib/auth/actions";
+import { updateVenuePolicy } from "@/lib/owner/actions";
+import { CUTOFF_OPTIONS, cutoffLabel } from "@/lib/venues/constants";
+import { FormError } from "@/components/ui/FormError";
+import { FormMessages } from "@/components/ui/FormMessages";
+import { Label } from "@/components/ui/Label";
+import { Select } from "@/components/ui/Select";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { TextareaField } from "@/components/ui/Textarea";
+
+export function PolicyForm({ venueId, defaults }: { venueId: string; defaults: { cutoff: number; note: string } }) {
+  const [state, action] = useActionState<FormState, FormData>(updateVenuePolicy, {});
+  const v = state.values;
+  const options = CUTOFF_OPTIONS.includes(defaults.cutoff) ? CUTOFF_OPTIONS : [...CUTOFF_OPTIONS, defaults.cutoff].sort((a, b) => a - b);
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      <FormMessages state={state} />
+      <input type="hidden" name="venue_id" value={venueId} />
+      <div>
+        <Label htmlFor="cancellation_cutoff_hours">Players can cancel</Label>
+        <Select
+          id="cancellation_cutoff_hours"
+          name="cancellation_cutoff_hours"
+          defaultValue={v?.cancellation_cutoff_hours ?? String(defaults.cutoff)}
+        >
+          {options.map((h) => (
+            <option key={h} value={h}>
+              {cutoffLabel(h)}
+            </option>
+          ))}
+        </Select>
+        <FormError message={state.fieldErrors?.cancellation_cutoff_hours?.[0]} />
+      </div>
+      <TextareaField
+        name="cancellation_policy_note"
+        label="Policy note (optional)"
+        rows={3}
+        placeholder="e.g. Down payments are non-refundable for no-shows. Rain-outs can be rebooked."
+        hint="Shown to players before they book."
+        defaultValue={v?.cancellation_policy_note ?? defaults.note}
+        errors={state.fieldErrors?.cancellation_policy_note}
+      />
+      <SubmitButton pendingText="Saving…">Save policy</SubmitButton>
+    </form>
+  );
+}

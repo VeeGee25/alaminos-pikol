@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { APP_NAME, COPYRIGHT_YEAR, TAGLINE } from "@/lib/config";
+import { Container } from "./Container";
+import { LogoMark } from "./Logo";
+
+const LINKS = [
+  { href: "/search", label: "Find courts" },
+  { href: "/open-play", label: "Open Play" },
+  { href: "/#owners", label: "For court owners" },
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/credits", label: "Photo credits" },
+];
+
+export function Footer() {
+  return (
+    // Extra bottom padding on phones clears the fixed tab bar.
+    <footer className="border-t border-border bg-background pb-24 md:pb-0">
+      <Container className="flex flex-col gap-6 py-10 md:flex-row md:items-start md:justify-between">
+        <div className="space-y-2">
+          <Link href="/" className="inline-flex items-center gap-2 font-bold tracking-tight text-primary">
+            <LogoMark className="h-6 w-6" />
+            {APP_NAME}
+          </Link>
+          <p className="text-sm text-muted">{TAGLINE}</p>
+          <p className="text-xs text-muted">
+            © {COPYRIGHT_YEAR} {APP_NAME}
+          </p>
+        </div>
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {LINKS.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-muted hover:text-primary">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Container>
+    </footer>
+  );
+}
