@@ -47,7 +47,7 @@ export const ownerApplicationSchema = z.object({
 });
 
 export const reviewNoteSchema = z.object({
-  id: z.uuid(),
+  id: z.guid(),
   note: z.string().trim().max(1000),
 });
 

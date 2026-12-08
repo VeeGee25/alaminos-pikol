@@ -1,15 +1,15 @@
-import { WEEKDAY_LONG, hoursSummary, rateLegend, type StoredRange, type StoredRate } from "@/lib/schedule";
+import { groupedHours, rateLegend, type StoredRange, type StoredRate } from "@/lib/schedule";
 
-/** Per-day opening hours table (Monday first). */
+/** Opening hours table; days with the same hours are grouped. */
 export function HoursTable({ hours }: { hours: StoredRange[] }) {
   return (
     <table className="w-full text-sm">
       <caption className="sr-only">Opening hours</caption>
       <tbody>
-        {hoursSummary(hours).map((d) => (
-          <tr key={d.weekday} className="border-b border-border last:border-0">
-            <th scope="row" className="py-1.5 pr-4 text-left font-medium">
-              {WEEKDAY_LONG[d.weekday]}
+        {groupedHours(hours).map((d) => (
+          <tr key={d.days} className="border-b border-border last:border-0">
+            <th scope="row" className="py-1.5 pr-4 text-left align-top font-medium whitespace-nowrap">
+              {d.days}
             </th>
             <td className={d.label === "Closed" ? "py-1.5 text-muted" : "py-1.5"}>{d.label}</td>
           </tr>

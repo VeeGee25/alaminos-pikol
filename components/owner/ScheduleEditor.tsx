@@ -288,6 +288,18 @@ export function ScheduleEditor({
   const [result, setResult] = useState<{ error?: string; message?: string }>({});
   const [pending, startTransition] = useTransition();
 
+  // When the saved schedule changes on the server (after a save or a copy from
+  // another court) and there are no unsaved edits, load it into the editor.
+  const savedKey = JSON.stringify([initialHours, initialRates]);
+  const [loadedKey, setLoadedKey] = useState(savedKey);
+  if (savedKey !== loadedKey) {
+    setLoadedKey(savedKey);
+    if (!dirty) {
+      setWeek(fromStoredHours(initialHours));
+      setRules(groupRates(initialRates));
+    }
+  }
+
   const hourErrors = useMemo(() => validateWeek(week), [week]);
   const ruleErrors = useMemo(() => validateRules(rules), [rules]);
   const stored = useMemo(

@@ -42,7 +42,7 @@ function fieldErrors(error: z.ZodError) {
   return z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
 }
 
-const uuid = z.uuid();
+const uuid = z.guid();
 
 async function ownerSession() {
   return requireRole("owner", "/owner");

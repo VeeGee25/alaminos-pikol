@@ -39,6 +39,25 @@ Use `http://localhost:3000`, not `127.0.0.1:3000`. Auth emails link to `site_url
 
 After editing `supabase/config.jsonc` or the email templates, restart Supabase with `pnpm db:stop && pnpm db:start`.
 
+## Sample data
+
+`pnpm db:reset` loads `supabase/seed.sql`: 8 published venues around Alaminos with courts, hours and rates. The seed covers a 24/7 venue (Poblacion Pickle Hub), day and night rates (Lucap, Tangcarang), weekday and weekend hours (Pangapisan), and Friday and Saturday hours past midnight (San Jose). Two approved owners can log in:
+
+| Email | Password | Venues |
+| --- | --- | --- |
+| owner1@example.com | pikol-owner-123 | Poblacion, Lucap, Bolaney, Palamis |
+| owner2@example.com | pikol-owner-123 | Pangapisan, Tangcarang, San Jose, Bued |
+
+These accounts exist only in the local database. Never run the seed against a cloud project.
+
+## Owners and venues
+
+1. A signed-in player applies at `/owner/apply`. Attaching a document is optional.
+2. An admin approves or rejects the application at `/admin/applications`. Approval switches the user to the owner role.
+3. The owner adds a venue at `/owner/venues/new`, then adds courts and sets each court's hours, rates and booking window.
+4. The owner activates a court once every open hour has a rate. The database enforces this too.
+5. The owner pins the venue on the map and publishes it. Publishing requires a map pin and at least one active court.
+
 ## Make yourself admin
 
 Sign up in the app first. Then run this in Studio's SQL editor, or with psql:

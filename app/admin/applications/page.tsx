@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { ReviewForm } from "@/components/admin/ReviewForm";
+import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
@@ -65,7 +68,8 @@ function ApplicationCard({ a }: { a: ApplicationWithApplicant }) {
   );
 }
 
-export default async function AdminApplicationsPage() {
+async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/applications">) {
+  const { reviewed: done } = await searchParams;
   await requireRole("admin", "/admin/applications");
   const apps = await getApplicationsForAdmin();
   const pending = apps.filter((a) => a.status === "pending");
@@ -79,6 +83,8 @@ export default async function AdminApplicationsPage() {
         </Link>
         <h1 className="mt-2 text-2xl font-bold">Owner applications</h1>
       </div>
+      {done === "approved" && <Alert tone="success">Approved. They can now list venues.</Alert>}
+      {done === "rejected" && <Alert tone="success">Rejected. The applicant will see your note.</Alert>}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Waiting for review ({pending.length})</h2>
         {pending.length === 0 ? (
@@ -96,5 +102,13 @@ export default async function AdminApplicationsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+export default function AdminApplicationsPage(props: PageProps<"/admin/applications">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdminApplicationsPageContent {...props} />
+    </Suspense>
   );
 }

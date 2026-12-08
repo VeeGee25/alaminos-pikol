@@ -24,6 +24,14 @@ export async function generateMetadata({ params }: PageProps<"/venues/[slug]">):
   };
 }
 
+/** "Quezon Ave, Poblacion" + barangay, without repeating the barangay or city. */
+function fullAddress(address: string, barangay: string) {
+  const parts = [address];
+  if (!address.toLowerCase().includes(barangay.toLowerCase())) parts.push(barangay);
+  if (!/alaminos/i.test(address)) parts.push("Alaminos City");
+  return parts.join(", ");
+}
+
 function formatPhone(n: string) {
   return n.replace(/^\+63(\d{3})(\d{3})(\d{4})$/, "0$1 $2 $3");
 }
@@ -42,13 +50,13 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
           ← All venues
         </Link>
         {cover && (
-          <div className="grid gap-2 md:grid-cols-3 md:grid-rows-2">
-            <div className="relative aspect-[16/9] overflow-hidden rounded-card bg-primary-light md:col-span-2 md:row-span-2 md:aspect-auto md:min-h-80">
+          <div className={`grid gap-2 ${rest.length > 0 ? "md:grid-cols-3 md:grid-rows-2" : ""}`}>
+            <div className={`relative aspect-[16/9] overflow-hidden rounded-card bg-primary-light ${rest.length > 0 ? "md:col-span-2 md:row-span-2 md:aspect-auto md:min-h-80" : "md:aspect-[3/1]"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
               <img src={venuePhotoUrl(cover.path)} alt={`${venue.name}`} className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
             </div>
             {rest.slice(0, 2).map((p, i) => (
-              <div key={p.id} className="relative hidden aspect-[16/10] overflow-hidden rounded-card bg-primary-light md:block">
+              <div key={p.id} className={`relative hidden overflow-hidden rounded-card bg-primary-light md:block ${rest.length === 1 ? "md:row-span-2" : "aspect-[16/10]"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
                 <img src={venuePhotoUrl(p.path)} alt={`${venue.name} photo ${i + 2}`} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               </div>
@@ -59,7 +67,7 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
           <h1 className="text-3xl font-bold">{venue.name}</h1>
           <p className="flex items-start gap-1.5 text-muted">
             <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0" />
-            {venue.address}, {venue.barangay}, Alaminos City
+            {fullAddress(venue.address, venue.barangay)}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             {venue.contact_number && (

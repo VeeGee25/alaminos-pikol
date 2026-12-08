@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  groupedHours,
   daysLabel,
   describeGaps,
   expandRates,
@@ -156,5 +157,24 @@ describe("endOfNextMonth", () => {
     expect(endOfNextMonth("2026-12-09")).toBe("2027-01-31");
     expect(endOfNextMonth("2028-01-15")).toBe("2028-02-29");
     expect(endOfNextMonth("2026-03-31")).toBe("2026-04-30");
+  });
+});
+
+describe("groupedHours", () => {
+  it("collapses identical days into Every day", () => {
+    const hours = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: 0, end: 24 }));
+    expect(groupedHours(hours)).toEqual([{ days: "Every day", label: "Open 24 hours" }]);
+  });
+
+  it("groups weekday and weekend runs", () => {
+    const hours = [
+      ...[1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: 16, end: 24 })),
+      { weekday: 6, start: 8, end: 24 },
+      { weekday: 0, start: 8, end: 24 },
+    ];
+    expect(groupedHours(hours)).toEqual([
+      { days: "Mon–Fri", label: "4 PM–12 AM" },
+      { days: "Sat–Sun", label: "8 AM–12 AM" },
+    ]);
   });
 });

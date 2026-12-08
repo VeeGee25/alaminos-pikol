@@ -309,6 +309,25 @@ export function hoursSummary(stored: StoredRange[]): Array<{ weekday: number; la
   });
 }
 
+/** Consecutive days (Monday first) with the same hours, e.g. "Mon–Fri · 6 AM–10 PM". */
+export function groupedHours(hours: StoredRange[]): Array<{ days: string; label: string }> {
+  const rows = hoursSummary(hours);
+  const groups: Array<{ first: number; last: number; label: string }> = [];
+  for (const r of rows) {
+    const g = groups[groups.length - 1];
+    if (g && g.label === r.label) g.last = r.weekday;
+    else groups.push({ first: r.weekday, last: r.weekday, label: r.label });
+  }
+  if (groups.length === 1) return [{ days: "Every day", label: groups[0].label }];
+  return groups.map((g) => ({
+    days:
+      g.first === g.last
+        ? WEEKDAY_LONG[g.first]
+        : `${WEEKDAY_SHORT[g.first]}–${WEEKDAY_SHORT[g.last]}`,
+    label: g.label,
+  }));
+}
+
 /** Rate legend lines, e.g. "Every day · 6 AM–5 PM · ₱200/hr". */
 export function rateLegend(stored: StoredRate[]): Array<{ days: string; range: string; rate: string; label: string | null }> {
   return groupRates(stored).map((r) => ({

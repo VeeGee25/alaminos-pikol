@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
@@ -6,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Admin" };
 
-export default async function AdminPage() {
+async function AdminPageContent() {
   await requireRole("admin", "/admin");
   const supabase = await createClient();
   const { count } = await supabase
@@ -30,5 +32,13 @@ export default async function AdminPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdminPageContent />
+    </Suspense>
   );
 }

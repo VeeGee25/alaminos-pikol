@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { buttonClasses } from "@/components/ui/Button";
@@ -9,7 +11,7 @@ import { getOwnerVenues } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Your venues" };
 
-export default async function OwnerVenuesPage() {
+async function OwnerVenuesPageContent() {
   const { userId } = await requireRole("owner", "/owner/venues");
   const venues = await getOwnerVenues(userId);
 
@@ -51,5 +53,13 @@ export default async function OwnerVenuesPage() {
         </ul>
       )}
     </div>
+  );
+}
+
+export default function OwnerVenuesPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OwnerVenuesPageContent />
+    </Suspense>
   );
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -19,10 +21,10 @@ import { getOwnerCourt } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Edit court" };
 
-export default async function OwnerCourtPage({ params, searchParams }: PageProps<"/owner/courts/[id]">) {
+async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner/courts/[id]">) {
   const { id } = await params;
   const { created } = await searchParams;
-  if (!z.uuid().safeParse(id).success) notFound();
+  if (!z.guid().safeParse(id).success) notFound();
   const { userId } = await requireRole("owner", `/owner/courts/${id}`);
   const detail = await getOwnerCourt(id, userId);
   if (!detail) notFound();
@@ -52,7 +54,7 @@ export default async function OwnerCourtPage({ params, searchParams }: PageProps
 
       <EditorSection id="schedule" title="Hours & rates">
         <ScheduleEditor
-          key={JSON.stringify([court.hours, court.rates])}
+          key={court.id}
           courtId={court.id}
           isActive={court.is_active}
           initialHours={court.hours}
@@ -86,5 +88,13 @@ export default async function OwnerCourtPage({ params, searchParams }: PageProps
         <DeleteCourtForm courtId={court.id} venueId={venue.id} active={court.is_active} />
       </EditorSection>
     </div>
+  );
+}
+
+export default function OwnerCourtPage(props: PageProps<"/owner/courts/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OwnerCourtPageContent {...props} />
+    </Suspense>
   );
 }

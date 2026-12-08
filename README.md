@@ -17,4 +17,4 @@ pnpm dev
 
 - [x] Phase 0: setup, design tokens, Supabase clients and proxy, base layout, Asia/Manila time helpers
 - [x] Phase 1: email, Google and Facebook auth; profiles; onboarding; roles; guards for `/owner` and `/admin`
-- [ ] Phase 2: owners and venues
+- [x] Phase 2: owner applications and admin approval; venues, photos, courts; open hours (incl. 24/7 and past midnight); time-of-day rates with gap checks; booking window; payment details; cancellation policy; public venue and court pages; 8 seeded venues

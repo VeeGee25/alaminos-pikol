@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -18,10 +20,10 @@ import { getOwnerVenue } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Edit venue" };
 
-export default async function OwnerVenuePage({ params, searchParams }: PageProps<"/owner/venues/[id]">) {
+async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner/venues/[id]">) {
   const { id } = await params;
   const { created } = await searchParams;
-  if (!z.uuid().safeParse(id).success) notFound();
+  if (!z.guid().safeParse(id).success) notFound();
   const { userId } = await requireRole("owner", `/owner/venues/${id}`);
   const detail = await getOwnerVenue(id, userId);
   if (!detail) notFound();
@@ -142,5 +144,13 @@ export default async function OwnerVenuePage({ params, searchParams }: PageProps
         />
       </EditorSection>
     </div>
+  );
+}
+
+export default function OwnerVenuePage(props: PageProps<"/owner/venues/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OwnerVenuePageContent {...props} />
+    </Suspense>
   );
 }

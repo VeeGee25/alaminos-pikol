@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { buttonClasses } from "@/components/ui/Button";
@@ -9,7 +11,7 @@ import { getOwnerVenues } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Owner dashboard" };
 
-export default async function OwnerDashboardPage() {
+async function OwnerDashboardPageContent() {
   const { userId, profile } = await requireRole("owner", "/owner");
   const venues = await getOwnerVenues(userId);
   const live = venues.filter((v) => v.is_published && !v.is_suspended).length;
@@ -83,5 +85,13 @@ export default async function OwnerDashboardPage() {
         </p>
       </Card>
     </div>
+  );
+}
+
+export default function OwnerDashboardPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OwnerDashboardPageContent />
+    </Suspense>
   );
 }
