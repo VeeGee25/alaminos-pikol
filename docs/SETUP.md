@@ -69,6 +69,15 @@ These accounts exist only in the local database. Never run the seed against a cl
 - Players cancel confirmed bookings in the app until the venue's cutoff (`cancellation_cutoff_hours`); a request the owner hasn't answered can be cancelled any time before it starts. Owners cancel confirmed bookings with a reason.
 - Closures (`/owner/closures`) close one court or a whole venue for a time range. Creating one cancels every booking in that time, after the owner confirms how many. Removing a closure reopens the hours but doesn't restore cancelled bookings.
 
+## Payments
+
+There's no payment gateway. Players pay the venue directly, after the game starts.
+
+- **GCash / QR Ph:** once the booking starts, the player's booking page shows the venue's GCash name, number and QR. The player uploads a screenshot to the private `payment-proofs` bucket (`<booking id>/…`), enters the reference number and sends. The owner reviews it at `/owner/payments` or on the booking page, then confirms it or rejects it with a note. A rejected proof goes back to unpaid, and the player can send it again.
+- **Pay at the venue:** the owner uses **Mark as paid** after collecting the cash. Owners can do this for GCash bookings too.
+- **No-shows:** after a booking ends, the owner can mark it a no-show, or undo that. A paid booking can't be a no-show. The owner's booking page shows each player's no-shows and unpaid past bookings across all venues.
+- Payment proofs are never deleted or changed by users. Only the booker, the venue owner and admins can read them, through short-lived signed URLs.
+
 ## Notifications
 
 Every booking and owner-application event adds a row to `notifications`, written by database triggers (`bookings_notify`, `owner_applications_notify`). The header bell shows the unread count live (Realtime). `/notifications` lists them. Users choose email and push in `/settings`.

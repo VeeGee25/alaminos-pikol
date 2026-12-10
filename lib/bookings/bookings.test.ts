@@ -6,6 +6,7 @@ import {
   groupBreakdown,
   parseBreakdown,
   playerCancelState,
+  playerPaymentStep,
   statusLabel,
 } from "./status";
 import { selectCell, selectionTotal, toCells, validSelection, visibleHours, type CellState, type WeekCell } from "./week";
@@ -175,5 +176,30 @@ describe("playerCancelState", () => {
   it("refuses started or ended bookings", () => {
     expect(playerCancelState("accepted", "2027-01-03T23:00:00Z", 0, now).kind).toBe("not_cancellable");
     expect(playerCancelState("rejected", start, 0, now).kind).toBe("not_cancellable");
+  });
+});
+
+describe("playerPaymentStep", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const past = "2026-12-10T10:00:00Z";
+  const future = "2026-12-10T14:00:00Z";
+
+  it("asks for GCash proof only once a confirmed booking has started", () => {
+    expect(playerPaymentStep("accepted", "gcash_qr", "unpaid", future, now)).toBe("after_game");
+    expect(playerPaymentStep("auto_accepted", "gcash_qr", "unpaid", past, now)).toBe("send_proof");
+    expect(playerPaymentStep("accepted", "gcash_qr", "unpaid", now, now)).toBe("send_proof");
+  });
+
+  it("follows the payment status", () => {
+    expect(playerPaymentStep("accepted", "gcash_qr", "proof_submitted", past, now)).toBe("waiting");
+    expect(playerPaymentStep("accepted", "pay_at_venue", "paid", past, now)).toBe("paid");
+    expect(playerPaymentStep("accepted", "pay_at_venue", "unpaid", past, now)).toBe("pay_at_venue");
+    expect(playerPaymentStep("accepted", "gcash_qr", "not_applicable", past, now)).toBe("none");
+  });
+
+  it("has nothing to pay for requests in progress or cancelled bookings", () => {
+    expect(playerPaymentStep("pending", "gcash_qr", "unpaid", future, now)).toBe("after_game");
+    expect(playerPaymentStep("cancelled_by_owner", "gcash_qr", "unpaid", past, now)).toBe("none");
+    expect(playerPaymentStep("rejected", "pay_at_venue", "unpaid", past, now)).toBe("none");
   });
 });

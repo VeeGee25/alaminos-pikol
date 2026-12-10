@@ -9,7 +9,8 @@ import { Card } from "@/components/ui/Card";
 import { buttonClasses } from "@/components/ui/Button";
 import { requireUser } from "@/lib/auth/guards";
 import { getMyBookings, type PlayerTab } from "@/lib/bookings/queries";
-import { bookingTimeLabel, effectiveStatus, hoursLabel } from "@/lib/bookings/status";
+import { bookingTimeLabel, effectiveStatus, hoursLabel, playerPaymentStep } from "@/lib/bookings/status";
+import { Badge } from "@/components/ui/Badge";
 import { peso } from "@/lib/schedule";
 
 export const metadata: Metadata = { title: "My bookings" };
@@ -62,7 +63,13 @@ async function BookingsContent({ searchParams }: PageProps<"/bookings">) {
                       <p className="truncate font-semibold">{b.court.venue.name}</p>
                       <p className="text-sm text-muted">{b.court.name}</p>
                     </div>
-                    <BookingStatusBadge status={status} />
+                    <span className="flex flex-wrap gap-1">
+                      {playerPaymentStep(status, b.payment_method, b.payment_status, b.starts_at, now) === "send_proof" && (
+                        <Badge tone="warning">Payment due</Badge>
+                      )}
+                      {b.payment_status === "paid" && <Badge tone="success">Paid</Badge>}
+                      <BookingStatusBadge status={status} />
+                    </span>
                   </div>
                   <p className="mt-2 text-sm font-medium">{bookingTimeLabel(b.starts_at, b.ends_at)}</p>
                   <p className="text-sm text-muted">

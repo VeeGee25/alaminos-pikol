@@ -50,6 +50,10 @@ create function pg_temp.last(p_user uuid, p_type text) returns public.notificati
   select * from public.notifications where user_id = p_user and type::text = p_type order by created_at desc, id desc limit 1;
 $$;
 
+create function pg_temp.title_for(p_booking uuid, p_type text) returns text language sql security definer as $$
+  select title from public.notifications where booking_id = p_booking and type::text = p_type;
+$$;
+
 -- ---------------------------------------------------------------- preferences and labels
 select is(
   (select count(*)::int from public.notification_preferences where user_id = 'a6000000-0000-0000-0000-000000000002' and email_enabled and push_enabled),
@@ -108,8 +112,10 @@ select is((pg_temp.last('a6000000-0000-0000-0000-000000000001', 'booking_cancell
   'a player cancellation notifies the owner');
 select public.create_booking('c6000000-0000-0000-0000-000000000001', pg_temp.h(56), 1, 'pay_at_venue');
 select public.player_cancel_booking(pg_temp.bk('c6000000-0000-0000-0000-000000000001', pg_temp.h(56)));
-select is((pg_temp.last('a6000000-0000-0000-0000-000000000001', 'booking_cancelled_by_player')).title, 'Request withdrawn',
-  'withdrawing a request tells the owner it was a request');
+-- (Rows made in one transaction share created_at, so look this one up by booking.)
+select is(
+  pg_temp.title_for(pg_temp.bk('c6000000-0000-0000-0000-000000000001', pg_temp.h(56)), 'booking_cancelled_by_player'),
+  'Request withdrawn', 'withdrawing a request tells the owner it was a request');
 
 -- Owner cancels with a reason and note.
 select pg_temp.act_as('a6000000-0000-0000-0000-000000000001');

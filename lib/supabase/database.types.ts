@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "bookings": {
                   Row: {
-                    "booked_by": string,"cancel_note": string | null,"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at": string | null,"closure_id": string | null,"court_id": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"during": unknown,"ends_at": string,"hours": number,"id": string,"is_no_show": boolean,"is_open_play": boolean,"paid_confirmed_at": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_note": string | null,"payment_proof_path": string | null,"payment_reference": string | null,"payment_status": Database["public"]['Enums']["payment_status"],"price_breakdown": NonNullable<Json>,"rejection_reason": string | null,"respond_by": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"total_amount": number,"updated_at": string
+                    "booked_by": string,"cancel_note": string | null,"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at": string | null,"closure_id": string | null,"court_id": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"during": unknown,"ends_at": string,"hours": number,"id": string,"is_no_show": boolean,"is_open_play": boolean,"no_show_marked_at": string | null,"paid_confirmed_at": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_note": string | null,"payment_proof_path": string | null,"payment_reference": string | null,"payment_status": Database["public"]['Enums']["payment_status"],"payment_submitted_at": string | null,"price_breakdown": NonNullable<Json>,"rejection_reason": string | null,"respond_by": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"total_amount": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booked_by": string,"cancel_note"?: string | null,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at"?: string | null,"closure_id"?: string | null,"court_id": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"during"?: never,"ends_at": string,"hours": number,"id"?: string,"is_no_show"?: boolean,"is_open_play"?: boolean,"paid_confirmed_at"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_note"?: string | null,"payment_proof_path"?: string | null,"payment_reference"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"price_breakdown": NonNullable<Json>,"rejection_reason"?: string | null,"respond_by"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"total_amount": number,"updated_at"?: string
+                    "booked_by": string,"cancel_note"?: string | null,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at"?: string | null,"closure_id"?: string | null,"court_id": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"during"?: never,"ends_at": string,"hours": number,"id"?: string,"is_no_show"?: boolean,"is_open_play"?: boolean,"no_show_marked_at"?: string | null,"paid_confirmed_at"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_note"?: string | null,"payment_proof_path"?: string | null,"payment_reference"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"payment_submitted_at"?: string | null,"price_breakdown": NonNullable<Json>,"rejection_reason"?: string | null,"respond_by"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"total_amount": number,"updated_at"?: string
                   }
                   Update: {
-                    "booked_by"?: string,"cancel_note"?: string | null,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at"?: string | null,"closure_id"?: string | null,"court_id"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"during"?: never,"ends_at"?: string,"hours"?: number,"id"?: string,"is_no_show"?: boolean,"is_open_play"?: boolean,"paid_confirmed_at"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_note"?: string | null,"payment_proof_path"?: string | null,"payment_reference"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"price_breakdown"?: NonNullable<Json>,"rejection_reason"?: string | null,"respond_by"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"total_amount"?: number,"updated_at"?: string
+                    "booked_by"?: string,"cancel_note"?: string | null,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at"?: string | null,"closure_id"?: string | null,"court_id"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"during"?: never,"ends_at"?: string,"hours"?: number,"id"?: string,"is_no_show"?: boolean,"is_open_play"?: boolean,"no_show_marked_at"?: string | null,"paid_confirmed_at"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_note"?: string | null,"payment_proof_path"?: string | null,"payment_reference"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"payment_submitted_at"?: string | null,"price_breakdown"?: NonNullable<Json>,"rejection_reason"?: string | null,"respond_by"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"total_amount"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -403,8 +403,17 @@ isOneToOne: false
 "owner_cancel_booking":
 { Args: { "p_booking_id": string,"p_note"?: string,"p_reason": Database["public"]['Enums']["cancel_reason"] }; Returns: undefined
                            },
+"owner_confirm_payment":
+{ Args: { "p_booking_id": string }; Returns: undefined
+                           },
 "owner_decide_booking":
 { Args: { "p_booking_id": string,"p_decision": string,"p_reason"?: string }; Returns: Database["public"]['Enums']["booking_status"]
+                           },
+"owner_mark_no_show":
+{ Args: { "p_booking_id": string,"p_no_show"?: boolean }; Returns: undefined
+                           },
+"owner_reject_payment":
+{ Args: { "p_booking_id": string,"p_note": string }; Returns: undefined
                            },
 "owns_court":
 { Args: { "p_court_id": string }; Returns: boolean
@@ -415,8 +424,58 @@ isOneToOne: false
 "owns_venue_path":
 { Args: { "p_name": string }; Returns: boolean
                            },
+"payment_booking_for_owner":
+{ Args: { "p_booking_id": string }; Returns: {
+              "booked_by": string,
+"cancel_note": string | null,
+"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,
+"cancelled_at": string | null,
+"closure_id": string | null,
+"court_id": string,
+"created_at": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"during": unknown,
+"ends_at": string,
+"hours": number,
+"id": string,
+"is_no_show": boolean,
+"is_open_play": boolean,
+"no_show_marked_at": string | null,
+"paid_confirmed_at": string | null,
+"payment_method": Database["public"]['Enums']["payment_method"],
+"payment_note": string | null,
+"payment_proof_path": string | null,
+"payment_reference": string | null,
+"payment_status": Database["public"]['Enums']["payment_status"],
+"payment_submitted_at": string | null,
+"price_breakdown": NonNullable<Json>,
+"rejection_reason": string | null,
+"respond_by": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"total_amount": number,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"payment_proof_access":
+{ Args: { "p_name": string,"p_write": boolean }; Returns: boolean
+                           },
+"peso_label":
+{ Args: { "p_amount": number }; Returns: string
+                           },
 "player_cancel_booking":
 { Args: { "p_booking_id": string }; Returns: undefined
+                           },
+"player_payment_record":
+{ Args: { "p_user_id": string }; Returns: {
+              "no_shows": number,"unpaid_past": number
+            }[]
                            },
 "quote_booking":
 { Args: { "p_court_id": string,"p_hours": number,"p_starts_at": string }; Returns: Json
@@ -443,6 +502,9 @@ isOneToOne: false
                            },
 "submit_owner_application":
 { Args: { "p_business_name": string,"p_contact_number": string,"p_document_path"?: string,"p_venue_address": string }; Returns: string
+                           },
+"submit_payment_proof":
+{ Args: { "p_booking_id": string,"p_proof_path": string,"p_reference": string }; Returns: undefined
                            },
 "venue_is_public":
 { Args: { "p_venue_id": string }; Returns: boolean

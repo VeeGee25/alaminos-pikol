@@ -3,7 +3,7 @@ import { BookingStatusBadge } from "@/components/booking/BookingBits";
 import { DecisionForm } from "@/components/booking/DecisionForm";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import type { OwnerBooking } from "@/lib/bookings/queries";
-import { bookingTimeLabel, CANCEL_REASON_LABELS, effectiveStatus, hoursLabel, PAYMENT_METHOD_LABELS } from "@/lib/bookings/status";
+import { bookingTimeLabel, CANCEL_REASON_LABELS, effectiveStatus, hoursLabel, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/bookings/status";
 import { peso } from "@/lib/schedule";
 import { formatPhMobile } from "@/lib/validators/profile";
 import { cn } from "@/lib/cn";
@@ -63,7 +63,13 @@ export function OwnerBookingCard({ booking, now, returnTo }: { booking: OwnerBoo
         </div>
         <div>
           <dt className="text-xs text-muted">Payment</dt>
-          <dd>{PAYMENT_METHOD_LABELS[booking.payment_method]}</dd>
+          <dd>
+            {PAYMENT_METHOD_LABELS[booking.payment_method]}
+            {(status === "accepted" || status === "auto_accepted") && booking.payment_status !== "unpaid" && (
+              <> · {PAYMENT_STATUS_LABELS[booking.payment_status]}</>
+            )}
+            {booking.is_no_show && <span className="font-semibold text-error"> · No-show</span>}
+          </dd>
         </div>
       </dl>
       {status === "cancelled_by_owner" && booking.cancel_reason && (

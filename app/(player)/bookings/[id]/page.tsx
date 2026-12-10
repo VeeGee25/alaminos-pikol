@@ -7,6 +7,7 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { BookingStatusBadge, PriceBreakdown } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { PlayerCancelForm } from "@/components/booking/CancelForms";
+import { PaymentBanner, PlayerPaymentCard } from "@/components/payments/PaymentCards";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -17,8 +18,6 @@ import {
   playerCancelState,
   bookingTimeLabel,
   effectiveStatus,
-  PAYMENT_METHOD_LABELS,
-  PAYMENT_STATUS_LABELS,
 } from "@/lib/bookings/status";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
@@ -33,7 +32,7 @@ async function BookingDetail({ params, searchParams }: Props) {
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getMyBooking(id, userId);
   if (!booking) notFound();
-  const { new: isNew, cancelled: justCancelled } = await searchParams;
+  const { new: isNew, cancelled: justCancelled, payment } = await searchParams;
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
@@ -52,6 +51,7 @@ async function BookingDetail({ params, searchParams }: Props) {
         ) : live ? (
           <Alert tone="success">You&apos;re booked. See you on the court!</Alert>
         ) : null)}
+      <PaymentBanner value={payment} />
       {justCancelled === "1" && status === "cancelled_by_player" && (
         <Alert tone="success">Booking cancelled. The hours are open for others again.</Alert>
       )}
@@ -101,21 +101,7 @@ async function BookingDetail({ params, searchParams }: Props) {
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />
       </Card>
 
-      {live && (
-        <Card className="space-y-2">
-          <h2 className="font-semibold">Payment</h2>
-          <p className="text-sm">
-            {PAYMENT_METHOD_LABELS[booking.payment_method]} · {PAYMENT_STATUS_LABELS[booking.payment_status]}
-          </p>
-          <p className="text-sm text-muted">
-            {booking.payment_method === "gcash_qr"
-              ? ended
-                ? "Send the amount to the venue's GCash and keep your screenshot. Uploading proof in the app is coming soon."
-                : "You pay after your game. The venue's GCash details will show here once your booking starts."
-              : "Pay the venue in cash after your game."}
-          </p>
-        </Card>
-      )}
+      <PlayerPaymentCard booking={booking} now={now} />
 
       <Card className="space-y-3">
         <h2 className="font-semibold">Venue</h2>

@@ -148,3 +148,37 @@ export function playerCancelState(
   const cutoffAt = new Date(start - cutoffHours * 3600_000);
   return now.getTime() <= cutoffAt.getTime() ? { kind: "can_cancel", until: cutoffAt } : { kind: "too_late", cutoffAt };
 }
+
+export const PAYMENT_STATUS_TONES: Record<PaymentStatus, Tone> = {
+  unpaid: "warning",
+  proof_submitted: "accent",
+  paid: "success",
+  not_applicable: "neutral",
+};
+
+/**
+ * Where the player is with paying (mirrors public.submit_payment_proof):
+ *   none          nothing to pay (declined/cancelled, or no payment)
+ *   after_game    confirmed or requested, pay once it starts
+ *   pay_at_venue  pay in cash at the venue
+ *   send_proof    GCash booking that has started and is unpaid
+ *   waiting       proof sent, the venue hasn't confirmed yet
+ *   paid          done
+ */
+export type PlayerPaymentStep = "none" | "after_game" | "pay_at_venue" | "send_proof" | "waiting" | "paid";
+
+export function playerPaymentStep(
+  status: BookingStatus,
+  method: PaymentMethod,
+  paymentStatus: PaymentStatus,
+  startsAt: string | Date,
+  now: Date = new Date(),
+): PlayerPaymentStep {
+  if (status === "pending") return "after_game";
+  if (status !== "accepted" && status !== "auto_accepted") return "none";
+  if (paymentStatus === "not_applicable") return "none";
+  if (paymentStatus === "paid") return "paid";
+  if (paymentStatus === "proof_submitted") return "waiting";
+  if (method === "pay_at_venue") return "pay_at_venue";
+  return new Date(startsAt).getTime() <= now.getTime() ? "send_proof" : "after_game";
+}

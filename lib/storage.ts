@@ -5,6 +5,7 @@ export const BUCKETS = {
   venuePhotos: "venue-photos",
   paymentQr: "payment-qr",
   ownerDocuments: "owner-documents",
+  paymentProofs: "payment-proofs",
 } as const;
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

@@ -8,6 +8,8 @@ import { BookingStatusBadge, DecidedBanner, PriceBreakdown } from "@/components/
 import { DecisionForm } from "@/components/booking/DecisionForm";
 import { OwnerCancelForm } from "@/components/booking/CancelForms";
 import { LiveBookings } from "@/components/booking/LiveBookings";
+import { OwnerPaymentPanel, PaymentBanner, PaymentStatusBadge } from "@/components/payments/PaymentCards";
+import { getPlayerRecord } from "@/lib/payments/queries";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -18,8 +20,8 @@ import {
   bookingTimeLabel,
   effectiveStatus,
   PAYMENT_METHOD_LABELS,
-  PAYMENT_STATUS_LABELS,
 } from "@/lib/bookings/status";
+import { peso } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
@@ -33,7 +35,8 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getOwnerBooking(id, userId);
   if (!booking) notFound();
-  const { decided } = await searchParams;
+  const { decided, payment } = await searchParams;
+  const record = await getPlayerRecord(booking.booked_by);
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
@@ -44,6 +47,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
     <div className="space-y-5">
       <LiveBookings filter={`id=eq.${booking.id}`} />
       <DecidedBanner value={decided} />
+      <PaymentBanner value={payment} />
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -114,17 +118,36 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Payment</dt>
-            <dd>
-              {PAYMENT_METHOD_LABELS[booking.payment_method]} · {PAYMENT_STATUS_LABELS[booking.payment_status]}
-            </dd>
-          </div>
-          <div>
             <dt className="text-xs text-muted">Requested</dt>
             <dd>{formatManila(booking.created_at, "MMM d, yyyy, h:mm a")}</dd>
           </div>
+          {record && (
+            <div>
+              <dt className="text-xs text-muted">History (all venues)</dt>
+              <dd className={record.noShows > 0 || record.unpaidPast > 0 ? "font-medium text-error" : undefined}>
+                {record.noShows === 1 ? "1 no-show" : `${record.noShows} no-shows`} ·{" "}
+                {record.unpaidPast === 1 ? "1 unpaid past booking" : `${record.unpaidPast} unpaid past bookings`}
+              </dd>
+            </div>
+          )}
         </dl>
       </Card>
+
+      {(status === "accepted" || status === "auto_accepted") && booking.payment_status !== "not_applicable" && (
+        <Card className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Payment</h2>
+            <PaymentStatusBadge status={booking.payment_status} />
+          </div>
+          <p className="text-sm">
+            {PAYMENT_METHOD_LABELS[booking.payment_method]} · <span className="font-semibold">{peso(booking.total_amount)}</span>
+            {booking.payment_method === "gcash_qr" && booking.payment_status === "unpaid" && new Date(booking.starts_at) > now && (
+              <span className="text-muted"> · the player sends proof after the game starts</span>
+            )}
+          </p>
+          <OwnerPaymentPanel booking={booking} now={now} returnTo={`/owner/bookings/${booking.id}`} />
+        </Card>
+      )}
     </div>
   );
 }

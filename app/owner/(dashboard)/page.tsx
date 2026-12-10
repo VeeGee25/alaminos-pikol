@@ -9,6 +9,7 @@ import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenues } from "@/lib/venues/queries";
 import { getOwnerBookings, getOwnerToday } from "@/lib/bookings/queries";
+import { getOwnerPaymentSummary } from "@/lib/payments/queries";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerPushPrompt } from "@/components/notifications/PushControls";
 import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
@@ -20,10 +21,11 @@ export const metadata: Metadata = { title: "Owner dashboard" };
 async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) {
   const { userId, profile } = await requireRole("owner", "/owner");
   const { decided } = await searchParams;
-  const [venues, requests, today] = await Promise.all([
+  const [venues, requests, today, payments] = await Promise.all([
     getOwnerVenues(userId),
     getOwnerBookings(userId, "requests"),
     getOwnerToday(userId),
+    getOwnerPaymentSummary(userId),
   ]);
   const now = new Date();
   const live = venues.filter((v) => v.is_published && !v.is_suspended).length;
@@ -96,6 +98,35 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
         )}
       </section>
 
+      <section aria-labelledby="payments-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="payments-heading" className="text-lg font-semibold">
+            Payments
+          </h2>
+          <Link href="/owner/payments" className="text-sm font-medium text-primary hover:underline">
+            All payments →
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Link
+            href="/owner/payments"
+            className={`rounded-card border bg-surface p-4 hover:border-primary ${payments.review > 0 ? "border-openplay/50" : "border-border"}`}
+          >
+            <p className="text-2xl font-bold">{payments.review}</p>
+            <p className="text-sm text-muted">
+              {payments.review === 1 ? "GCash proof to review" : "GCash proofs to review"}
+            </p>
+          </Link>
+          <Link
+            href="/owner/payments?tab=unpaid"
+            className="rounded-card border border-border bg-surface p-4 hover:border-primary"
+          >
+            <p className="text-2xl font-bold">{payments.unpaid}</p>
+            <p className="text-sm text-muted">{payments.unpaid === 1 ? "Unpaid past booking" : "Unpaid past bookings"}</p>
+          </Link>
+        </div>
+      </section>
+
       <dl className="grid grid-cols-3 gap-3">
         {[
           { label: "Venues", value: venues.length },
@@ -153,7 +184,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
       <Card className="bg-primary-light/50">
         <p className="text-sm font-semibold">Coming next</p>
         <p className="mt-1 text-sm text-muted">
-          Payment proof review and reviews will show up on this page.
+          Reviews from players will show up on this page.
         </p>
       </Card>
     </div>

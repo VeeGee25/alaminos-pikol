@@ -8,7 +8,7 @@ import { ENDED_STATUSES, LIVE_STATUSES } from "./status";
 export type BookingRow = Database["public"]["Tables"]["bookings"]["Row"];
 
 const PLAYER_SELECT =
-  "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, address, barangay, contact_number, cancellation_cutoff_hours, cancellation_policy_note))" as const;
+  "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, address, barangay, contact_number, cancellation_cutoff_hours, cancellation_policy_note, gcash_name, gcash_number, qr_image_path))" as const;
 
 const OWNER_SELECT =
   "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, owner_id)), player:profiles!bookings_booked_by_fkey(full_name, mobile_number)" as const;
@@ -26,6 +26,9 @@ export type PlayerBooking = BookingRow & {
       contact_number: string | null;
       cancellation_cutoff_hours: number;
       cancellation_policy_note: string | null;
+      gcash_name: string | null;
+      gcash_number: string | null;
+      qr_image_path: string | null;
     };
   };
 };

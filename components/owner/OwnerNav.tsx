@@ -3,6 +3,7 @@ import { NavLink } from "@/components/layout/NavLink";
 const ITEMS = [
   { href: "/owner", label: "Overview", exact: true, also: [] },
   { href: "/owner/bookings", label: "Bookings", exact: false, also: [] },
+  { href: "/owner/payments", label: "Payments", exact: false, also: [] },
   { href: "/owner/venues", label: "Venues & courts", exact: false, also: ["/owner/courts"] },
   { href: "/owner/closures", label: "Closures", exact: false, also: [] },
 ];

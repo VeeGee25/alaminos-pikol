@@ -1,0 +1,179 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import type { FormState } from "@/lib/auth/actions";
+import { confirmPayment, rejectPayment, setNoShow, submitPaymentProof } from "@/lib/payments/actions";
+import { BUCKETS } from "@/lib/storage";
+import { FileUpload } from "@/components/owner/FileUpload";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { FormError } from "@/components/ui/FormError";
+import { FormMessages } from "@/components/ui/FormMessages";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { TextareaField } from "@/components/ui/Textarea";
+
+/** Player: upload a GCash screenshot, enter the reference, send. */
+export function PaymentProofForm({ bookingId }: { bookingId: string }) {
+  const [state, action] = useActionState<FormState, FormData>(submitPaymentProof, {});
+  const [proof, setProof] = useState<{ path: string; preview: string } | null>(null);
+
+  // Free the local preview when it's replaced or the form goes away.
+  useEffect(() => () => (proof ? URL.revokeObjectURL(proof.preview) : undefined), [proof]);
+
+  const path = proof?.path ?? state.values?.proof_path ?? "";
+
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={bookingId} />
+      <input type="hidden" name="proof_path" value={path} />
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium">Screenshot of your payment</p>
+        {proof && (
+          // eslint-disable-next-line @next/next/no-img-element -- local preview (blob URL)
+          <img src={proof.preview} alt="Your payment screenshot" className="max-h-64 rounded-xl border border-border object-contain" />
+        )}
+        {!proof && path && <p className="text-sm text-muted">Screenshot attached.</p>}
+        <FileUpload
+          bucket={BUCKETS.paymentProofs}
+          folder={bookingId}
+          label="Upload payment screenshot"
+          buttonText={path ? "Choose another screenshot" : "Upload screenshot"}
+          onUploaded={(p, file) => setProof({ path: p, preview: URL.createObjectURL(file) })}
+        />
+        <FormError message={state.fieldErrors?.proof_path?.[0]} />
+      </div>
+
+      <Field
+        id={`reference-${bookingId}`}
+        name="reference"
+        label="Reference number"
+        hint="From your GCash receipt, e.g. 1009 876 543210."
+        autoComplete="off"
+        maxLength={100}
+        defaultValue={state.values?.reference}
+        errors={state.fieldErrors?.reference}
+      />
+
+      <SubmitButton pendingText="Sending…" disabled={!path}>
+        Send payment proof
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** Owner: confirm proof (or mark paid for cash), reject proof with a note. */
+export function OwnerPaymentActions({
+  id,
+  hasProof,
+  returnTo,
+}: {
+  id: string;
+  /** Proof is waiting for review (otherwise the booking is unpaid). */
+  hasProof: boolean;
+  returnTo: string;
+}) {
+  const [confirmState, confirmAction, confirming] = useActionState<FormState, FormData>(confirmPayment, {});
+  const [rejectState, rejectAction, rejectingNow] = useActionState<FormState, FormData>(rejectPayment, {});
+  const [rejecting, setRejecting] = useState(false);
+  const [sure, setSure] = useState(false);
+  const showReject = rejecting || !!rejectState.fieldErrors || !!rejectState.error;
+
+  if (showReject) {
+    return (
+      <form action={rejectAction} className="space-y-3" noValidate>
+        <FormMessages state={rejectState} />
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="return_to" value={returnTo} />
+        <TextareaField
+          id={`payment-note-${id}`}
+          name="note"
+          label="What's wrong? The player sees this."
+          rows={2}
+          maxLength={500}
+          hint="For example: we received ₱300, not ₱500."
+          defaultValue={rejectState.values?.note}
+          errors={rejectState.fieldErrors?.note}
+          autoFocus
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="danger" disabled={rejectingNow}>
+            {rejectingNow ? "Sending…" : "Reject payment"}
+          </Button>
+          <Button variant="ghost" onClick={() => setRejecting(false)} disabled={rejectingNow}>
+            Back
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <form action={confirmAction} className="space-y-3">
+      <FormMessages state={confirmState} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      {!hasProof && sure && <p className="text-sm font-medium">Mark this booking paid? Do this once you&apos;ve received the money.</p>}
+      <div className="flex flex-wrap gap-2">
+        {hasProof ? (
+          <>
+            <Button type="submit" disabled={confirming}>
+              {confirming ? "Saving…" : "Confirm payment"}
+            </Button>
+            <Button variant="secondary" onClick={() => setRejecting(true)} disabled={confirming}>
+              Reject
+            </Button>
+          </>
+        ) : sure ? (
+          <>
+            <Button type="submit" disabled={confirming}>
+              {confirming ? "Saving…" : "Yes, mark paid"}
+            </Button>
+            <Button variant="ghost" onClick={() => setSure(false)} disabled={confirming}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={() => setSure(true)}>
+            Mark as paid
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** Owner: mark a finished booking as a no-show, or undo it. */
+export function NoShowForm({ id, isNoShow, returnTo }: { id: string; isNoShow: boolean; returnTo: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(setNoShow, {});
+  const [sure, setSure] = useState(false);
+
+  return (
+    <form action={action} className="space-y-2">
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      <input type="hidden" name="no_show" value={isNoShow ? "false" : "true"} />
+      {isNoShow ? (
+        <Button type="submit" variant="ghost" disabled={pending}>
+          {pending ? "Saving…" : "Undo no-show"}
+        </Button>
+      ) : sure ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">The player didn&apos;t come?</span>
+          <Button type="submit" variant="danger" disabled={pending}>
+            {pending ? "Saving…" : "Mark no-show"}
+          </Button>
+          <Button variant="ghost" onClick={() => setSure(false)} disabled={pending}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button variant="ghost" onClick={() => setSure(true)}>
+          Mark as no-show
+        </Button>
+      )}
+    </form>
+  );
+}
