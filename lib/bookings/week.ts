@@ -4,7 +4,7 @@
  * Pure functions, shared by the calendar component and tests.
  */
 
-export type CellState = "past" | "closed" | "pending" | "booked" | "outside" | "unavailable" | "available";
+export type CellState = "past" | "closed" | "pending" | "open_play" | "booked" | "outside" | "unavailable" | "available";
 
 export interface WeekCell {
   /** UTC instant (ISO) the hour starts. */
@@ -20,6 +20,10 @@ export interface WeekCell {
   isMine: boolean;
   /** Closure reason label ("Rain") when state is "closed". */
   closedReason: string | null;
+  /** The Open Play session on this hour when state is "open_play". */
+  openPlayId: string | null;
+  /** Spots left in that session. */
+  spotsLeft: number | null;
 }
 
 export interface WeekRow {
@@ -30,15 +34,19 @@ export interface WeekRow {
   rate: number | null;
   is_mine: boolean;
   closed_reason?: string | null;
+  open_play_id?: string | null;
+  spots_left?: number | null;
 }
 
-const STATES = new Set<CellState>(["past", "closed", "pending", "booked", "outside", "unavailable", "available"]);
+const STATES = new Set<CellState>(["past", "closed", "pending", "open_play", "booked", "outside", "unavailable", "available"]);
 
 export function toCells(rows: WeekRow[]): WeekCell[] {
   return rows
     .map((r) => {
       const rate = r.rate === null ? null : Number(r.rate);
       let state = (STATES.has(r.state as CellState) ? r.state : "unavailable") as CellState;
+      // Without a session id there's nothing to link to: show it as booked.
+      if (state === "open_play" && !r.open_play_id) state = "booked";
       // A closure over hours the court isn't open anyway reads as "outside".
       if (state === "closed" && rate === null) state = "outside";
       return {
@@ -49,6 +57,8 @@ export function toCells(rows: WeekRow[]): WeekCell[] {
         rate,
         isMine: r.is_mine,
         closedReason: state === "closed" ? (r.closed_reason ?? null) : null,
+        openPlayId: state === "open_play" ? (r.open_play_id ?? null) : null,
+        spotsLeft: state === "open_play" && r.spots_left != null ? Number(r.spots_left) : null,
       };
     })
     .sort((a, b) => a.slotStart.localeCompare(b.slotStart));

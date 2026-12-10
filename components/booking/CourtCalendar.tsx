@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { hour12, peso, WEEKDAY_LONG, WEEKDAY_SHORT } from "@/lib/schedule";
@@ -51,6 +52,7 @@ const CELL_STYLES: Record<CellState, string> = {
   available: "bg-surface text-text ring-1 ring-inset ring-border hover:bg-primary-light hover:ring-primary/40",
   closed: "bg-closed-soft text-closed",
   pending: "bg-pending-soft text-pending",
+  open_play: "bg-openplay-soft text-openplay ring-1 ring-inset ring-openplay/30 hover:ring-openplay",
   booked: "bg-booked-soft text-booked",
   outside: "bg-closed-soft/50 text-muted/70",
   unavailable: "bg-closed-soft/50 text-muted/70",
@@ -61,6 +63,7 @@ const STATE_TEXT: Record<CellState, string> = {
   available: "Available",
   closed: "Closed",
   pending: "Held, waiting for the owner",
+  open_play: "Open Play",
   booked: "Booked",
   outside: "Outside opening hours",
   unavailable: "Not open for booking yet",
@@ -76,6 +79,8 @@ function cellText(cell: WeekCell, selected: boolean): string {
       return "Closed";
     case "pending":
       return cell.isMine ? "Yours ⏳" : "Held";
+    case "open_play":
+      return cell.spotsLeft ? `Join · ${cell.spotsLeft}` : "Open Play";
     case "booked":
       return cell.isMine ? "Yours" : "Booked";
     case "outside":
@@ -90,6 +95,7 @@ function cellText(cell: WeekCell, selected: boolean): string {
 export function CourtCalendar(props: CourtCalendarProps) {
   const { courtId, bookableUntil } = props;
   const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
 
   const [thisWeek] = useState(() => startOfManilaWeek(new Date()));
   const [today] = useState(() => manilaDateString(new Date()));
@@ -189,6 +195,11 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
   function pick(index: number) {
     if (!cells) return;
+    const openPlay = cells[index]?.state === "open_play" ? cells[index].openPlayId : null;
+    if (openPlay) {
+      router.push(`/open-play/${openPlay}`);
+      return;
+    }
     setNotice(null);
     const next = selectCell(cells, sel, index);
     // Tapped a later hour but couldn't extend to it (a taken hour in between, or over 12).
@@ -381,6 +392,8 @@ export function CourtCalendar(props: CourtCalendarProps) {
                 const label = `${WEEKDAY_LONG[weekdayOfDateString(d)]}, ${formatManila(cell.slotStart, "MMMM d")}, ${hour12(
                   hour,
                 )} to ${hour12(hour + 1)}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${cell.closedReason ? ` (${cell.closedReason})` : ""}${
+                  cell.state === "open_play" ? `, ${cell.spotsLeft ? `${cell.spotsLeft} spots left, open to join` : "full"}` : ""
+                }${
                   cell.state === "available" && cell.rate !== null ? `, ${peso(cell.rate)}` : ""
                 }${selected ? ", selected" : ""}`;
                 return (
@@ -392,13 +405,13 @@ export function CourtCalendar(props: CourtCalendarProps) {
                       aria-label={label}
                       title={cell.closedReason ? `Closed – ${cell.closedReason}` : undefined}
                       aria-pressed={cell.state === "available" ? selected : undefined}
-                      aria-disabled={cell.state !== "available" || undefined}
+                      aria-disabled={(cell.state !== "available" && cell.state !== "open_play") || undefined}
                       onClick={() => pick(index)}
                       onKeyDown={(e) => onCellKey(e, index)}
                       className={cn(
                         "flex h-11 w-full items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-colors",
                         selected ? "bg-primary text-on-primary" : CELL_STYLES[cell.state],
-                        cell.state !== "available" && "cursor-default",
+                        cell.state !== "available" && cell.state !== "open_play" && "cursor-default",
                         cell.isMine && !selected && "ring-2 ring-inset ring-primary/50",
                       )}
                     >
@@ -483,6 +496,7 @@ function Legend() {
     { text: "₱", label: "Available", className: CELL_STYLES.available },
     { text: "✓", label: "Your pick", className: "bg-primary text-on-primary" },
     { text: "Held", label: "Pending (held)", className: CELL_STYLES.pending },
+    { text: "Join", label: "Open Play (spots left)", className: CELL_STYLES.open_play },
     { text: "Booked", label: "Booked", className: CELL_STYLES.booked },
     { text: "Closed", label: "Closed by the venue", className: CELL_STYLES.closed },
     { text: "—", label: "Outside hours / not yet open", className: CELL_STYLES.outside },

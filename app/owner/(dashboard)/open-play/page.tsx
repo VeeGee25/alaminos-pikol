@@ -1,0 +1,131 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { io } from "next/cache";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
+import { OpenPlayStateBadge, SkillBadge, SpotsMeter } from "@/components/open-play/OpenPlayBits";
+import { OwnerHostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { requireRole } from "@/lib/auth/guards";
+import { bookingTimeLabel } from "@/lib/bookings/status";
+import { getOwnerVenueCourts } from "@/lib/closures/queries";
+import { openPlaySessionState, pricePerPersonLabel, spotsLabel } from "@/lib/open-play/display";
+import { getOwnerSessions, getTakenCounts, type OwnerSession } from "@/lib/open-play/queries";
+import { manilaDateString } from "@/lib/time";
+
+export const metadata: Metadata = { title: "Open Play" };
+
+function SessionItem({ s, taken, ownerId, now }: { s: OwnerSession; taken: number; ownerId: string; now: Date }) {
+  const state = openPlaySessionState(s.status, s.booking.starts_at, s.booking.ends_at, now);
+  return (
+    <li className="space-y-3 rounded-card border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold">
+            <Link href={`/open-play/${s.id}`} className="hover:underline">
+              {s.title}
+            </Link>
+          </p>
+          <p className="text-sm text-muted">
+            {bookingTimeLabel(s.booking.starts_at, s.booking.ends_at)} · {s.booking.court.venue.name}, {s.booking.court.name}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {s.host_id === ownerId ? <Badge tone="success">Your session</Badge> : <Badge>Player-hosted</Badge>}
+          <SkillBadge level={s.skill_level} />
+          <OpenPlayStateBadge state={state} />
+        </div>
+      </div>
+      {state !== "cancelled" && (
+        <div className="space-y-1 text-sm">
+          <SpotsMeter taken={taken} max={s.max_players} />
+          <p>
+            <span className="font-medium">{spotsLabel(s.max_players - taken, s.max_players)}</span>
+            <span className="text-muted"> · {pricePerPersonLabel(s.price_per_person)}</span>
+          </p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-4 text-sm">
+        <Link href={`/open-play/${s.id}`} className="font-semibold text-primary hover:underline">
+          Players →
+        </Link>
+        <Link href={`/owner/bookings/${s.booking.id}`} className="font-semibold text-primary hover:underline">
+          Booking →
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+async function OpenPlayContent() {
+  const { userId } = await requireRole("owner", "/owner/open-play");
+  await io();
+  const now = new Date();
+  const [venues, upcoming, past] = await Promise.all([
+    getOwnerVenueCourts(userId),
+    getOwnerSessions(userId, "upcoming"),
+    getOwnerSessions(userId, "past"),
+  ]);
+  const counts = await getTakenCounts([...upcoming, ...past.slice(0, 20)].map((s) => s.id));
+  const courts = venues.flatMap((v) =>
+    v.courts.filter((c) => c.is_active).map((c) => ({ id: c.id, label: venues.length > 1 ? `${v.name} · ${c.name}` : c.name })),
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Open Play</h1>
+        <p className="text-muted">Host group sessions on your courts, and see sessions players open on their bookings.</p>
+      </div>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-semibold">Host a session</h2>
+        {courts.length === 0 ? (
+          <p className="text-sm text-muted">
+            You need an active court first.{" "}
+            <Link href="/owner/venues" className="font-semibold text-primary hover:underline">
+              Set up your courts
+            </Link>
+          </p>
+        ) : (
+          <OwnerHostOpenPlayForm courts={courts} today={manilaDateString(now)} />
+        )}
+      </Card>
+
+      <section aria-labelledby="upcoming-heading" className="space-y-3">
+        <h2 id="upcoming-heading" className="text-lg font-semibold">
+          Upcoming ({upcoming.length})
+        </h2>
+        {upcoming.length === 0 ? (
+          <p className="text-sm text-muted">No upcoming Open Play on your courts.</p>
+        ) : (
+          <ul className="space-y-3">
+            {upcoming.map((s) => (
+              <SessionItem key={s.id} s={s} taken={counts[s.id] ?? 0} ownerId={userId} now={now} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {past.length > 0 && (
+        <details className="space-y-3">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-semibold">Past ({past.length})</summary>
+          <ul className="space-y-3">
+            {past.slice(0, 20).map((s) => (
+              <SessionItem key={s.id} s={s} taken={counts[s.id] ?? 0} ownerId={userId} now={now} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+export default function OwnerOpenPlayPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OpenPlayContent />
+    </Suspense>
+  );
+}

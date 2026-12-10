@@ -10,6 +10,7 @@ import { OwnerCancelForm } from "@/components/booking/CancelForms";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerPaymentPanel, PaymentBanner, PaymentStatusBadge } from "@/components/payments/PaymentCards";
 import { getPlayerRecord } from "@/lib/payments/queries";
+import { getSessionForBooking } from "@/lib/open-play/queries";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -36,7 +37,10 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
   const booking = await getOwnerBooking(id, userId);
   if (!booking) notFound();
   const { decided, payment } = await searchParams;
-  const record = await getPlayerRecord(booking.booked_by);
+  const [record, openPlay] = await Promise.all([
+    getPlayerRecord(booking.booked_by),
+    booking.is_open_play ? getSessionForBooking(booking.id) : Promise.resolve(null),
+  ]);
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
@@ -81,6 +85,16 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
         )}
         {status === "cancelled_by_player" && booking.cancelled_at && (
           <Alert tone="info">The player cancelled on {formatManila(booking.cancelled_at, "MMM d, h:mm a")}.</Alert>
+        )}
+
+        {openPlay && (
+          <Alert tone="info">
+            {booking.booked_by === userId ? "Your Open Play session" : "The player opened this booking as Open Play"}:{" "}
+            <Link href={`/open-play/${openPlay.id}`} className="font-semibold underline">
+              {openPlay.title}
+            </Link>
+            {cancellable && ". Cancelling the booking cancels the session and notifies everyone who joined."}
+          </Alert>
         )}
 
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />

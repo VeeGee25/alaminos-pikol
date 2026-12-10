@@ -78,6 +78,15 @@ There's no payment gateway. Players pay the venue directly, after the game start
 - **No-shows:** after a booking ends, the owner can mark it a no-show, or undo that. A paid booking can't be a no-show. The owner's booking page shows each player's no-shows and unpaid past bookings across all venues.
 - Payment proofs are never deleted or changed by users. Only the booker, the venue owner and admins can read them, through short-lived signed URLs.
 
+## Open Play
+
+- **Players** open a confirmed, upcoming booking from its page (`/bookings/<id>` → **Host Open Play**). They set a title, max players (including themselves), a price per person (0 for free), a skill level and a description.
+- **Owners** host from `/owner/open-play`. This books their own court right away as `accepted`, with payment status `not_applicable`, so there's no approval step and no booking notifications to themselves.
+- Anyone signed in with a completed profile can join at `/open-play/<id>` until the session is full or starts. `join_open_play` locks the session row, so concurrent joins never overfill it. People can leave before the start, and leaving reopens a full session. The host can't leave; they cancel the booking instead.
+- Participants pay the host directly; the app doesn't track it. The public sees only the host's first name. People who joined see the host's mobile number, and the host and venue owner see the roster with mobile numbers.
+- If the booking is cancelled (by the player, the owner or a closure) or rejected, the session is cancelled and everyone in it is notified. The host gets join, leave and full notifications, and participants get the 2-hour reminder too.
+- Calendars show Open Play hours as **Join · N** (spots left); tapping one opens the session. `pg_cron` runs `complete-open-play` every 10 minutes to mark finished sessions.
+
 ## Notifications
 
 Every booking and owner-application event adds a row to `notifications`, written by database triggers (`bookings_notify`, `owner_applications_notify`). The header bell shows the unread count live (Realtime). `/notifications` lists them. Users choose email and push in `/settings`.

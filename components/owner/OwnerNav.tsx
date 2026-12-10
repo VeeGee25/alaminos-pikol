@@ -6,6 +6,7 @@ const ITEMS = [
   { href: "/owner/payments", label: "Payments", exact: false, also: [] },
   { href: "/owner/venues", label: "Venues & courts", exact: false, also: ["/owner/courts"] },
   { href: "/owner/closures", label: "Closures", exact: false, also: [] },
+  { href: "/owner/open-play", label: "Open Play", exact: false, also: [] },
 ];
 
 export function OwnerNav() {

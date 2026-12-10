@@ -9,6 +9,8 @@ import { LiveBookings } from "@/components/booking/LiveBookings";
 import { PlayerCancelForm } from "@/components/booking/CancelForms";
 import { PaymentBanner, PlayerPaymentCard } from "@/components/payments/PaymentCards";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
+import { OpenPlayStateBadge } from "@/components/open-play/OpenPlayBits";
+import { HostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
@@ -19,6 +21,8 @@ import {
   bookingTimeLabel,
   effectiveStatus,
 } from "@/lib/bookings/status";
+import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
+import { getSessionForBooking } from "@/lib/open-play/queries";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
@@ -40,6 +44,8 @@ async function BookingDetail({ params, searchParams }: Props) {
   const ended = new Date(booking.ends_at) <= now;
   const live = status === "pending" || status === "accepted" || status === "auto_accepted";
   const cancel = playerCancelState(status, booking.starts_at, venue.cancellation_cutoff_hours, now);
+  const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
+  const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
 
   return (
     <div className="space-y-5">
@@ -102,6 +108,35 @@ async function BookingDetail({ params, searchParams }: Props) {
       </Card>
 
       <PlayerPaymentCard booking={booking} now={now} />
+
+      {openPlay ? (
+        <Card className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Open Play</h2>
+            <OpenPlayStateBadge state={openPlaySessionState(openPlay.status, booking.starts_at, booking.ends_at, now)} />
+          </div>
+          <p className="text-sm">
+            <span className="font-medium">{openPlay.title}</span>
+            <span className="text-muted">
+              {" "}
+              · up to {openPlay.max_players} players · {pricePerPersonLabel(openPlay.price_per_person)}
+            </span>
+          </p>
+          <Link href={`/open-play/${openPlay.id}`} className="text-sm font-semibold text-primary hover:underline">
+            See who&apos;s going →
+          </Link>
+        </Card>
+      ) : canHost ? (
+        <Card className="space-y-3">
+          <div>
+            <h2 className="font-semibold">Need more players?</h2>
+            <p className="text-sm text-muted">
+              Open this booking as Open Play. Others can join until it starts and pay their share to you.
+            </p>
+          </div>
+          <HostOpenPlayForm bookingId={booking.id} />
+        </Card>
+      ) : null}
 
       <Card className="space-y-3">
         <h2 className="font-semibold">Venue</h2>

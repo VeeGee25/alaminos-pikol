@@ -21,6 +21,8 @@ function day(states: Partial<Record<number, CellState>>, fallback: CellState = "
     rate: hour < 17 ? 200 : 300,
     isMine: false,
     closedReason: null,
+    openPlayId: null,
+    spotsLeft: null,
   }));
 }
 
@@ -83,6 +85,25 @@ describe("toCells", () => {
       [8, "unavailable"],
       [9, "available"],
     ]);
+  });
+
+  it("keeps Open Play hours with their session and spots left", () => {
+    const [cell] = toCells([
+      { slot_start: "2027-01-04T10:00:00+00:00", day: "2027-01-04", hour: 18, state: "open_play", rate: 300, is_mine: false, open_play_id: "s1", spots_left: 3 },
+    ]);
+    expect(cell).toMatchObject({ state: "open_play", openPlayId: "s1", spotsLeft: 3 });
+  });
+
+  it("shows Open Play without a session id as booked", () => {
+    const [cell] = toCells([
+      { slot_start: "2027-01-04T10:00:00+00:00", day: "2027-01-04", hour: 18, state: "open_play", rate: 300, is_mine: false, open_play_id: null, spots_left: null },
+    ]);
+    expect(cell).toMatchObject({ state: "booked", openPlayId: null, spotsLeft: null });
+  });
+
+  it("never selects Open Play hours", () => {
+    const cells = day({ 18: "open_play" });
+    expect(selectCell(cells, null, 18)).toBeNull();
   });
 });
 
