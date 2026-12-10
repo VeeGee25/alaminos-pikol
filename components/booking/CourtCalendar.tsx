@@ -42,6 +42,9 @@ export interface CourtCalendarProps {
   cutoffHours: number;
   policyNote: string | null;
   rateLines: Array<{ days: string; range: string; rate: string; label: string | null }>;
+  /** Preselect these hours (from search), if they're still available. */
+  initialStart?: string | null;
+  initialHours?: number | null;
 }
 
 const CELL_STYLES: Record<CellState, string> = {
@@ -86,12 +89,20 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
   const [thisWeek] = useState(() => startOfManilaWeek(new Date()));
   const [today] = useState(() => manilaDateString(new Date()));
-  const [weekStart, setWeekStart] = useState(thisWeek);
+  // Search links open on the searched week with those hours picked.
+  const initial = props.initialStart && props.initialHours ? { start: props.initialStart, hours: props.initialHours } : null;
+  const preselect = useRef(initial);
+  const [weekStart, setWeekStart] = useState(() => {
+    const week = initial ? startOfManilaWeek(initial.start) : thisWeek;
+    return week > thisWeek ? week : thisWeek;
+  });
   const [loaded, setLoaded] = useState<{ week: string; cells: WeekCell[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [activeDay, setActiveDay] = useState(() => Math.max(0, weekDates(thisWeek).indexOf(today)));
+  const [activeDay, setActiveDay] = useState(() =>
+    Math.max(0, weekDates(weekStart).indexOf(initial ? manilaDateString(initial.start) : today)),
+  );
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -111,7 +122,16 @@ export function CourtCalendar(props: CourtCalendarProps) {
         return;
       }
       setLoadError(null);
-      setLoaded({ week: weekStart, cells: toCells(data as WeekRow[]) });
+      const cells = toCells(data as WeekRow[]);
+      setLoaded({ week: weekStart, cells });
+      const want = preselect.current;
+      if (want) {
+        preselect.current = null;
+        const start = cells.findIndex((c) => c.slotStart === new Date(want.start).toISOString());
+        const sel = start >= 0 ? validSelection(cells, { start, count: want.hours }) : null;
+        if (sel && start + want.hours <= cells.length) setSelection(sel);
+        else setNotice("Those hours were just taken. Pick another time below.");
+      }
     });
     return () => {
       ignore = true;
@@ -146,11 +166,11 @@ export function CourtCalendar(props: CourtCalendarProps) {
   useEffect(() => {
     if (!cells || scrolledWeek.current === weekStart || !scrollRef.current) return;
     scrolledWeek.current = weekStart;
-    const want = weekStart === thisWeek ? manilaHour(new Date()) : 6;
+    const want = sel && cells[sel.start] ? cells[sel.start].hour : weekStart === thisWeek ? manilaHour(new Date()) : 6;
     const hour = hours.find((h) => h >= want) ?? hours[0];
     const row = scrollRef.current.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
     if (row) scrollRef.current.scrollTop = row.offsetTop - (headRef.current?.offsetHeight ?? 0);
-  }, [cells, hours, weekStart, thisWeek]);
+  }, [cells, hours, sel, weekStart, thisWeek]);
 
   const canPrev = weekStart > thisWeek;
   const canNext = !!bookableUntil && addDaysToDateString(weekStart, 7) <= bookableUntil;

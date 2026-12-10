@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { defaultStart, parseSearchParams, searchHref, sortResults } from "./search";
+
+// 2027-01-04 14:20 in Manila (06:20 UTC).
+const NOW = new Date("2027-01-04T06:20:00Z");
+
+describe("defaultStart", () => {
+  it("is the next whole hour today", () => {
+    expect(defaultStart(NOW)).toEqual({ date: "2027-01-04", start: 15 });
+  });
+  it("rolls over to tomorrow after 11 PM", () => {
+    expect(defaultStart(new Date("2027-01-04T15:30:00Z"))).toEqual({ date: "2027-01-05", start: 0 });
+  });
+});
+
+describe("parseSearchParams", () => {
+  it("fills defaults", () => {
+    expect(parseSearchParams({}, NOW)).toEqual({
+      date: "2027-01-04",
+      start: 15,
+      hours: 1,
+      setting: "any",
+      lights: false,
+      max: null,
+      venue: null,
+      sort: "price",
+    });
+  });
+  it("reads valid values (the home search form's names)", () => {
+    const p = parseSearchParams(
+      { date: "2027-01-09", start: "18", hours: "2", setting: "indoor", lights: "1", max: "600", sort: "venue" },
+      NOW,
+    );
+    expect(p).toMatchObject({ date: "2027-01-09", start: 18, hours: 2, setting: "indoor", lights: true, max: 600, sort: "venue" });
+  });
+  it("uses 6 PM for another day without a start", () => {
+    expect(parseSearchParams({ date: "2027-01-09" }, NOW).start).toBe(18);
+  });
+  it("ignores bad values", () => {
+    const p = parseSearchParams(
+      { date: "2027-13-45", start: "25", hours: "40", setting: "roof", max: "-3", venue: "x'; drop", sort: "?" },
+      NOW,
+    );
+    expect(p).toMatchObject({ date: "2027-01-04", start: 15, hours: 1, setting: "any", max: null, venue: null, sort: "price" });
+  });
+  it("takes the first of repeated params", () => {
+    expect(parseSearchParams({ hours: ["3", "5"] }, NOW).hours).toBe(3);
+  });
+});
+
+describe("searchHref", () => {
+  it("round-trips", () => {
+    const p = parseSearchParams({ date: "2027-01-09", start: "7", hours: "3", lights: "1", sort: "price_desc" }, NOW);
+    expect(searchHref(p)).toBe("/search?date=2027-01-09&start=7&hours=3&lights=1&sort=price_desc");
+  });
+});
+
+describe("sortResults", () => {
+  const rows = [
+    { total: 500, venue_name: "B", court_name: "1" },
+    { total: 300, venue_name: "C", court_name: "1" },
+    { total: 500, venue_name: "A", court_name: "2" },
+  ];
+  it("sorts by price, then name", () => {
+    expect(sortResults(rows, "price").map((r) => r.venue_name)).toEqual(["C", "A", "B"]);
+    expect(sortResults(rows, "price_desc").map((r) => r.venue_name)).toEqual(["A", "B", "C"]);
+    expect(sortResults(rows, "venue").map((r) => r.venue_name)).toEqual(["A", "B", "C"]);
+  });
+});

@@ -1,0 +1,117 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useState } from "react";
+import { Icon } from "@/components/layout/Icon";
+import { buttonClasses } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
+import { peso } from "@/lib/schedule";
+
+const AllVenuesLeaflet = dynamic(() => import("./AllVenuesLeaflet"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-border/50" />,
+});
+
+export interface MapVenue {
+  id: string;
+  name: string;
+  slug: string;
+  barangay: string;
+  lat: number;
+  lng: number;
+  courtCount: number;
+  minRate: number | null;
+  coverUrl: string | null;
+  tags: string[];
+}
+
+/** Map of every venue with a list beside it; a pin or list item opens a preview card. */
+export function VenuesMap({ venues }: { venues: MapVenue[] }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = venues.find((v) => v.id === selectedId) ?? null;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border" role="region" aria-label="Map of venues">
+        <AllVenuesLeaflet venues={venues} selectedId={selectedId} onSelect={setSelectedId} />
+        {selected && (
+          <div className="absolute inset-x-3 bottom-3 z-10 sm:left-auto sm:w-80">
+            <article aria-live="polite" className="overflow-hidden rounded-card border border-border bg-surface shadow-xl">
+              {selected.coverUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
+                <img src={selected.coverUrl} alt="" className="h-28 w-full object-cover" />
+              )}
+              <div className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="font-bold">{selected.name}</h2>
+                    <p className="text-sm text-muted">
+                      {selected.barangay} · {selected.courtCount} {selected.courtCount === 1 ? "court" : "courts"}
+                      {selected.minRate !== null && <> · from {peso(selected.minRate)}/hr</>}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(null)}
+                    className="-mr-2 -mt-2 min-h-11 min-w-11 rounded-full text-xl text-muted hover:bg-primary-light"
+                    aria-label="Close preview"
+                  >
+                    ×
+                  </button>
+                </div>
+                {selected.tags.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {selected.tags.map((t) => (
+                      <li key={t} className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary">
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link href={`/venues/${selected.slug}`} className={buttonClasses({ className: "flex-1" })}>
+                    View venue
+                  </Link>
+                  <Link href={`/search?venue=${selected.id}`} className={buttonClasses({ variant: "secondary", className: "flex-1" })}>
+                    Find a time
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-sm font-semibold text-muted">
+          {venues.length} {venues.length === 1 ? "venue" : "venues"}
+        </h2>
+        <ul className="space-y-2 lg:max-h-[calc(60vh-1.75rem)] lg:overflow-y-auto lg:pr-1">
+          {venues.map((v) => (
+            <li key={v.id}>
+              <button
+                type="button"
+                aria-pressed={v.id === selectedId}
+                onClick={() => setSelectedId(v.id)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors",
+                  v.id === selectedId ? "border-primary bg-primary-light/60" : "border-border bg-surface hover:border-primary/50",
+                )}
+              >
+                <Icon name="pin" className={cn("h-5 w-5 shrink-0", v.id === selectedId ? "text-primary" : "text-muted")} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{v.name}</span>
+                  <span className="block text-sm text-muted">
+                    {v.barangay}
+                    {v.minRate !== null && <> · from {peso(v.minRate)}/hr</>}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

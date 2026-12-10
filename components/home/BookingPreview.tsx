@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Static illustration of the court booking flow for the home hero.
- * Not interactive: the real weekly calendar arrives with bookings (Phase 3).
+ * Not interactive: an illustration of the court calendar (see CourtCalendar).
  */
 
 type CellState = "available" | "pending" | "booked" | "selected";

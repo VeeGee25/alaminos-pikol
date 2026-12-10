@@ -299,6 +299,11 @@ isOneToOne: false
 "reject_owner_application":
 { Args: { "p_id": string,"p_note": string }; Returns: undefined
                            },
+"search_available_courts":
+{ Args: { "p_date": string,"p_hours": number,"p_indoor"?: boolean,"p_lights"?: boolean,"p_max_total"?: number,"p_start_hour": number,"p_venue_id"?: string }; Returns: {
+              "barangay": string,"court_id": string,"court_name": string,"cover_path": string,"ends_at": string,"has_lights": boolean,"hours": number,"is_indoor": boolean,"max_rate": number,"min_rate": number,"starts_at": string,"surface": string,"total": number,"venue_id": string,"venue_name": string,"venue_slug": string
+            }[]
+                           },
 "set_court_schedule":
 { Args: { "p_court_id": string,"p_hours": Json,"p_rates": Json }; Returns: undefined
                            },

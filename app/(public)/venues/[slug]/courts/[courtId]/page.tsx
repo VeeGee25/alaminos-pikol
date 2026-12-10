@@ -25,8 +25,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${data.court.name} · ${data.venue.name}` };
 }
 
-async function CourtDetail({ params }: { params: Props["params"] }) {
+async function CourtDetail({ params, searchParams }: Props) {
   const data = await load(params);
+  const { start, hours } = await searchParams;
+  const initialStart = typeof start === "string" && !Number.isNaN(Date.parse(start)) ? start : null;
+  const initialHours = typeof hours === "string" && /^([1-9]|1[0-2])$/.test(hours) ? Number(hours) : null;
   if (!data) notFound();
   const { venue, court } = data;
 
@@ -54,6 +57,8 @@ async function CourtDetail({ params }: { params: Props["params"] }) {
         cutoffHours={venue.cancellation_cutoff_hours}
         policyNote={venue.cancellation_policy_note}
         rateLines={rateLegend(court.rates)}
+        initialStart={initialStart}
+        initialHours={initialHours}
       />
 
       <div className="grid gap-5 md:grid-cols-2">
@@ -76,10 +81,10 @@ async function CourtDetail({ params }: { params: Props["params"] }) {
   );
 }
 
-export default function CourtPage({ params }: Props) {
+export default function CourtPage(props: Props) {
   return (
     <Suspense fallback={<div aria-hidden="true" className="h-96 animate-pulse rounded-card bg-border/40" />}>
-      <CourtDetail params={params} />
+      <CourtDetail {...props} />
     </Suspense>
   );
 }

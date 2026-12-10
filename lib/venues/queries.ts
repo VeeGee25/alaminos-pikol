@@ -6,6 +6,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import type { Database } from "@/lib/supabase/database.types";
 import type { StoredRange, StoredRate } from "@/lib/schedule";
 import { BUCKETS } from "@/lib/storage";
+import { sortResults, type SearchParams } from "@/lib/search";
 
 type Tables = Database["public"]["Tables"];
 export type VenueRow = Tables["venues"]["Row"];
@@ -270,5 +271,30 @@ export async function getApplicationsForAdmin(): Promise<ApplicationWithApplican
       }
       return { ...a, documentUrl };
     }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+export type CourtSearchResult = Database["public"]["Functions"]["search_available_courts"]["Returns"][number];
+
+/** Courts free for the whole range (see search_available_courts). */
+export async function searchCourts(p: SearchParams): Promise<CourtSearchResult[]> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.rpc("search_available_courts", {
+    p_date: p.date,
+    p_start_hour: p.start,
+    p_hours: p.hours,
+    p_indoor: p.setting === "any" ? undefined : p.setting === "indoor",
+    p_lights: p.lights || undefined,
+    p_max_total: p.max ?? undefined,
+    p_venue_id: p.venue ?? undefined,
+  });
+  if (error) throw error;
+  return sortResults(
+    data.map((r) => ({ ...r, total: Number(r.total) })),
+    p.sort,
   );
 }

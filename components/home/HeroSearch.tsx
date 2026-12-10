@@ -15,7 +15,7 @@ const DURATIONS = [1, 2, 3, 4, 5, 6];
 
 /**
  * Home search: date + start hour + duration. Submits as a plain GET to /search
- * (?date=YYYY-MM-DD&start=18&hours=1), which Phase 4 reads.
+ * (?date=YYYY-MM-DD&start=18&hours=1); see lib/search.ts.
  */
 export function HeroSearch() {
   return (
