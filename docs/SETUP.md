@@ -11,6 +11,7 @@
 pnpm install
 pnpm db:start                 # starts local Supabase (first run pulls Docker images)
 cp .env.example .env.local
+cp supabase/functions/.env.example supabase/functions/.env
 pnpm supabase status -o env   # copy API_URL, ANON_KEY, SERVICE_ROLE_KEY into .env.local
 pnpm dev                      # http://localhost:3000
 ```
@@ -22,7 +23,7 @@ This project uses the **554xx** port range. That way it can run alongside anothe
 | App | http://localhost:3000 |
 | Supabase API | http://127.0.0.1:55421 |
 | Studio (DB UI) | http://127.0.0.1:55423 |
-| Mailpit (local inbox, catches every auth email) | http://127.0.0.1:55424 |
+| Mailpit (local inbox, catches auth and notification emails) | http://127.0.0.1:55424 |
 | Postgres | `postgresql://postgres:postgres@127.0.0.1:55422/postgres` |
 
 Use `http://localhost:3000`, not `127.0.0.1:3000`. Auth emails link to `site_url`, and that is `localhost`.
@@ -65,6 +66,26 @@ These accounts exist only in the local database. Never run the seed against a cl
 - Calendars update live through the public Realtime topic `court:<court id>`, which carries only the court id. Booking pages and the owner dashboard use Realtime row changes, which RLS limits to the booker and the venue owner.
 - To try it locally, open the owner dashboard (owner1@example.com) in one browser and book a Bolaney or Poblacion court as a player in another (or a private window).
 - Courts with bookings can't be deleted. Make them inactive instead.
+- Players cancel confirmed bookings in the app until the venue's cutoff (`cancellation_cutoff_hours`); a request the owner hasn't answered can be cancelled any time before it starts. Owners cancel confirmed bookings with a reason.
+- Closures (`/owner/closures`) close one court or a whole venue for a time range. Creating one cancels every booking in that time, after the owner confirms how many. Removing a closure reopens the hours but doesn't restore cancelled bookings.
+
+## Notifications
+
+Every booking and owner-application event adds a row to `notifications`, written by database triggers (`bookings_notify`, `owner_applications_notify`). The header bell shows the unread count live (Realtime). `/notifications` lists them. Users choose email and push in `/settings`.
+
+Sending email and push:
+
+1. The `notifications_dispatch` trigger (a database webhook through `pg_net`) posts the new row's id to the `dispatch-notification` Edge Function. It reads the URL and a shared secret from Vault: `notification_dispatch_url` and `notification_dispatch_secret`. Without the URL, notifications stay in-app only.
+2. The function checks the recipient's preferences. It sends web push to each browser they turned on, then email through Resend. Without `RESEND_API_KEY`, local mail goes to Mailpit. Each channel is sent at most once per notification. Browsers the push service reports as gone are removed.
+3. `pg_cron` runs `booking-reminders` every 5 minutes. It reminds players 2 hours before a confirmed booking, unless they booked less than 2 hours ahead.
+
+### Try it locally
+
+- `seed.sql` stores the local function URL and secret in Vault. `supabase/functions/.env` holds the function's settings. Copy it from the example and add a VAPID key pair (`npx web-push generate-vapid-keys`). Put the same public key in `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in `.env.local`. Restart Supabase after editing that file.
+- Sign in and use **Settings → Send a test notification**. The email shows up in Mailpit.
+- Push works on `http://localhost` in Chrome, Edge and Firefox. Turn it on in Settings or from the prompt on the owner dashboard. Other devices on your network need HTTPS (`next dev --experimental-https`). iPhones get push only from the Home Screen app (iOS 16.4+).
+- Signing out turns push off for that browser.
+- Function logs: `docker logs -f supabase_edge_runtime_alaminos-pikol`.
 
 ## Make yourself admin
 
@@ -126,3 +147,18 @@ Then set `NEXT_PUBLIC_OAUTH_PROVIDERS=google,facebook` in `.env.local` and resta
    - **Providers:** enable Email with *Confirm email* on, and enable Google and Facebook with the same client IDs and secrets.
    - **Email Templates:** paste in `supabase/templates/confirmation.html` (*Confirm signup*) and `supabase/templates/recovery.html` (*Reset password*). The local config does not upload these.
 4. In Vercel, set the env vars from `.env.example`, using the cloud URL and keys.
+5. Notifications:
+   - Resend: verify a sending domain and create an API key.
+   - Deploy the function and set its secrets. Use the values from `supabase/functions/.env.example`, but leave out `MAILPIT_URL`. Use a long random `NOTIFY_DISPATCH_SECRET`.
+     ```bash
+     pnpm supabase functions deploy dispatch-notification --no-verify-jwt
+     pnpm supabase secrets set NOTIFY_DISPATCH_SECRET=... SITE_URL=https://<your-domain> \
+       RESEND_API_KEY=... EMAIL_FROM="Alaminos Pikol <notifications@<your-domain>>" \
+       VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:<you@your-domain>
+     ```
+   - In Studio's SQL editor, point the webhook at the function:
+     ```sql
+     select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/dispatch-notification', 'notification_dispatch_url');
+     select vault.create_secret('<the same NOTIFY_DISPATCH_SECRET>', 'notification_dispatch_secret');
+     ```
+   - Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in Vercel to the same public key.

@@ -476,6 +476,14 @@
     }
   },
 
+  // The notifications_dispatch trigger calls this with a shared secret
+  // (x-dispatch-secret), not a user JWT.
+  "functions": {
+    "dispatch-notification": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

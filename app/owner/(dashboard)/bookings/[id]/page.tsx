@@ -6,6 +6,7 @@ import { z } from "zod";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { BookingStatusBadge, DecidedBanner, PriceBreakdown } from "@/components/booking/BookingBits";
 import { DecisionForm } from "@/components/booking/DecisionForm";
+import { OwnerCancelForm } from "@/components/booking/CancelForms";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Alert } from "@/components/ui/Alert";
@@ -13,6 +14,7 @@ import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerBooking } from "@/lib/bookings/queries";
 import {
+  CANCEL_REASON_LABELS,
   bookingTimeLabel,
   effectiveStatus,
   PAYMENT_METHOD_LABELS,
@@ -33,7 +35,9 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
   if (!booking) notFound();
   const { decided } = await searchParams;
 
-  const status = effectiveStatus(booking.status, booking.respond_by, new Date());
+  const now = new Date();
+  const status = effectiveStatus(booking.status, booking.respond_by, now);
+  const cancellable = (status === "accepted" || status === "auto_accepted") && new Date(booking.ends_at) > now;
   const player = booking.player;
 
   return (
@@ -64,8 +68,30 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
         {status === "rejected" && booking.rejection_reason && (
           <Alert tone="info">You rejected this request: {booking.rejection_reason}</Alert>
         )}
+        {status === "cancelled_by_owner" && (
+          <Alert tone="info">
+            {booking.closure_id ? "Cancelled by a court closure" : "You cancelled this booking"}
+            {booking.cancel_reason && ` · ${CANCEL_REASON_LABELS[booking.cancel_reason]}`}
+            {booking.cancel_note && `: ${booking.cancel_note}`}
+          </Alert>
+        )}
+        {status === "cancelled_by_player" && booking.cancelled_at && (
+          <Alert tone="info">The player cancelled on {formatManila(booking.cancelled_at, "MMM d, h:mm a")}.</Alert>
+        )}
 
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />
+        {cancellable && (
+          <div className="space-y-2 border-t border-border pt-4">
+            <p className="text-sm text-muted">
+              Need to cancel? The player sees your reason. To close the court for rain or maintenance, use{" "}
+              <Link href="/owner/closures" className="font-medium text-primary hover:underline">
+                Closures
+              </Link>{" "}
+              instead; it cancels every booking in that time at once.
+            </p>
+            <OwnerCancelForm id={booking.id} />
+          </div>
+        )}
       </Card>
 
       <Card className="space-y-3">

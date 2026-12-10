@@ -6,12 +6,15 @@ import { z } from "zod";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { BookingStatusBadge, PriceBreakdown } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
+import { PlayerCancelForm } from "@/components/booking/CancelForms";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
 import { getMyBooking } from "@/lib/bookings/queries";
 import {
+  CANCEL_REASON_LABELS,
+  playerCancelState,
   bookingTimeLabel,
   effectiveStatus,
   PAYMENT_METHOD_LABELS,
@@ -30,14 +33,14 @@ async function BookingDetail({ params, searchParams }: Props) {
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getMyBooking(id, userId);
   if (!booking) notFound();
-  const { new: isNew } = await searchParams;
+  const { new: isNew, cancelled: justCancelled } = await searchParams;
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
   const venue = booking.court.venue;
   const ended = new Date(booking.ends_at) <= now;
   const live = status === "pending" || status === "accepted" || status === "auto_accepted";
-  const cutoffAt = new Date(new Date(booking.starts_at).getTime() - venue.cancellation_cutoff_hours * 3600_000);
+  const cancel = playerCancelState(status, booking.starts_at, venue.cancellation_cutoff_hours, now);
 
   return (
     <div className="space-y-5">
@@ -49,6 +52,9 @@ async function BookingDetail({ params, searchParams }: Props) {
         ) : live ? (
           <Alert tone="success">You&apos;re booked. See you on the court!</Alert>
         ) : null)}
+      {justCancelled === "1" && status === "cancelled_by_player" && (
+        <Alert tone="success">Booking cancelled. The hours are open for others again.</Alert>
+      )}
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -77,6 +83,19 @@ async function BookingDetail({ params, searchParams }: Props) {
             <p className="font-semibold">The venue declined this request.</p>
             {booking.rejection_reason && <p className="mt-1">Reason: {booking.rejection_reason}</p>}
           </Alert>
+        )}
+        {status === "cancelled_by_owner" && (
+          <Alert tone="error">
+            <p className="font-semibold">
+              {booking.closure_id ? "The venue closed the court at this time" : "The venue cancelled this booking"}
+              {booking.cancel_reason && ` · ${CANCEL_REASON_LABELS[booking.cancel_reason]}`}
+            </p>
+            {booking.cancel_note && <p className="mt-1">{booking.cancel_note}</p>}
+            <p className="mt-1">You don&apos;t need to pay for a cancelled booking.</p>
+          </Alert>
+        )}
+        {status === "cancelled_by_player" && booking.cancelled_at && (
+          <p className="text-sm text-muted">You cancelled this on {formatManila(booking.cancelled_at, "MMM d, h:mm a")}.</p>
         )}
 
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />
@@ -117,15 +136,27 @@ async function BookingDetail({ params, searchParams }: Props) {
           )}
         </div>
         {live && !ended && (
-          <div className="space-y-1 border-t border-border pt-3 text-sm">
-            <p className="font-semibold">Cancellation policy</p>
-            <p className="text-muted">
-              {venue.cancellation_cutoff_hours === 0
-                ? "Cancel any time before your booking starts."
-                : `Cancel until ${formatManila(cutoffAt, "EEE, MMM d, h a")}.`}{" "}
-              Cancelling in the app is coming soon. For now, contact the venue to cancel.
-            </p>
-            {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
+          <div className="space-y-3 border-t border-border pt-3 text-sm">
+            <div className="space-y-1">
+              <p className="font-semibold">Cancellation</p>
+              <p className="text-muted">
+                {cancel.kind === "can_cancel" && cancel.until === null
+                  ? "The venue hasn't confirmed yet, so you can cancel this request any time before it starts."
+                  : cancel.kind === "can_cancel" && cancel.until
+                    ? `You can cancel in the app until ${formatManila(cancel.until, "EEE, MMM d, h a")}.`
+                    : cancel.kind === "too_late"
+                      ? `The in-app cancellation window closed on ${formatManila(cancel.cutoffAt, "EEE, MMM d, h a")}. To cancel now, contact the venue${venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""}.`
+                      : "This booking can no longer be cancelled."}
+              </p>
+              {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
+            </div>
+            {cancel.kind === "can_cancel" ? (
+              <PlayerCancelForm id={booking.id} />
+            ) : cancel.kind === "too_late" ? (
+              <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center rounded-full border border-border px-5 text-sm font-semibold text-muted opacity-60">
+                Cancel booking
+              </button>
+            ) : null}
           </div>
         )}
       </Card>

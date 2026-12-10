@@ -66,6 +66,7 @@ export function PriceBreakdown({ breakdown, total, hours }: { breakdown: unknown
 const DECIDED: Record<string, { tone: "success" | "info"; text: string }> = {
   accepted: { tone: "success", text: "Booking accepted." },
   rejected: { tone: "success", text: "Booking rejected. The player will see your reason." },
+  cancelled: { tone: "success", text: "Booking cancelled. The player will see your reason." },
   auto_accepted: {
     tone: "info",
     text: "The 5-minute window had already ended, so that booking was auto-accepted.",

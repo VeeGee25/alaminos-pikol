@@ -49,6 +49,7 @@ export interface CourtCalendarProps {
 
 const CELL_STYLES: Record<CellState, string> = {
   available: "bg-surface text-text ring-1 ring-inset ring-border hover:bg-primary-light hover:ring-primary/40",
+  closed: "bg-closed-soft text-closed",
   pending: "bg-pending-soft text-pending",
   booked: "bg-booked-soft text-booked",
   outside: "bg-closed-soft/50 text-muted/70",
@@ -58,6 +59,7 @@ const CELL_STYLES: Record<CellState, string> = {
 
 const STATE_TEXT: Record<CellState, string> = {
   available: "Available",
+  closed: "Closed",
   pending: "Held, waiting for the owner",
   booked: "Booked",
   outside: "Outside opening hours",
@@ -70,6 +72,8 @@ function cellText(cell: WeekCell, selected: boolean): string {
   switch (cell.state) {
     case "available":
       return peso(cell.rate ?? 0);
+    case "closed":
+      return "Closed";
     case "pending":
       return cell.isMine ? "Yours ⏳" : "Held";
     case "booked":
@@ -130,7 +134,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
         const start = cells.findIndex((c) => c.slotStart === new Date(want.start).toISOString());
         const sel = start >= 0 ? validSelection(cells, { start, count: want.hours }) : null;
         if (sel && start + want.hours <= cells.length) setSelection(sel);
-        else setNotice("Those hours were just taken. Pick another time below.");
+        else setNotice("Those hours aren't available anymore. Pick another time below.");
       }
     });
     return () => {
@@ -376,7 +380,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
                 const selected = isSelected(sel, index);
                 const label = `${WEEKDAY_LONG[weekdayOfDateString(d)]}, ${formatManila(cell.slotStart, "MMMM d")}, ${hour12(
                   hour,
-                )} to ${hour12(hour + 1)}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${
+                )} to ${hour12(hour + 1)}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${cell.closedReason ? ` (${cell.closedReason})` : ""}${
                   cell.state === "available" && cell.rate !== null ? `, ${peso(cell.rate)}` : ""
                 }${selected ? ", selected" : ""}`;
                 return (
@@ -386,6 +390,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
                       type="button"
                       tabIndex={index === tabStop ? 0 : -1}
                       aria-label={label}
+                      title={cell.closedReason ? `Closed – ${cell.closedReason}` : undefined}
                       aria-pressed={cell.state === "available" ? selected : undefined}
                       aria-disabled={cell.state !== "available" || undefined}
                       onClick={() => pick(index)}
@@ -479,6 +484,7 @@ function Legend() {
     { text: "✓", label: "Your pick", className: "bg-primary text-on-primary" },
     { text: "Held", label: "Pending (held)", className: CELL_STYLES.pending },
     { text: "Booked", label: "Booked", className: CELL_STYLES.booked },
+    { text: "Closed", label: "Closed by the venue", className: CELL_STYLES.closed },
     { text: "—", label: "Outside hours / not yet open", className: CELL_STYLES.outside },
     { text: "", label: "Past", className: cn(CELL_STYLES.past, "ring-1 ring-inset ring-border") },
   ];

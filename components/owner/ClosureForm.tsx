@@ -1,0 +1,190 @@
+"use client";
+
+import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { createClosure, type ClosureFormState } from "@/lib/closures/actions";
+import type { OwnerVenueCourts } from "@/lib/closures/queries";
+import { CANCEL_REASON_LABELS, type CancelReason } from "@/lib/bookings/status";
+import { hour12 } from "@/lib/schedule";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { FormError } from "@/components/ui/FormError";
+import { FormMessages } from "@/components/ui/FormMessages";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+
+const START_HOURS = Array.from({ length: 24 }, (_, h) => h);
+const END_HOURS = Array.from({ length: 24 }, (_, h) => h + 1);
+
+/**
+ * Close one or more courts of a venue for a time range. Fields are controlled
+ * so they survive the confirm step; submitting through onSubmit (not the form
+ * action prop) avoids React's automatic form reset, which clears controlled
+ * selects.
+ */
+export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; today: string }) {
+  const [state, action, pending] = useActionState<ClosureFormState, FormData>(createClosure, {});
+  const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
+  const [allCourts, setAllCourts] = useState(true);
+  const [courtIds, setCourtIds] = useState<string[]>([]);
+  const [allDay, setAllDay] = useState(true);
+  const [startDate, setStartDate] = useState(today);
+  const [startHour, setStartHour] = useState("8");
+  const [endDate, setEndDate] = useState(today);
+  const [endHour, setEndHour] = useState("12");
+  const [reason, setReason] = useState<CancelReason | "">("");
+  const [note, setNote] = useState("");
+  // Editing anything after the warning asks again.
+  const [dismissedFor, setDismissedFor] = useState<ClosureFormState | null>(null);
+
+  const venue = venues.find((v) => v.id === venueId);
+  const fe = state.fieldErrors ?? {};
+  const confirming = !!state.conflicts && dismissedFor !== state;
+  const edit = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setDismissedFor(state);
+  };
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const data = new FormData(e.currentTarget, submitter);
+    startTransition(() => action(data));
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <FormMessages state={state} />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="cl-venue">Venue</Label>
+          <Select
+            id="cl-venue"
+            name="venue_id"
+            value={venueId}
+            onChange={(e) => {
+              edit(setVenueId)(e.target.value);
+              setCourtIds([]);
+            }}
+          >
+            {venues.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </Select>
+          <FormError message={fe.venue_id?.[0]} />
+        </div>
+        <div>
+          <Label htmlFor="cl-reason">Reason</Label>
+          <Select id="cl-reason" name="reason" value={reason} onChange={(e) => edit(setReason)(e.target.value as CancelReason)} aria-invalid={!!fe.reason || undefined}>
+            <option value="" disabled>
+              Choose a reason
+            </option>
+            {(Object.keys(CANCEL_REASON_LABELS) as CancelReason[]).map((r) => (
+              <option key={r} value={r}>
+                {CANCEL_REASON_LABELS[r]}
+              </option>
+            ))}
+          </Select>
+          <FormError message={fe.reason?.[0]} />
+        </div>
+      </div>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">Courts</legend>
+        <Checkbox name="all_courts" label="All courts at this venue" checked={allCourts} onChange={(e) => edit(setAllCourts)(e.target.checked)} />
+        {!allCourts && (
+          <div className="flex flex-wrap gap-x-5 gap-y-1 pl-1">
+            {venue?.courts.map((c) => (
+              <Checkbox
+                key={c.id}
+                name="court_ids"
+                value={c.id}
+                label={c.is_active ? c.name : `${c.name} (inactive)`}
+                checked={courtIds.includes(c.id)}
+                onChange={(e) => edit(setCourtIds)(e.target.checked ? [...courtIds, c.id] : courtIds.filter((x) => x !== c.id))}
+              />
+            ))}
+          </div>
+        )}
+        <FormError message={fe.court_ids?.[0]} />
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold">When</legend>
+        <Checkbox name="all_day" label="Whole days" checked={allDay} onChange={(e) => edit(setAllDay)(e.target.checked)} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="cl-start-date">{allDay ? "From" : "Starts"}</Label>
+            <div className="flex gap-2">
+              <Input id="cl-start-date" type="date" name="start_date" min={today} value={startDate} onChange={(e) => {
+                edit(setStartDate)(e.target.value);
+                if (endDate < e.target.value) setEndDate(e.target.value);
+              }} />
+              {!allDay && (
+                <Select aria-label="Start time" name="start_hour" value={startHour} onChange={(e) => edit(setStartHour)(e.target.value)}>
+                  {START_HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {hour12(h)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </div>
+            <FormError message={fe.start_date?.[0]} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="cl-end-date">{allDay ? "Through" : "Ends"}</Label>
+            <div className="flex gap-2">
+              <Input id="cl-end-date" type="date" name="end_date" min={startDate || today} value={endDate} onChange={(e) => edit(setEndDate)(e.target.value)} />
+              {!allDay && (
+                <Select aria-label="End time" name="end_hour" value={endHour} onChange={(e) => edit(setEndHour)(e.target.value)}>
+                  {END_HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {h === 24 ? "12 AM (midnight)" : hour12(h)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </div>
+            <FormError message={fe.end_date?.[0] ?? fe.end_hour?.[0]} />
+          </div>
+        </div>
+        <p className="text-xs text-muted">
+          {allDay ? "Closes from midnight at the start of the first day to midnight after the last day." : "Times are on the hour."}
+        </p>
+      </fieldset>
+
+      <div>
+        <Label htmlFor="cl-note">Note for players (optional)</Label>
+        <Textarea id="cl-note" name="note" rows={2} maxLength={500} value={note} onChange={(e) => edit(setNote)(e.target.value)} placeholder="For example: typhoon signal no. 1, courts are flooded." />
+        <FormError message={fe.note?.[0]} />
+      </div>
+
+      {confirming ? (
+        <div className="space-y-3">
+          <Alert tone="warning">
+            This closure will cancel {state.conflicts} {state.conflicts === 1 ? "booking" : "bookings"}. Those players will see
+            your reason{note.trim() ? " and note" : ""}.
+          </Alert>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" name="confirm" value="1" variant="danger" disabled={pending}>
+              {pending ? "Closing…" : `Close and cancel ${state.conflicts} ${state.conflicts === 1 ? "booking" : "bookings"}`}
+            </Button>
+            <Button variant="ghost" onClick={() => setDismissedFor(state)} disabled={pending}>
+              Change details
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button type="submit" disabled={pending || !venueId}>
+          {pending ? "Checking…" : "Close courts"}
+        </Button>
+      )}
+    </form>
+  );
+}

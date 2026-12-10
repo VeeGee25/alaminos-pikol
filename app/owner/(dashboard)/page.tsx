@@ -10,6 +10,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenues } from "@/lib/venues/queries";
 import { getOwnerBookings, getOwnerToday } from "@/lib/bookings/queries";
 import { LiveBookings } from "@/components/booking/LiveBookings";
+import { OwnerPushPrompt } from "@/components/notifications/PushControls";
 import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
 import { BookingStatusBadge, DecidedBanner } from "@/components/booking/BookingBits";
 import { bookingTimeLabel, effectiveStatus } from "@/lib/bookings/status";
@@ -36,6 +37,8 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
           Booking requests show up here live. Keep this page open to hear a chime when one arrives.
         </p>
       </div>
+
+      <OwnerPushPrompt />
 
       <LiveBookings alertOnRequest />
       <DecidedBanner value={decided} />
@@ -150,7 +153,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
       <Card className="bg-primary-light/50">
         <p className="text-sm font-semibold">Coming next</p>
         <p className="mt-1 text-sm text-muted">
-          Payment proof review, closures and reviews will show up on this page.
+          Payment proof review and reviews will show up on this page.
         </p>
       </Card>
     </div>

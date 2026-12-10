@@ -4,7 +4,7 @@
  * Pure functions, shared by the calendar component and tests.
  */
 
-export type CellState = "past" | "pending" | "booked" | "outside" | "unavailable" | "available";
+export type CellState = "past" | "closed" | "pending" | "booked" | "outside" | "unavailable" | "available";
 
 export interface WeekCell {
   /** UTC instant (ISO) the hour starts. */
@@ -18,6 +18,8 @@ export interface WeekCell {
   rate: number | null;
   /** The signed-in viewer's own booking. */
   isMine: boolean;
+  /** Closure reason label ("Rain") when state is "closed". */
+  closedReason: string | null;
 }
 
 export interface WeekRow {
@@ -27,20 +29,28 @@ export interface WeekRow {
   state: string;
   rate: number | null;
   is_mine: boolean;
+  closed_reason?: string | null;
 }
 
-const STATES = new Set<CellState>(["past", "pending", "booked", "outside", "unavailable", "available"]);
+const STATES = new Set<CellState>(["past", "closed", "pending", "booked", "outside", "unavailable", "available"]);
 
 export function toCells(rows: WeekRow[]): WeekCell[] {
   return rows
-    .map((r) => ({
-      slotStart: new Date(r.slot_start).toISOString(),
-      day: r.day,
-      hour: r.hour,
-      state: (STATES.has(r.state as CellState) ? r.state : "unavailable") as CellState,
-      rate: r.rate === null ? null : Number(r.rate),
-      isMine: r.is_mine,
-    }))
+    .map((r) => {
+      const rate = r.rate === null ? null : Number(r.rate);
+      let state = (STATES.has(r.state as CellState) ? r.state : "unavailable") as CellState;
+      // A closure over hours the court isn't open anyway reads as "outside".
+      if (state === "closed" && rate === null) state = "outside";
+      return {
+        slotStart: new Date(r.slot_start).toISOString(),
+        day: r.day,
+        hour: r.hour,
+        state,
+        rate,
+        isMine: r.is_mine,
+        closedReason: state === "closed" ? (r.closed_reason ?? null) : null,
+      };
+    })
     .sort((a, b) => a.slotStart.localeCompare(b.slotStart));
 }
 
@@ -107,7 +117,7 @@ export function selectionTotal(cells: WeekCell[], selection: Selection | null): 
 /** Whether the hour is within opening hours (past hours keep their rate when open). */
 export function isOpenCell(cell: WeekCell): boolean {
   if (cell.state === "outside") return false;
-  if (cell.state === "past") return cell.rate !== null;
+  if (cell.state === "past" || cell.state === "closed") return cell.rate !== null;
   return true;
 }
 

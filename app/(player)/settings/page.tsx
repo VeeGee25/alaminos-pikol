@@ -5,13 +5,15 @@ import { ProfileForm } from "@/components/profile/ProfileForm";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
 import { formatPhMobile } from "@/lib/validators/profile";
-import { signOut } from "@/lib/auth/actions";
-import { Button } from "@/components/ui/Button";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { NotificationSettings } from "@/components/notifications/PushControls";
+import { getNotificationPreferences } from "@/lib/notifications/queries";
 
 export const metadata: Metadata = { title: "Settings" };
 
 async function SettingsContent() {
   const { userId, email, profile } = await requireUser("/settings");
+  const prefs = await getNotificationPreferences(userId);
   return (
     <div className="space-y-6">
       <Card className="space-y-4">
@@ -29,15 +31,14 @@ async function SettingsContent() {
           }}
         />
       </Card>
-      <Card className="space-y-2">
-        <h2 className="text-lg font-semibold">Notifications</h2>
-        <p className="text-sm text-muted">Email and browser push settings arrive in a later update.</p>
+      <Card id="notifications" className="scroll-mt-20 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Notifications</h2>
+          <p className="text-sm text-muted">Everything also shows under the bell. Choose how else to reach you.</p>
+        </div>
+        <NotificationSettings emailEnabled={prefs.email_enabled} pushEnabled={prefs.push_enabled} />
       </Card>
-      <form action={signOut}>
-        <Button type="submit" variant="secondary" fullWidth size="lg">
-          Sign out
-        </Button>
-      </form>
+      <SignOutButton />
     </div>
   );
 }

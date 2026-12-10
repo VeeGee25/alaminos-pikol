@@ -87,3 +87,49 @@ export async function decideBooking(_prev: FormState, fd: FormData): Promise<For
   const returnTo = safeNextPath(String(fd.get("return_to") ?? "/owner")).replace(/[?&]decided=[^&]*/, "");
   redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}decided=${data}`);
 }
+
+const CANCEL_REASONS = ["rain", "maintenance", "private_event", "emergency", "other"] as const;
+
+/** Player cancels their own booking (rules enforced by player_cancel_booking). */
+export async function cancelMyBooking(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = z.guid().safeParse(String(fd.get("id") ?? ""));
+  if (!id.success) return { error: "Booking not found." };
+  const session = await getSessionProfile();
+  if (!session) redirect(`/login?next=${encodeURIComponent(`/bookings/${id.data}`)}`);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("player_cancel_booking", { p_booking_id: id.data });
+  if (error) {
+    refresh();
+    return { error: dbMessage(error) };
+  }
+  redirect(`/bookings/${id.data}?cancelled=1`);
+}
+
+const ownerCancelSchema = z.object({
+  id: z.guid(),
+  reason: z.enum(CANCEL_REASONS, { error: "Choose a reason." }),
+  note: z.string().trim().max(500, "Keep the note under 500 characters."),
+});
+
+/** Owner cancels a confirmed booking with a reason and optional note. */
+export async function ownerCancelBooking(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("owner", "/owner");
+  const values = { id: String(fd.get("id") ?? ""), reason: String(fd.get("reason") ?? ""), note: String(fd.get("note") ?? "") };
+  const parsed = ownerCancelSchema.safeParse(values);
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[]>, values };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("owner_cancel_booking", {
+    p_booking_id: parsed.data.id,
+    p_reason: parsed.data.reason,
+    p_note: parsed.data.note || undefined,
+  });
+  if (error) {
+    refresh();
+    return { error: dbMessage(error), values };
+  }
+  redirect(`/owner/bookings/${parsed.data.id}?decided=cancelled`);
+}

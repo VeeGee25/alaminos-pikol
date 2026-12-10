@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { signOut } from "@/lib/auth/actions";
+import { forgetPushOnThisDevice } from "@/lib/notifications/push-client";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon, type IconName } from "./Icon";
 
@@ -12,6 +13,12 @@ interface Props {
   email: string | null;
   avatarUrl: string | null;
   role: "player" | "owner" | "admin";
+}
+
+/** Sign out, and stop push on this browser first. */
+async function signOutHere() {
+  await forgetPushOnThisDevice();
+  await signOut();
 }
 
 /** Signed-in account menu (a <details> disclosure, works without JS). */
@@ -43,6 +50,7 @@ export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
 
   const links: Array<{ href: string; label: string; icon: IconName }> = [
     { href: "/bookings", label: "My bookings", icon: "calendar" },
+    { href: "/notifications", label: "Notifications", icon: "bell" },
     { href: "/settings", label: "Settings", icon: "settings" },
   ];
   if (role === "owner" || role === "admin") links.push({ href: "/owner", label: "Owner dashboard", icon: "store" });
@@ -72,7 +80,7 @@ export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
             </li>
           ))}
         </ul>
-        <form action={signOut} className="border-t border-border pt-1">
+        <form action={signOutHere} className="border-t border-border pt-1">
           <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-primary-light">
             <Icon name="logout" />
             Sign out

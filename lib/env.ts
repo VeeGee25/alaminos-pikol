@@ -8,12 +8,15 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   NEXT_PUBLIC_SITE_URL: z.url().optional(),
+  /** Web push key; push stays off in the UI until it's set. */
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
 });
 
 export const publicEnv = publicSchema.parse({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || undefined,
 });
 
 /** Server-only env vars. Call only from server code. */
@@ -24,8 +27,6 @@ export function serverEnv() {
   return z
     .object({
       SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
-      RESEND_API_KEY: z.string().optional(),
-      VAPID_PRIVATE_KEY: z.string().optional(),
     })
     .parse(process.env);
 }

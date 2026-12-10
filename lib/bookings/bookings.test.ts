@@ -5,6 +5,7 @@ import {
   effectiveStatus,
   groupBreakdown,
   parseBreakdown,
+  playerCancelState,
   statusLabel,
 } from "./status";
 import { selectCell, selectionTotal, toCells, validSelection, visibleHours, type CellState, type WeekCell } from "./week";
@@ -18,6 +19,7 @@ function day(states: Partial<Record<number, CellState>>, fallback: CellState = "
     state: states[hour] ?? fallback,
     rate: hour < 17 ? 200 : 300,
     isMine: false,
+    closedReason: null,
   }));
 }
 
@@ -129,6 +131,22 @@ describe("selectCell", () => {
   });
 });
 
+describe("closed cells", () => {
+  it("keeps the reason, and treats closures outside opening hours as outside", () => {
+    const cells = toCells([
+      { slot_start: "2027-01-04T02:00:00+00:00", day: "2027-01-04", hour: 10, state: "closed", rate: 200, is_mine: false, closed_reason: "Rain" },
+      { slot_start: "2027-01-04T15:00:00+00:00", day: "2027-01-04", hour: 23, state: "closed", rate: null, is_mine: false, closed_reason: "Rain" },
+    ]);
+    expect(cells.map((c) => [c.state, c.closedReason])).toEqual([
+      ["closed", "Rain"],
+      ["outside", null],
+    ]);
+  });
+  it("can't be selected", () => {
+    expect(selectCell(day({ 10: "closed" }), null, 10)).toBeNull();
+  });
+});
+
 describe("visibleHours", () => {
   it("spans the earliest opening to the latest closing hour", () => {
     const cells = day(Object.fromEntries([...Array(24).keys()].filter((h) => h < 6 || h >= 22).map((h) => [h, "outside"])));
@@ -139,5 +157,23 @@ describe("visibleHours", () => {
   });
   it("falls back to daytime hours when closed all week", () => {
     expect(visibleHours(day({}, "outside"))[0]).toBe(6);
+  });
+});
+
+describe("playerCancelState", () => {
+  const now = new Date("2027-01-04T00:00:00Z");
+  const start = "2027-01-05T12:00:00Z"; // 36 hours away
+  it("allows confirmed bookings before the cutoff", () => {
+    expect(playerCancelState("accepted", start, 24, now)).toEqual({ kind: "can_cancel", until: new Date("2027-01-04T12:00:00Z") });
+  });
+  it("is too late after the cutoff", () => {
+    expect(playerCancelState("auto_accepted", start, 48, now)).toEqual({ kind: "too_late", cutoffAt: new Date("2027-01-03T12:00:00Z") });
+  });
+  it("always allows a pending request before it starts", () => {
+    expect(playerCancelState("pending", start, 168, now)).toEqual({ kind: "can_cancel", until: null });
+  });
+  it("refuses started or ended bookings", () => {
+    expect(playerCancelState("accepted", "2027-01-03T23:00:00Z", 0, now).kind).toBe("not_cancellable");
+    expect(playerCancelState("rejected", start, 0, now).kind).toBe("not_cancellable");
   });
 });

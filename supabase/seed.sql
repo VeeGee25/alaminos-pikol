@@ -201,3 +201,10 @@ $$;
 -- Activate every court (the trigger rejects any with pricing gaps), then publish.
 update public.courts set is_active = true where id::text like '5eed2000-%';
 update public.venues set is_published = true where id::text like '5eed1000-%';
+
+-- ---------------------------------------------------------------- notifications
+-- Point the notification webhook at the local dispatch-notification Edge
+-- Function (through the API gateway container). The secret must match
+-- NOTIFY_DISPATCH_SECRET in supabase/functions/.env. Cloud setup: docs/SETUP.md.
+select vault.create_secret('http://supabase_kong_alaminos-pikol:8000/functions/v1/dispatch-notification', 'notification_dispatch_url');
+select vault.create_secret('local-dispatch-secret', 'notification_dispatch_secret');

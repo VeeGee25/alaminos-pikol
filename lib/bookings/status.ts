@@ -114,3 +114,37 @@ export function groupBreakdown(lines: PriceLine[]): Array<{ from: string; to: st
   }
   return groups;
 }
+
+export type CancelReason = Database["public"]["Enums"]["cancel_reason"];
+
+export const CANCEL_REASON_LABELS: Record<CancelReason, string> = {
+  rain: "Rain",
+  maintenance: "Maintenance",
+  private_event: "Private event",
+  emergency: "Emergency",
+  other: "Other",
+};
+
+export type PlayerCancelState =
+  | { kind: "can_cancel"; until: Date | null }
+  | { kind: "too_late"; cutoffAt: Date }
+  | { kind: "not_cancellable" };
+
+/**
+ * Mirrors public.player_cancel_booking: a request still waiting for the owner
+ * can be cancelled until it starts; a confirmed booking until
+ * starts_at - cutoff hours. `until` is null for pending requests.
+ */
+export function playerCancelState(
+  status: BookingStatus,
+  startsAt: string | Date,
+  cutoffHours: number,
+  now: Date = new Date(),
+): PlayerCancelState {
+  const start = new Date(startsAt).getTime();
+  if (start <= now.getTime()) return { kind: "not_cancellable" };
+  if (status === "pending") return { kind: "can_cancel", until: null };
+  if (status !== "accepted" && status !== "auto_accepted") return { kind: "not_cancellable" };
+  const cutoffAt = new Date(start - cutoffHours * 3600_000);
+  return now.getTime() <= cutoffAt.getTime() ? { kind: "can_cancel", until: cutoffAt } : { kind: "too_late", cutoffAt };
+}

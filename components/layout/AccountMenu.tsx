@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getSessionProfile } from "@/lib/auth/guards";
 import { buttonClasses } from "@/components/ui/Button";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { getUnreadCount } from "@/lib/notifications/queries";
 import { AccountDropdown } from "./AccountDropdown";
 
 /** Header account area. Reads the session, so render it inside <Suspense>. */
@@ -18,8 +20,14 @@ export async function AccountMenu() {
       </div>
     );
   }
-  const { profile, email } = session;
-  return <AccountDropdown name={profile.full_name} email={email} avatarUrl={profile.avatar_url} role={profile.role} />;
+  const { profile, email, userId } = session;
+  const unread = await getUnreadCount(userId);
+  return (
+    <div className="flex items-center gap-1">
+      <NotificationBell userId={userId} initialCount={unread} />
+      <AccountDropdown name={profile.full_name} email={email} avatarUrl={profile.avatar_url} role={profile.role} />
+    </div>
+  );
 }
 
 export function AccountMenuSkeleton() {
