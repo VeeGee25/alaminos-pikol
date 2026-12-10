@@ -107,3 +107,30 @@
     );
   }
 }
+
+@layer components {
+  /*
+   * Home hero scene: hidden until its layers are decoded (JS sets
+   * data-ready), so it never shows half-built. If JS never runs (no-JS,
+   * failed hydration), this still reveals it after a short delay.
+   */
+  .parallax-scene {
+    opacity: 0;
+    animation: parallax-scene-reveal 0.7s ease 2.5s forwards;
+  }
+  .parallax-scene[data-ready="true"] {
+    opacity: 1;
+    animation: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-scene {
+      transition: opacity 0.7s ease;
+    }
+  }
+}
+
+@keyframes parallax-scene-reveal {
+  to {
+    opacity: 1;
+  }
+}

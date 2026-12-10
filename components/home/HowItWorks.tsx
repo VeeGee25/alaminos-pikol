@@ -1,5 +1,6 @@
 import { Container } from "@/components/layout/Container";
 import { Icon, type IconName } from "@/components/layout/Icon";
+import { BookingPreview } from "./BookingPreview";
 import { SectionHeading } from "./SectionHeading";
 
 const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
@@ -25,28 +26,31 @@ export function HowItWorks() {
     <section id="how-it-works" aria-labelledby="how-title" className="border-y border-border/70 bg-surface py-20 md:py-24">
       <Container className="space-y-12">
         <SectionHeading id="how-title" eyebrow="How it works" title="From search to serve in three steps" />
-        <ol className="grid gap-5 md:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.title}
-              className="group relative overflow-hidden rounded-card border border-border bg-background p-6 transition-shadow motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:shadow-lg"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-2 -top-6 text-[7rem] font-extrabold leading-none text-primary/[0.06]"
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,26rem)] lg:gap-12">
+          <ol className="grid gap-5 md:grid-cols-3 lg:grid-cols-1">
+            {STEPS.map((step, i) => (
+              <li
+                key={step.title}
+                className="group relative overflow-hidden rounded-card border border-border bg-background p-6 transition-shadow motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:shadow-lg"
               >
-                {i + 1}
-              </span>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-sm">
-                <Icon name={step.icon} />
-              </span>
-              <h3 className="mt-5 text-lg font-bold">
-                <span className="text-primary">{i + 1}.</span> {step.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
-            </li>
-          ))}
-        </ol>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-2 -top-6 text-[7rem] font-extrabold leading-none text-primary/[0.06]"
+                >
+                  {i + 1}
+                </span>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-sm">
+                  <Icon name={step.icon} />
+                </span>
+                <h3 className="mt-5 text-lg font-bold">
+                  <span className="text-primary">{i + 1}.</span> {step.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+          <BookingPreview />
+        </div>
       </Container>
     </section>
   );
