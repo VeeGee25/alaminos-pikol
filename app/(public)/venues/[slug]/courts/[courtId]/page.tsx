@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { HoursTable, RateList } from "@/components/venues/CourtSchedule";
 import { WeekTimeline } from "@/components/venues/WeekTimeline";
-import { isOpen24x7 } from "@/lib/schedule";
-import { formatManila } from "@/lib/time";
+import { isOpen24x7, rateLegend } from "@/lib/schedule";
+import { CourtCalendar } from "@/components/booking/CourtCalendar";
 import { getPublicVenue } from "@/lib/venues/queries";
 
 type Props = PageProps<"/venues/[slug]/courts/[courtId]">;
@@ -45,15 +45,16 @@ async function CourtDetail({ params }: { params: Props["params"] }) {
         </div>
       </div>
 
-      <Card className="space-y-2 border-primary/30 bg-primary-light/40">
-        <h2 className="font-semibold">Booking</h2>
-        <p className="text-sm text-muted">
-          {court.bookable_until
-            ? `Open for booking through ${formatManila(`${court.bookable_until}T12:00:00+08:00`, "MMMM d, yyyy")}. `
-            : "This court isn't taking bookings yet. "}
-          The booking calendar arrives in the next update.
-        </p>
-      </Card>
+      <CourtCalendar
+        courtId={court.id}
+        courtName={court.name}
+        venueName={venue.name}
+        returnPath={`/venues/${venue.slug}/courts/${court.id}`}
+        bookableUntil={court.bookable_until}
+        cutoffHours={venue.cancellation_cutoff_hours}
+        policyNote={venue.cancellation_policy_note}
+        rateLines={rateLegend(court.rates)}
+      />
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card>

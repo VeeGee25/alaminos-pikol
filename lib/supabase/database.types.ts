@@ -5,7 +5,39 @@ export type Database = {
   
   "public": {
           Tables: {
-            "court_open_hours": {
+            "bookings": {
+                  Row: {
+                    "booked_by": string,"cancel_note": string | null,"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at": string | null,"court_id": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"during": unknown,"ends_at": string,"hours": number,"id": string,"is_no_show": boolean,"is_open_play": boolean,"paid_confirmed_at": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_note": string | null,"payment_proof_path": string | null,"payment_reference": string | null,"payment_status": Database["public"]['Enums']["payment_status"],"price_breakdown": NonNullable<Json>,"rejection_reason": string | null,"respond_by": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"total_amount": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booked_by": string,"cancel_note"?: string | null,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at"?: string | null,"court_id": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"during"?: never,"ends_at": string,"hours": number,"id"?: string,"is_no_show"?: boolean,"is_open_play"?: boolean,"paid_confirmed_at"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_note"?: string | null,"payment_proof_path"?: string | null,"payment_reference"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"price_breakdown": NonNullable<Json>,"rejection_reason"?: string | null,"respond_by"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"total_amount": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "booked_by"?: string,"cancel_note"?: string | null,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"cancelled_at"?: string | null,"court_id"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"during"?: never,"ends_at"?: string,"hours"?: number,"id"?: string,"is_no_show"?: boolean,"is_open_play"?: boolean,"paid_confirmed_at"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_note"?: string | null,"payment_proof_path"?: string | null,"payment_reference"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"price_breakdown"?: NonNullable<Json>,"rejection_reason"?: string | null,"respond_by"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"total_amount"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_booked_by_fkey"
+      columns: ["booked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"court_open_hours": {
                   Row: {
                     "court_id": string,"created_at": string,"end_time": string,"hour_range": unknown,"id": string,"start_time": string,"updated_at": string,"weekday": number
                   }
@@ -189,6 +221,15 @@ isOneToOne: false
 "approve_owner_application":
 { Args: { "p_id": string,"p_note"?: string }; Returns: undefined
                            },
+"auto_accept_expired_bookings":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"booking_check":
+{ Args: { "p_court_id": string,"p_hours": number,"p_starts_at": string }; Returns: Json
+                           },
+"booking_initial_status":
+{ Args: { "p_now": string,"p_starts_at": string }; Returns: Database["public"]['Enums']["booking_status"]
+                           },
 "copy_court_schedule":
 { Args: { "p_from_court_id": string,"p_to_court_id": string }; Returns: undefined
                            },
@@ -203,8 +244,30 @@ isOneToOne: false
               "hour": number,"weekday": number
             }[]
                            },
+"court_slot_rates":
+{ Args: { "p_court_id": string,"p_hours": number,"p_starts_at": string }; Returns: {
+              "hour": number,"is_open": boolean,"local_date": string,"rate": number,"slot_start": string,"weekday": number
+            }[]
+                           },
+"create_booking":
+{ Args: { "p_court_id": string,"p_hours": number,"p_payment_method": Database["public"]['Enums']["payment_method"],"p_starts_at": string }; Returns: string
+                           },
 "current_user_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"effective_booking_status":
+{ Args: { "p_respond_by": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]
+                           },
+"get_court_week":
+{ Args: { "p_court_id": string,"p_week_start": string }; Returns: {
+              "day": string,"hour": number,"is_mine": boolean,"rate": number,"slot_start": string,"state": string
+            }[]
+                           },
+"has_booking_at_venue":
+{ Args: { "p_venue_id": string }; Returns: boolean
+                           },
+"has_booking_on_court":
+{ Args: { "p_court_id": string }; Returns: boolean
                            },
 "hour_to_time":
 { Args: { "p_hour": number }; Returns: string
@@ -215,6 +278,12 @@ isOneToOne: false
 "is_owner":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_player_of_mine":
+{ Args: { "p_user_id": string }; Returns: boolean
+                           },
+"owner_decide_booking":
+{ Args: { "p_booking_id": string,"p_decision": string,"p_reason"?: string }; Returns: Database["public"]['Enums']["booking_status"]
+                           },
 "owns_court":
 { Args: { "p_court_id": string }; Returns: boolean
                            },
@@ -223,6 +292,9 @@ isOneToOne: false
                            },
 "owns_venue_path":
 { Args: { "p_name": string }; Returns: boolean
+                           },
+"quote_booking":
+{ Args: { "p_court_id": string,"p_hours": number,"p_starts_at": string }; Returns: Json
                            },
 "reject_owner_application":
 { Args: { "p_id": string,"p_note": string }; Returns: undefined
@@ -238,7 +310,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "application_status": "pending"|"approved"|"rejected","user_role": "player"|"owner"|"admin"
+            "application_status": "pending"|"approved"|"rejected","booking_status": "pending"|"accepted"|"auto_accepted"|"rejected"|"cancelled_by_player"|"cancelled_by_owner","cancel_reason": "rain"|"maintenance"|"private_event"|"emergency"|"other","payment_method": "gcash_qr"|"pay_at_venue","payment_status": "unpaid"|"proof_submitted"|"paid"|"not_applicable","user_role": "player"|"owner"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -354,7 +426,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "approved", "rejected"],"user_role": ["player", "owner", "admin"]
+            "application_status": ["pending", "approved", "rejected"],"booking_status": ["pending", "accepted", "auto_accepted", "rejected", "cancelled_by_player", "cancelled_by_owner"],"cancel_reason": ["rain", "maintenance", "private_event", "emergency", "other"],"payment_method": ["gcash_qr", "pay_at_venue"],"payment_status": ["unpaid", "proof_submitted", "paid", "not_applicable"],"user_role": ["player", "owner", "admin"]
           }
         }
 } as const

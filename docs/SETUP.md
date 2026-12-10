@@ -58,6 +58,14 @@ These accounts exist only in the local database. Never run the seed against a cl
 4. The owner activates a court once every open hour has a rate. The database enforces this too.
 5. The owner pins the venue on the map and publishes it. Publishing requires a map pin and at least one active court.
 
+## Bookings
+
+- Players book on a court's page (`/venues/<slug>/courts/<id>`). Prices, statuses and every rule are decided in the database (`create_booking`), never by the browser.
+- A booking that starts in less than 30 minutes is confirmed right away. Otherwise it waits up to 5 minutes for the owner at `/owner` or `/owner/bookings`, then a `pg_cron` job (`auto-accept-bookings`, every minute) confirms it.
+- Calendars update live through the public Realtime topic `court:<court id>`, which carries only the court id. Booking pages and the owner dashboard use Realtime row changes, which RLS limits to the booker and the venue owner.
+- To try it locally, open the owner dashboard (owner1@example.com) in one browser and book a Bolaney or Poblacion court as a player in another (or a private window).
+- Courts with bookings can't be deleted. Make them inactive instead.
+
 ## Make yourself admin
 
 Sign up in the app first. Then run this in Studio's SQL editor, or with psql:

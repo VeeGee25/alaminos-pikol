@@ -8,12 +8,23 @@ import { Icon } from "@/components/layout/Icon";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenues } from "@/lib/venues/queries";
+import { getOwnerBookings, getOwnerToday } from "@/lib/bookings/queries";
+import { LiveBookings } from "@/components/booking/LiveBookings";
+import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
+import { BookingStatusBadge, DecidedBanner } from "@/components/booking/BookingBits";
+import { bookingTimeLabel, effectiveStatus } from "@/lib/bookings/status";
 
 export const metadata: Metadata = { title: "Owner dashboard" };
 
-async function OwnerDashboardPageContent() {
+async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) {
   const { userId, profile } = await requireRole("owner", "/owner");
-  const venues = await getOwnerVenues(userId);
+  const { decided } = await searchParams;
+  const [venues, requests, today] = await Promise.all([
+    getOwnerVenues(userId),
+    getOwnerBookings(userId, "requests"),
+    getOwnerToday(userId),
+  ]);
+  const now = new Date();
   const live = venues.filter((v) => v.is_published && !v.is_suspended).length;
   const courts = venues.reduce((n, v) => n + v.active_court_count, 0);
 
@@ -21,8 +32,66 @@ async function OwnerDashboardPageContent() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Hi{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}</h1>
-        <p className="mt-1 text-sm text-muted">Manage your venues and courts. Booking requests arrive here soon.</p>
+        <p className="mt-1 text-sm text-muted">
+          Booking requests show up here live. Keep this page open to hear a chime when one arrives.
+        </p>
       </div>
+
+      <LiveBookings alertOnRequest />
+      <DecidedBanner value={decided} />
+
+      <section aria-labelledby="requests-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="requests-heading" className="text-lg font-semibold">
+            Booking requests {requests.length > 0 && <span className="text-pending">({requests.length})</span>}
+          </h2>
+          <Link href="/owner/bookings?tab=upcoming" className="text-sm font-medium text-primary hover:underline">
+            All bookings →
+          </Link>
+        </div>
+        {requests.length === 0 ? (
+          <Card className="p-4 text-sm text-muted">
+            No requests waiting. You have 5 minutes to accept or reject each new one; after that it&apos;s accepted
+            automatically.
+          </Card>
+        ) : (
+          <ul className="space-y-3">
+            {requests.map((b) => (
+              <li key={b.id}>
+                <OwnerBookingCard booking={b} now={now} returnTo="/owner" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="today-heading" className="space-y-3">
+        <h2 id="today-heading" className="text-lg font-semibold">
+          Today
+        </h2>
+        {today.length === 0 ? (
+          <Card className="p-4 text-sm text-muted">No bookings today.</Card>
+        ) : (
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+            {today.map((b) => (
+              <li key={b.id}>
+                <Link
+                  href={`/owner/bookings/${b.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 p-4 hover:bg-primary-light/40"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">{bookingTimeLabel(b.starts_at, b.ends_at)}</span>
+                    <span className="block text-sm text-muted">
+                      {b.court.venue.name} · {b.court.name} · {b.player?.full_name ?? "Player"}
+                    </span>
+                  </span>
+                  <BookingStatusBadge status={effectiveStatus(b.status, b.respond_by, now)} audience="owner" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <dl className="grid grid-cols-3 gap-3">
         {[
@@ -81,17 +150,17 @@ async function OwnerDashboardPageContent() {
       <Card className="bg-primary-light/50">
         <p className="text-sm font-semibold">Coming next</p>
         <p className="mt-1 text-sm text-muted">
-          Booking requests, payment proof review, today&apos;s schedule and reviews will show up on this page.
+          Payment proof review, closures and reviews will show up on this page.
         </p>
       </Card>
     </div>
   );
 }
 
-export default function OwnerDashboardPage() {
+export default function OwnerDashboardPage(props: PageProps<"/owner">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <OwnerDashboardPageContent />
+      <OwnerDashboardPageContent {...props} />
     </Suspense>
   );
 }

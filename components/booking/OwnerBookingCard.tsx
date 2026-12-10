@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { BookingStatusBadge } from "@/components/booking/BookingBits";
+import { DecisionForm } from "@/components/booking/DecisionForm";
+import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
+import type { OwnerBooking } from "@/lib/bookings/queries";
+import { bookingTimeLabel, effectiveStatus, hoursLabel, PAYMENT_METHOD_LABELS } from "@/lib/bookings/status";
+import { peso } from "@/lib/schedule";
+import { formatPhMobile } from "@/lib/validators/profile";
+import { cn } from "@/lib/cn";
+
+/**
+ * One booking from the owner's side. Pending requests show the live
+ * countdown and Accept / Reject right on the card.
+ */
+export function OwnerBookingCard({ booking, now, returnTo }: { booking: OwnerBooking; now: Date; returnTo: string }) {
+  const status = effectiveStatus(booking.status, booking.respond_by, now);
+  const pending = status === "pending";
+  const player = booking.player;
+
+  return (
+    <article
+      className={cn(
+        "space-y-3 rounded-card border bg-surface p-4",
+        pending ? "border-pending/40 shadow-sm" : "border-border",
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Link href={`/owner/bookings/${booking.id}`} className="font-semibold hover:underline">
+            {bookingTimeLabel(booking.starts_at, booking.ends_at)}
+          </Link>
+          <p className="text-sm text-muted">
+            {booking.court.venue.name} · {booking.court.name}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {pending && booking.respond_by && <ResponseCountdown respondBy={booking.respond_by} className="text-sm" />}
+          <BookingStatusBadge status={status} audience="owner" />
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-xs text-muted">Player</dt>
+          <dd className="font-medium">{player?.full_name ?? "Player"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Mobile</dt>
+          <dd>
+            {player?.mobile_number ? (
+              <a href={`tel:${player.mobile_number}`} className="text-primary hover:underline">
+                {formatPhMobile(player.mobile_number)}
+              </a>
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Total</dt>
+          <dd className="font-medium">
+            {peso(booking.total_amount)} · {hoursLabel(booking.hours)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Payment</dt>
+          <dd>{PAYMENT_METHOD_LABELS[booking.payment_method]}</dd>
+        </div>
+      </dl>
+      {pending && <DecisionForm id={booking.id} returnTo={returnTo} />}
+    </article>
+  );
+}

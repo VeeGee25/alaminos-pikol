@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import {
+  bookingTimeLabel,
+  countdownLabel,
+  effectiveStatus,
+  groupBreakdown,
+  parseBreakdown,
+  statusLabel,
+} from "./status";
+import { selectCell, selectionTotal, toCells, validSelection, visibleHours, type CellState, type WeekCell } from "./week";
+
+/** One Manila day of cells (Mon 2027-01-04), all with the given states by hour. */
+function day(states: Partial<Record<number, CellState>>, fallback: CellState = "available", date = "2027-01-04"): WeekCell[] {
+  return Array.from({ length: 24 }, (_, hour) => ({
+    slotStart: new Date(Date.UTC(2027, 0, 4, hour - 8)).toISOString(),
+    day: date,
+    hour,
+    state: states[hour] ?? fallback,
+    rate: hour < 17 ? 200 : 300,
+    isMine: false,
+  }));
+}
+
+describe("effectiveStatus", () => {
+  const now = new Date("2027-01-04T02:00:00Z");
+  it("treats a pending booking past its window as auto-accepted", () => {
+    expect(effectiveStatus("pending", "2027-01-04T01:59:59Z", now)).toBe("auto_accepted");
+    expect(effectiveStatus("pending", "2027-01-04T02:00:00Z", now)).toBe("auto_accepted");
+  });
+  it("keeps a pending booking inside its window", () => {
+    expect(effectiveStatus("pending", "2027-01-04T02:03:00Z", now)).toBe("pending");
+  });
+  it("leaves other statuses alone", () => {
+    expect(effectiveStatus("rejected", "2027-01-04T01:00:00Z", now)).toBe("rejected");
+  });
+});
+
+describe("labels", () => {
+  it("uses player and owner wording", () => {
+    expect(statusLabel("pending")).toBe("Waiting for owner");
+    expect(statusLabel("pending", "owner")).toBe("Needs response");
+    expect(statusLabel("auto_accepted")).toBe("Confirmed");
+  });
+  it("formats countdowns", () => {
+    expect(countdownLabel(272)).toBe("4:32");
+    expect(countdownLabel(-5)).toBe("0:00");
+  });
+  it("formats booking times in Manila, including across midnight", () => {
+    expect(bookingTimeLabel("2027-01-04T08:00:00Z", "2027-01-04T10:00:00Z")).toBe("Mon, Jan 4 · 4 PM – 6 PM");
+    expect(bookingTimeLabel("2027-01-04T15:00:00Z", "2027-01-04T17:00:00Z")).toBe("Mon, Jan 4 · 11 PM – Tue 1 AM");
+    expect(bookingTimeLabel("2027-01-04T15:00:00Z", "2027-01-04T16:00:00Z")).toBe("Mon, Jan 4 · 11 PM – 12 AM");
+  });
+});
+
+describe("price breakdown", () => {
+  it("groups consecutive hours at the same rate", () => {
+    const lines = parseBreakdown([
+      { start: "2027-01-04T07:00:00+00:00", rate: 200 },
+      { start: "2027-01-04T08:00:00+00:00", rate: 200 },
+      { start: "2027-01-04T09:00:00+00:00", rate: 300 },
+    ]);
+    expect(groupBreakdown(lines)).toEqual([
+      { from: "2027-01-04T07:00:00+00:00", to: "2027-01-04T09:00:00.000Z", hours: 2, rate: 200 },
+      { from: "2027-01-04T09:00:00+00:00", to: "2027-01-04T10:00:00.000Z", hours: 1, rate: 300 },
+    ]);
+  });
+  it("ignores malformed entries", () => {
+    expect(parseBreakdown("nope")).toEqual([]);
+    expect(parseBreakdown([{ start: "x" }])).toEqual([]);
+  });
+});
+
+describe("toCells", () => {
+  it("sorts rows chronologically and maps unknown states to unavailable", () => {
+    const cells = toCells([
+      { slot_start: "2027-01-04T01:00:00+00:00", day: "2027-01-04", hour: 9, state: "available", rate: 200, is_mine: false },
+      { slot_start: "2027-01-04T00:00:00+00:00", day: "2027-01-04", hour: 8, state: "weird", rate: null, is_mine: false },
+    ]);
+    expect(cells.map((c) => [c.hour, c.state])).toEqual([
+      [8, "unavailable"],
+      [9, "available"],
+    ]);
+  });
+});
+
+describe("selectCell", () => {
+  const cells = day({ 12: "booked" });
+
+  it("starts, extends forward and back, and clears", () => {
+    let sel = selectCell(cells, null, 16);
+    expect(sel).toEqual({ start: 16, count: 1 });
+    sel = selectCell(cells, sel, 18);
+    expect(sel).toEqual({ start: 16, count: 3 });
+    sel = selectCell(cells, sel, 14);
+    expect(sel).toEqual({ start: 14, count: 5 });
+    expect(selectCell(cells, { start: 16, count: 1 }, 16)).toBeNull();
+  });
+
+  it("starts over instead of extending across a taken hour", () => {
+    expect(selectCell(cells, { start: 10, count: 1 }, 14)).toEqual({ start: 14, count: 1 });
+  });
+
+  it("starts over from a cell inside a longer selection", () => {
+    expect(selectCell(cells, { start: 14, count: 4 }, 15)).toEqual({ start: 15, count: 1 });
+  });
+
+  it("ignores unavailable cells", () => {
+    const sel = { start: 14, count: 1 };
+    expect(selectCell(cells, sel, 12)).toBe(sel);
+  });
+
+  it("caps the length", () => {
+    expect(selectCell(cells, { start: 0, count: 1 }, 11, 4)).toEqual({ start: 11, count: 1 });
+  });
+
+  it("continues past midnight into the next day", () => {
+    const twoDays = [...day({}), ...day({}, "available", "2027-01-05").map((c) => ({
+      ...c,
+      slotStart: new Date(new Date(c.slotStart).getTime() + 86_400_000).toISOString(),
+    }))];
+    const sel = selectCell(twoDays, { start: 23, count: 1 }, 25);
+    expect(sel).toEqual({ start: 23, count: 3 });
+    expect(selectionTotal(twoDays, sel)).toBe(300 + 200 + 200);
+  });
+
+  it("drops a selection that was just taken", () => {
+    expect(validSelection(day({ 17: "pending" }), { start: 16, count: 2 })).toBeNull();
+    expect(validSelection(cells, { start: 16, count: 2 })).toEqual({ start: 16, count: 2 });
+  });
+});
+
+describe("visibleHours", () => {
+  it("spans the earliest opening to the latest closing hour", () => {
+    const cells = day(Object.fromEntries([...Array(24).keys()].filter((h) => h < 6 || h >= 22).map((h) => [h, "outside"])));
+    expect(visibleHours(cells)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+  });
+  it("shows all 24 hours for a 24/7 court", () => {
+    expect(visibleHours(day({}))).toHaveLength(24);
+  });
+  it("falls back to daytime hours when closed all week", () => {
+    expect(visibleHours(day({}, "outside"))[0]).toBe(6);
+  });
+});

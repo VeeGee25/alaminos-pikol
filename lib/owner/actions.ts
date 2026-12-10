@@ -343,6 +343,9 @@ export async function deleteCourt(_prev: FormState, fd: FormData): Promise<FormS
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("courts").delete().eq("id", courtId.data).select("id");
+  if (error?.code === "23503") {
+    return { error: "This court has bookings, so it can't be deleted. Keep it inactive to hide it from players." };
+  }
   if (error) return { error: dbMessage(error) };
   if (!data?.length) return { error: "Make the court inactive before deleting it." };
   redirect(`/owner/venues/${venueId.data}`);
