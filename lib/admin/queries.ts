@@ -1,0 +1,135 @@
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
+import { manilaDateHourToUtc, startOfManilaWeek } from "@/lib/time";
+import { LIVE_STATUSES } from "@/lib/bookings/status";
+
+type Functions = Database["public"]["Functions"];
+export type UserRole = Database["public"]["Enums"]["user_role"];
+export type AdminUser = Functions["admin_list_users"]["Returns"][number];
+export type AdminStatRow = Functions["admin_booking_stats"]["Returns"][number];
+
+export const ADMIN_USERS_PAGE_SIZE = 25;
+
+// ---------------------------------------------------------------------------
+// Overview
+// ---------------------------------------------------------------------------
+
+export interface AdminOverview {
+  pendingApplications: number;
+  users: number;
+  owners: number;
+  suspendedUsers: number;
+  liveVenues: number;
+  suspendedVenues: number;
+  bookingsThisWeek: number;
+  hiddenReviews: number;
+}
+
+/** Counts for the admin home page. Admins read every row through RLS. */
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const supabase = await createClient();
+  const weekStart = manilaDateHourToUtc(startOfManilaWeek(new Date()), 0).toISOString();
+  const head = { count: "exact", head: true } as const;
+
+  const results = await Promise.all([
+    supabase.from("owner_applications").select("id", head).eq("status", "pending"),
+    supabase.from("profiles").select("id", head),
+    supabase.from("profiles").select("id", head).eq("role", "owner"),
+    supabase.from("profiles").select("id", head).eq("is_suspended", true),
+    supabase.from("venues").select("id", head).eq("is_published", true).eq("is_suspended", false),
+    supabase.from("venues").select("id", head).eq("is_suspended", true),
+    supabase.from("bookings").select("id", head).in("status", LIVE_STATUSES).gte("starts_at", weekStart),
+    supabase.from("reviews").select("id", head).eq("is_hidden", true),
+  ]);
+  for (const r of results) if (r.error) throw r.error;
+  const [apps, users, owners, suspendedUsers, liveVenues, suspendedVenues, bookings, hidden] = results.map(
+    (r) => r.count ?? 0,
+  );
+  return {
+    pendingApplications: apps,
+    users,
+    owners,
+    suspendedUsers,
+    liveVenues,
+    suspendedVenues,
+    bookingsThisWeek: bookings,
+    hiddenReviews: hidden,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------
+
+export interface AdminUserFilter {
+  search: string;
+  role: UserRole | null;
+  suspended: boolean | null;
+  page: number;
+}
+
+export async function getAdminUsers(f: AdminUserFilter): Promise<{ users: AdminUser[]; total: number }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_list_users", {
+    p_search: f.search || undefined,
+    p_role: f.role ?? undefined,
+    p_suspended: f.suspended ?? undefined,
+    p_limit: ADMIN_USERS_PAGE_SIZE,
+    p_offset: (f.page - 1) * ADMIN_USERS_PAGE_SIZE,
+  });
+  if (error) throw error;
+  return { users: data, total: data.length > 0 ? Number(data[0].total_count) : 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Venues
+// ---------------------------------------------------------------------------
+
+export type AdminVenueFilter = "all" | "live" | "unpublished" | "suspended";
+
+export interface AdminVenue {
+  id: string;
+  name: string;
+  slug: string;
+  barangay: string;
+  is_published: boolean;
+  is_suspended: boolean;
+  created_at: string;
+  owner: { id: string; full_name: string | null; mobile_number: string | null } | null;
+  court_count: number;
+  active_court_count: number;
+}
+
+export async function getAdminVenues(filter: AdminVenueFilter): Promise<AdminVenue[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("venues")
+    .select(
+      "id, name, slug, barangay, is_published, is_suspended, created_at, owner:profiles!venues_owner_id_fkey(id, full_name, mobile_number), courts(id, is_active)",
+    )
+    .order("name")
+    .limit(500);
+  if (filter === "live") query = query.eq("is_published", true).eq("is_suspended", false);
+  else if (filter === "unpublished") query = query.eq("is_published", false).eq("is_suspended", false);
+  else if (filter === "suspended") query = query.eq("is_suspended", true);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data.map(({ courts, ...v }) => ({
+    ...v,
+    court_count: courts.length,
+    active_court_count: courts.filter((c) => c.is_active).length,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Stats
+// ---------------------------------------------------------------------------
+
+export async function getAdminStats(weeks: number): Promise<AdminStatRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_booking_stats", { p_weeks: weeks });
+  if (error) throw error;
+  return data;
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f6b45" />
+    <title>Offline · Alaminos Pikol</title>
+    <!-- Served by the service worker when a page can't load. Self-contained on
+         purpose: no app CSS or JS is cached. Colors mirror app/globals.css. -->
+    <style>
+      :root {
+        --primary: #1f6b45;
+        --primary-hover: #175536;
+        --background: #faf6ec;
+        --surface: #fffdf7;
+        --border: #e8e1cf;
+        --text: #1c2421;
+        --muted: #5f6b64;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--background);
+        color: var(--text);
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        padding: 32px 24px;
+        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+      }
+      img { width: 64px; height: 64px; border-radius: 16px; }
+      h1 { margin: 16px 0 8px; font-size: 1.375rem; }
+      p { margin: 0 0 20px; color: var(--muted); }
+      button {
+        min-height: 44px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--primary);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover { background: var(--primary-hover); }
+      button:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>Alaminos Pikol needs a connection to show live court times and bookings. Check your data or Wi-Fi and try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // Reload by itself when the connection comes back.
+      window.addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

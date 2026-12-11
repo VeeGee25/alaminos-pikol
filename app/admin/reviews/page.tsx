@@ -26,10 +26,7 @@ async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">
   return (
     <div className="space-y-5">
       <div>
-        <Link href="/admin" className="text-sm font-medium text-primary hover:underline">
-          ← Admin
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold">Reviews</h1>
+        <h1 className="text-2xl font-bold">Reviews</h1>
         <p className="text-muted">Hidden reviews disappear from venue pages and don&apos;t count toward the rating.</p>
       </div>
       {moderated === "hidden" && <Alert tone="success">Review hidden.</Alert>}

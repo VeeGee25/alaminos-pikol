@@ -1,0 +1,100 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
+import { VenueSuspendForm } from "@/components/admin/ModerationForms";
+import { LinkTabs } from "@/components/booking/BookingBits";
+import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
+import { Card } from "@/components/ui/Card";
+import { requireRole } from "@/lib/auth/guards";
+import { getAdminVenues, type AdminVenueFilter } from "@/lib/admin/queries";
+import { formatManila } from "@/lib/time";
+
+export const metadata: Metadata = { title: "Venues · Admin" };
+
+const FILTERS: Array<{ value: AdminVenueFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "live", label: "Live" },
+  { value: "unpublished", label: "Drafts" },
+  { value: "suspended", label: "Suspended" },
+];
+
+async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) {
+  await requireRole("admin", "/admin/venues");
+  const { filter: raw } = await searchParams;
+  const filter = FILTERS.find((f) => f.value === raw)?.value ?? "all";
+  const venues = await getAdminVenues(filter);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">Venues</h1>
+        <p className="text-muted">
+          Suspending a venue hides it from search, the map and its public page, and stops new bookings. Bookings already
+          made stay, and the owner is notified.
+        </p>
+      </div>
+
+      <LinkTabs
+        label="Filter venues"
+        items={FILTERS.map((f) => ({
+          href: f.value === "all" ? "/admin/venues" : `/admin/venues?filter=${f.value}`,
+          label: f.label,
+          active: f.value === filter,
+        }))}
+      />
+
+      {venues.length === 0 ? (
+        <Card className="text-center text-sm text-muted">No venues here.</Card>
+      ) : (
+        <ul className="space-y-3">
+          {venues.map((v) => (
+            <li key={v.id}>
+              <Card className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {v.is_published && !v.is_suspended ? (
+                        <Link href={`/venues/${v.slug}`} className="hover:underline">
+                          {v.name}
+                        </Link>
+                      ) : (
+                        v.name
+                      )}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {v.barangay} · {v.active_court_count}/{v.court_count} courts active · added{" "}
+                      {formatManila(v.created_at, "MMM d, yyyy")}
+                    </p>
+                  </div>
+                  <VenueStatusBadge published={v.is_published} suspended={v.is_suspended} />
+                </div>
+                <p className="text-sm">
+                  <span className="text-muted">Owner: </span>
+                  {v.owner?.full_name ?? "Unknown"}
+                  {v.owner?.mobile_number && (
+                    <>
+                      {" · "}
+                      <a href={`tel:${v.owner.mobile_number}`} className="text-primary hover:underline">
+                        {v.owner.mobile_number}
+                      </a>
+                    </>
+                  )}
+                </p>
+                <VenueSuspendForm venueId={v.id} venueName={v.name} suspended={v.is_suspended} />
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function AdminVenuesPage(props: PageProps<"/admin/venues">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdminVenuesContent {...props} />
+    </Suspense>
+  );
+}

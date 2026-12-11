@@ -76,9 +76,14 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
       </section>
 
       <section aria-labelledby="today-heading" className="space-y-3">
-        <h2 id="today-heading" className="text-lg font-semibold">
-          Today
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="today-heading" className="text-lg font-semibold">
+            Today
+          </h2>
+          <Link href="/owner/calendar" className="text-sm font-medium text-primary hover:underline">
+            Calendar →
+          </Link>
+        </div>
         {today.length === 0 ? (
           <Card className="p-4 text-sm text-muted">No bookings today.</Card>
         ) : (

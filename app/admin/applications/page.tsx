@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import Link from "next/link";
 import { ReviewForm } from "@/components/admin/ReviewForm";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -78,10 +77,7 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/admin" className="text-sm font-medium text-primary hover:underline">
-          ← Admin
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold">Owner applications</h1>
+        <h1 className="text-2xl font-bold">Owner applications</h1>
       </div>
       {done === "approved" && <Alert tone="success">Approved. They can now list venues.</Alert>}
       {done === "rejected" && <Alert tone="success">Rejected. The applicant will see your note.</Alert>}

@@ -112,6 +112,34 @@ Sending email and push:
 - Signing out turns push off for that browser.
 - Function logs: `docker logs -f supabase_edge_runtime_alaminos-pikol`.
 
+## Owner calendar
+
+`/owner/calendar` shows the owner's whole schedule with the player's name on each booking:
+
+- **Day · all courts:** every court of one venue side by side for a day.
+- **Week · one court:** seven days of one court.
+
+Booked hours link to the booking page, where the owner accepts, cancels or records payment. Requests waiting for an answer are amber, Open Play is lime green, and closures show their reason. The grid refreshes live when bookings change. Hour states come from the same `get_court_week` function players see, so both calendars always agree.
+
+## Admin panel
+
+Admins see everything under `/admin`:
+
+- **Overview:** pending applications, bookings this week, live and suspended venues, users and hidden reviews.
+- **Applications:** approve or reject owner applications with a note.
+- **Venues:** suspend or restore any venue, with an optional note. A suspended venue disappears from search, the map and its public page, and takes no new bookings. Bookings already made stay, and the owner can still cancel them. The owner is notified both ways (`venue_suspended` / `venue_restored`).
+- **Users:** search by name, email or mobile, and filter by role or suspension. Each user shows their bookings, no-shows and venues. Admins suspend or restore accounts (suspended users can browse but can't book, join Open Play or review) and change roles. Admins can't change their own role or suspend themselves, and an owner who still has venues can't be made a player.
+- **Reviews:** hide or show reviews.
+- **Stats:** bookings per venue per week (Monday to Sunday, Manila time) for the last 4, 8 or 12 weeks, with hours, cancellations, no-shows and confirmed payments.
+
+User search and stats go through `admin_list_users` and `admin_booking_stats`. These are admin-only database functions, because emails live in `auth.users`.
+
+## Installable app (PWA)
+
+- `app/manifest.ts` makes the site installable, with shortcuts to Search, My bookings, Open Play and the owner dashboard. Installing it is also what gives iPhones push notifications (iOS 16.4+).
+- `public/sw.js` is registered on every page by `components/pwa/ServiceWorkerRegister.tsx`. It shows push notifications, and it serves `public/offline.html` when a page can't load. It caches nothing else, so pages and data are never stale and nothing private stays on the device.
+- To test offline locally, run a production build (`pnpm build && pnpm start`), open the site once, then tick *Offline* in DevTools → Application → Service Workers and reload.
+
 ## Make yourself admin
 
 Sign up in the app first. Then run this in Studio's SQL editor, or with psql:
@@ -158,32 +186,95 @@ SUPABASE_AUTH_EXTERNAL_FACEBOOK_SECRET=...
 
 Then set `NEXT_PUBLIC_OAUTH_PROVIDERS=google,facebook` in `.env.local` and restart both Supabase and `pnpm dev`.
 
-## Supabase cloud (later)
+## Deploying to production
 
-1. Create a project at supabase.com. Pick the Southeast Asia (Singapore) region; it's closest to Alaminos.
-2. Link it and push the schema:
+The app runs on **Vercel**; the database, auth, storage, cron jobs and the notification function run on **Supabase cloud**. Do the steps in this order: Vercel needs the Supabase keys, and Supabase auth needs the Vercel URL.
+
+### 1. Supabase project
+
+1. Create a project at supabase.com. Pick **Southeast Asia (Singapore)**; it's closest to Alaminos. Save the database password somewhere safe.
+2. Link it and push the schema. This applies every file in `supabase/migrations`: tables, RLS, storage buckets, and the `pg_cron` jobs (`auto-accept-bookings`, `booking-reminders`, `complete-open-play`).
    ```bash
    pnpm supabase login
    pnpm supabase link --project-ref <project-ref>
    pnpm supabase db push
    ```
-3. Dashboard → Authentication:
-   - **URL Configuration:** Site URL = your production URL. Add `https://<your-domain>/**` and `http://localhost:3000/**` to Redirect URLs.
-   - **Providers:** enable Email with *Confirm email* on, and enable Google and Facebook with the same client IDs and secrets.
-   - **Email Templates:** paste in `supabase/templates/confirmation.html` (*Confirm signup*) and `supabase/templates/recovery.html` (*Reset password*). The local config does not upload these.
-4. In Vercel, set the env vars from `.env.example`, using the cloud URL and keys.
-5. Notifications:
-   - Resend: verify a sending domain and create an API key.
-   - Deploy the function and set its secrets. Use the values from `supabase/functions/.env.example`, but leave out `MAILPIT_URL`. Use a long random `NOTIFY_DISPATCH_SECRET`.
-     ```bash
-     pnpm supabase functions deploy dispatch-notification --no-verify-jwt
-     pnpm supabase secrets set NOTIFY_DISPATCH_SECRET=... SITE_URL=https://<your-domain> \
-       RESEND_API_KEY=... EMAIL_FROM="Alaminos Pikol <notifications@<your-domain>>" \
-       VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:<you@your-domain>
-     ```
-   - In Studio's SQL editor, point the webhook at the function:
-     ```sql
-     select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/dispatch-notification', 'notification_dispatch_url');
-     select vault.create_secret('<the same NOTIFY_DISPATCH_SECRET>', 'notification_dispatch_secret');
-     ```
-   - Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in Vercel to the same public key.
+   **Never** run `seed.sql` or `pnpm db:reset` against the cloud project. The seed creates owner accounts with known passwords.
+3. Check that the cron jobs exist. In the SQL editor, `select jobname, schedule from cron.job;` should list all three.
+
+### 2. Vercel project
+
+1. Import the Git repository in Vercel. The framework preset is Next.js; keep the default build command (`next build`). Vercel uses pnpm because of `pnpm-lock.yaml`.
+2. Environment variables (Production, and Preview if you use preview deploys):
+
+   | Variable | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → anon / publishable key |
+   | `NEXT_PUBLIC_SITE_URL` | your production URL, e.g. `https://alaminospikol.com` (no trailing slash) |
+   | `NEXT_PUBLIC_OAUTH_PROVIDERS` | `google,facebook` once those are set up (step 3), else empty |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | the public VAPID key (step 4) |
+
+   Don't add `SUPABASE_SERVICE_ROLE_KEY`: the app never uses it, and every privileged write goes through database functions that check the caller.
+3. Deploy, then add your domain (Settings → Domains) if you have one. `NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing any of them**.
+
+### 3. Supabase auth
+
+Dashboard → Authentication:
+
+- **URL Configuration:** Site URL = your production URL. Redirect URLs: `https://<your-domain>/**`, plus `http://localhost:3000/**` if you'll sign in from local dev against this project.
+- **Providers:** Email with *Confirm email* on. Google and Facebook with their client IDs and secrets (see "Google and Facebook sign-in"). Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI with both providers.
+- **Email Templates:** paste `supabase/templates/confirmation.html` into *Confirm signup* and `supabase/templates/recovery.html` into *Reset password*. `db push` does not upload them.
+- **SMTP:** the built-in sender is heavily rate-limited. Under Project Settings → Authentication → SMTP, use Resend's SMTP (`smtp.resend.com`, port 465, user `resend`, the API key as password) with the same verified domain as step 4.
+
+### 4. Notifications (email and push)
+
+1. Resend: verify a sending domain and create an API key.
+2. Make a VAPID key pair: `npx web-push generate-vapid-keys`. The public key also goes in Vercel (step 2).
+3. Deploy the function and set its secrets. Use a long random `NOTIFY_DISPATCH_SECRET` (e.g. `openssl rand -hex 32`).
+   ```bash
+   pnpm supabase functions deploy dispatch-notification --no-verify-jwt
+   pnpm supabase secrets set NOTIFY_DISPATCH_SECRET=... SITE_URL=https://<your-domain> \
+     RESEND_API_KEY=... EMAIL_FROM="Alaminos Pikol <notifications@<your-domain>>" \
+     VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:<you@your-domain>
+   ```
+   Leave out `MAILPIT_URL`; it's for local dev only.
+4. In the SQL editor, point the database webhook at the function:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/dispatch-notification', 'notification_dispatch_url');
+   select vault.create_secret('<the same NOTIFY_DISPATCH_SECRET>', 'notification_dispatch_secret');
+   ```
+   Without these two secrets, notifications still appear in the app but no email or push is sent.
+
+### 5. First admin
+
+Sign up on the live site with your own account, then run this in the SQL editor:
+
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
+Every other role change happens in the app at `/admin/users`.
+
+### 6. Smoke test
+
+Run through this after the first deploy, and after any deploy that changes migrations:
+
+- [ ] Sign up with email; the confirmation email arrives and its link opens the live site (not localhost).
+- [ ] Google and Facebook sign-in, if enabled.
+- [ ] As a second account, apply at `/owner/apply`; approve it at `/admin/applications`; the applicant gets the notification.
+- [ ] As the owner: add a venue, a court, hours and rates, pin it on the map, publish. It shows on `/`, `/search` and `/map`.
+- [ ] As a player: book an hour more than 30 minutes ahead. The owner gets push and email, and the request shows on `/owner` with a countdown and a chime.
+- [ ] Leave one request unanswered for 5 minutes; it auto-accepts (proves `pg_cron` runs).
+- [ ] **Settings → Send a test notification** delivers email and push.
+- [ ] `/owner/calendar` shows the booking with the player's name.
+- [ ] Install the app (browser menu → *Install*, or *Add to Home Screen* on iPhone). Turn on airplane mode and open a page: the offline page appears, and it reloads when you're back online.
+- [ ] `/admin/stats` counts the test bookings.
+
+### Updating
+
+- **Code only:** push to the main branch; Vercel builds and deploys it.
+- **Schema changes:** add a new migration file (never edit one that's already pushed), test it locally with `pnpm db:reset && pnpm db:test`, then `pnpm supabase db push` **before** the app code that needs it goes live.
+- **Function changes:** `pnpm supabase functions deploy dispatch-notification --no-verify-jwt`.
+- **Service worker changes:** `public/sw.js` is served with `no-cache`, so browsers pick up a new version on their next visit. Bump `CACHE` in it when `public/offline.html` changes.

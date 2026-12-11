@@ -2,6 +2,8 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { PostgrestError } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import type { FormState } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -31,14 +33,55 @@ export async function reviewOwnerApplication(_prev: FormState, fd: FormData): Pr
   redirect(`/admin/applications?reviewed=${decision === "approve" ? "approved" : "rejected"}`);
 }
 
+function dbMessage(error: PostgrestError): string {
+  if (["P0001", "P0002", "22023", "42501"].includes(error.code) && error.message) return error.message;
+  return "Something went wrong. Please try again.";
+}
+
+const USER_ROLES = ["player", "owner", "admin"] as const;
+
+/** Suspend or restore a venue, with an optional note that goes to the owner. */
 export async function setVenueSuspended(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requireRole("admin", "/admin");
+  await requireRole("admin", "/admin/venues");
+  const id = z.guid().safeParse(str(fd, "venue_id"));
+  if (!id.success) return { error: "Venue not found." };
+  const suspended = str(fd, "suspended") === "true";
+  const note = str(fd, "note").trim();
+  if (note.length > 500) return { error: "Keep the note under 500 characters.", values: { note } };
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_set_venue_suspended", {
-    p_venue_id: str(fd, "venue_id"),
-    p_suspended: str(fd, "suspended") === "true",
+    p_venue_id: id.data,
+    p_suspended: suspended,
+    p_note: note || undefined,
   });
-  if (error) return { error: "Could not update the venue." };
+  if (error) return { error: dbMessage(error), values: { note } };
   refresh();
-  return { message: "Venue updated." };
+  return { message: suspended ? "Venue suspended. The owner was notified." : "Venue restored. The owner was notified." };
+}
+
+/** Suspend or restore a user account. */
+export async function setUserSuspended(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/users");
+  const id = z.guid().safeParse(str(fd, "user_id"));
+  if (!id.success) return { error: "User not found." };
+  const suspended = str(fd, "suspended") === "true";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_suspended", { p_user_id: id.data, p_suspended: suspended });
+  if (error) return { error: dbMessage(error) };
+  refresh();
+  return { message: suspended ? "Account suspended." : "Account restored." };
+}
+
+/** Change a user's role. The database refuses to demote an owner who still has venues. */
+export async function setUserRole(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/users");
+  const id = z.guid().safeParse(str(fd, "user_id"));
+  const role = z.enum(USER_ROLES).safeParse(str(fd, "role"));
+  if (!id.success || !role.success) return { error: "Invalid request." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_user_role", { p_user_id: id.data, p_role: role.data });
+  if (error) return { error: dbMessage(error) };
+  refresh();
+  return { message: `Role changed to ${role.data}.` };
 }
