@@ -1,12 +1,12 @@
 /**
  * /search query parameters: parsing with safe defaults, and building links.
- *   ?date=YYYY-MM-DD&start=18&hours=2&setting=indoor&lights=1&max=600&venue=<uuid>&sort=price
+ *   ?date=YYYY-MM-DD&start=18&hours=2&setting=indoor&lights=1&max=600&venue=<uuid>&sort=price|price_desc|rating|venue
  * Defaults: today (Manila) at the next whole hour, for 1 hour.
  */
 import { addDaysToDateString, manilaDateString, manilaHour } from "./time";
 
 export type Setting = "any" | "indoor" | "outdoor";
-export type SortKey = "price" | "price_desc" | "venue";
+export type SortKey = "price" | "price_desc" | "rating" | "venue";
 
 export interface SearchParams {
   date: string;
@@ -56,7 +56,7 @@ export function parseSearchParams(raw: Raw, now: Date): SearchParams {
   const venueRaw = one(raw, "venue");
   const venue = venueRaw && UUID_RE.test(venueRaw) ? venueRaw : null;
   const sortRaw = one(raw, "sort");
-  const sort: SortKey = sortRaw === "price_desc" || sortRaw === "venue" ? sortRaw : "price";
+  const sort: SortKey = sortRaw === "price_desc" || sortRaw === "rating" || sortRaw === "venue" ? sortRaw : "price";
   return { date, start, hours, setting, lights, max, venue, sort };
 }
 
@@ -73,6 +73,8 @@ export function searchHref(p: SearchParams): string {
 
 export interface SortableResult {
   total: number;
+  avg_rating?: number | null;
+  review_count?: number | null;
   venue_name: string;
   court_name: string;
 }
@@ -82,5 +84,10 @@ export function sortResults<T extends SortableResult>(rows: T[], sort: SortKey):
   const copy = [...rows];
   if (sort === "venue") return copy.sort(byName);
   if (sort === "price_desc") return copy.sort((a, b) => b.total - a.total || byName(a, b));
+  if (sort === "rating") {
+    // Highest rated first; unrated venues last; then cheapest.
+    const r = (x: T) => (x.avg_rating === null || x.avg_rating === undefined ? -1 : Number(x.avg_rating));
+    return copy.sort((a, b) => r(b) - r(a) || (b.review_count ?? 0) - (a.review_count ?? 0) || a.total - b.total || byName(a, b));
+  }
   return copy.sort((a, b) => a.total - b.total || byName(a, b));
 }

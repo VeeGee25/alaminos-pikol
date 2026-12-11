@@ -10,6 +10,9 @@ import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenues } from "@/lib/venues/queries";
 import { getOwnerBookings, getOwnerToday } from "@/lib/bookings/queries";
 import { getOwnerPaymentSummary } from "@/lib/payments/queries";
+import { countUnreplied, getOwnerReviews } from "@/lib/reviews/queries";
+import { Stars } from "@/components/reviews/ReviewBits";
+import { formatManila } from "@/lib/time";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerPushPrompt } from "@/components/notifications/PushControls";
 import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
@@ -21,11 +24,13 @@ export const metadata: Metadata = { title: "Owner dashboard" };
 async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) {
   const { userId, profile } = await requireRole("owner", "/owner");
   const { decided } = await searchParams;
-  const [venues, requests, today, payments] = await Promise.all([
+  const [venues, requests, today, payments, recentReviews, unreplied] = await Promise.all([
     getOwnerVenues(userId),
     getOwnerBookings(userId, "requests"),
     getOwnerToday(userId),
     getOwnerPaymentSummary(userId),
+    getOwnerReviews(userId, "all", 3),
+    countUnreplied(userId),
   ]);
   const now = new Date();
   const live = venues.filter((v) => v.is_published && !v.is_suspended).length;
@@ -181,12 +186,42 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
         </section>
       )}
 
-      <Card className="bg-primary-light/50">
-        <p className="text-sm font-semibold">Coming next</p>
-        <p className="mt-1 text-sm text-muted">
-          Reviews from players will show up on this page.
-        </p>
-      </Card>
+      <section aria-labelledby="reviews-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="reviews-heading" className="text-lg font-semibold">
+            Recent reviews {unreplied > 0 && <span className="text-pending">({unreplied} to reply)</span>}
+          </h2>
+          <Link href={unreplied > 0 ? "/owner/reviews" : "/owner/reviews?tab=all"} className="text-sm font-medium text-primary hover:underline">
+            All reviews →
+          </Link>
+        </div>
+        {recentReviews.length === 0 ? (
+          <Card className="p-4 text-sm text-muted">No reviews yet. Players can rate your venue after they play.</Card>
+        ) : (
+          <ul className="space-y-2">
+            {recentReviews.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`/owner/reviews?tab=all#review-${r.id}`}
+                  className="block rounded-card border border-border bg-surface p-4 hover:border-primary"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <Stars rating={r.rating} />
+                      <span className="text-sm font-semibold">{r.author?.full_name ?? "A player"}</span>
+                    </span>
+                    <span className="text-xs text-muted">
+                      {r.venue.name} · {formatManila(r.created_at, "MMM d")}
+                      {!r.owner_reply && !r.is_hidden && <span className="ml-2 font-semibold text-pending">Needs reply</span>}
+                    </span>
+                  </div>
+                  {r.comment && <p className="mt-1 line-clamp-2 text-sm text-muted">{r.comment}</p>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

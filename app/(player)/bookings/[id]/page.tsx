@@ -11,6 +11,8 @@ import { PaymentBanner, PlayerPaymentCard } from "@/components/payments/PaymentC
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { OpenPlayStateBadge } from "@/components/open-play/OpenPlayBits";
 import { HostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
+import { ReviewItem } from "@/components/reviews/ReviewBits";
+import { ReviewForm } from "@/components/reviews/ReviewForms";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
@@ -23,6 +25,8 @@ import {
 } from "@/lib/bookings/status";
 import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
 import { getSessionForBooking } from "@/lib/open-play/queries";
+import { reviewEligibility } from "@/lib/reviews/display";
+import { getMyReviewForBooking } from "@/lib/reviews/queries";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
@@ -36,7 +40,7 @@ async function BookingDetail({ params, searchParams }: Props) {
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getMyBooking(id, userId);
   if (!booking) notFound();
-  const { new: isNew, cancelled: justCancelled, payment } = await searchParams;
+  const { new: isNew, cancelled: justCancelled, payment, reviewed } = await searchParams;
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
@@ -46,6 +50,17 @@ async function BookingDetail({ params, searchParams }: Props) {
   const cancel = playerCancelState(status, booking.starts_at, venue.cancellation_cutoff_hours, now);
   const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
   const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
+  const myReview = ended && live ? await getMyReviewForBooking(booking.id) : null;
+  const review = reviewEligibility(
+    {
+      status,
+      endsAt: booking.ends_at,
+      isNoShow: booking.is_no_show,
+      paymentStatus: booking.payment_status,
+      hasReview: !!myReview,
+    },
+    now,
+  );
 
   return (
     <div className="space-y-5">
@@ -58,6 +73,7 @@ async function BookingDetail({ params, searchParams }: Props) {
           <Alert tone="success">You&apos;re booked. See you on the court!</Alert>
         ) : null)}
       <PaymentBanner value={payment} />
+      {reviewed === "1" && myReview && <Alert tone="success">Thanks for your review! It&apos;s now on the venue&apos;s page.</Alert>}
       {justCancelled === "1" && status === "cancelled_by_player" && (
         <Alert tone="success">Booking cancelled. The hours are open for others again.</Alert>
       )}
@@ -108,6 +124,36 @@ async function BookingDetail({ params, searchParams }: Props) {
       </Card>
 
       <PlayerPaymentCard booking={booking} now={now} />
+
+      {review === "can_review" && (
+        <Card className="space-y-3">
+          <div>
+            <h2 className="font-semibold">How was {venue.name}?</h2>
+            <p className="text-sm text-muted">Your review helps other players pick a court.</p>
+          </div>
+          <ReviewForm bookingId={booking.id} venueName={venue.name} />
+        </Card>
+      )}
+      {myReview && (
+        <Card className="space-y-3">
+          <h2 className="font-semibold">Your review</h2>
+          <ReviewItem
+            venueName={venue.name}
+            r={{
+              id: myReview.id,
+              rating: myReview.rating,
+              comment: myReview.comment,
+              author: "You",
+              createdAt: myReview.created_at,
+              ownerReply: myReview.owner_reply,
+              ownerRepliedAt: myReview.owner_replied_at,
+            }}
+          />
+          {myReview.is_hidden && (
+            <p className="text-xs text-muted">An admin hid this review, so it isn&apos;t shown on the venue page.</p>
+          )}
+        </Card>
+      )}
 
       {openPlay ? (
         <Card className="space-y-2">

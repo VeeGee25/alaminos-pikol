@@ -3,6 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { Icon } from "@/components/layout/Icon";
+import { RatingSummary } from "@/components/reviews/ReviewBits";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
@@ -101,6 +102,7 @@ function SearchForm({ p, venues, today }: { p: SearchParams; venues: VenueSummar
             <Select id="s-sort" name="sort" defaultValue={p.sort}>
               <option value="price">Lowest price</option>
               <option value="price_desc">Highest price</option>
+              <option value="rating">Best rated</option>
               <option value="venue">Venue name</option>
             </Select>
           </div>
@@ -140,9 +142,12 @@ function ResultCard({ r }: { r: CourtSearchResult }) {
               {r.venue_name} · {r.court_name}
             </Link>
           </h2>
-          <p className="flex items-center gap-1 text-sm text-muted">
-            <Icon name="pin" className="h-3.5 w-3.5" />
-            {r.barangay}, Alaminos City
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
+            <span className="inline-flex items-center gap-1">
+              <Icon name="pin" className="h-3.5 w-3.5" />
+              {r.barangay}, Alaminos City
+            </span>
+            <RatingSummary avg={r.avg_rating} count={r.review_count} compact />
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">

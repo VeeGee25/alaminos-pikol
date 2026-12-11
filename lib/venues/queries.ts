@@ -7,6 +7,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { StoredRange, StoredRate } from "@/lib/schedule";
 import { BUCKETS } from "@/lib/storage";
 import { sortResults, type SearchParams } from "@/lib/search";
+import { getVenueRatings } from "@/lib/reviews/queries";
 
 type Tables = Database["public"]["Tables"];
 export type VenueRow = Tables["venues"]["Row"];
@@ -278,7 +279,10 @@ export async function getApplicationsForAdmin(): Promise<ApplicationWithApplican
 // Search
 // ---------------------------------------------------------------------------
 
-export type CourtSearchResult = Database["public"]["Functions"]["search_available_courts"]["Returns"][number];
+export type CourtSearchResult = Database["public"]["Functions"]["search_available_courts"]["Returns"][number] & {
+  avg_rating: number | null;
+  review_count: number;
+};
 
 /** Courts free for the whole range (see search_available_courts). */
 export async function searchCourts(p: SearchParams): Promise<CourtSearchResult[]> {
@@ -293,8 +297,14 @@ export async function searchCourts(p: SearchParams): Promise<CourtSearchResult[]
     p_venue_id: p.venue ?? undefined,
   });
   if (error) throw error;
+  const ratings = await getVenueRatings([...new Set(data.map((r) => r.venue_id))]);
   return sortResults(
-    data.map((r) => ({ ...r, total: Number(r.total) })),
+    data.map((r) => ({
+      ...r,
+      total: Number(r.total),
+      avg_rating: ratings.get(r.venue_id)?.avg ?? null,
+      review_count: ratings.get(r.venue_id)?.count ?? 0,
+    })),
     p.sort,
   );
 }

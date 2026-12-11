@@ -58,6 +58,11 @@ create function pg_temp.last(p_user uuid, p_type text) returns public.notificati
   select * from public.notifications where user_id = p_user and type::text = p_type order by created_at desc, id desc limit 1;
 $$;
 
+create function pg_temp.note_for(p_user uuid, p_type text, p_booking uuid) returns public.notifications
+language sql security definer as $$
+  select * from public.notifications where user_id = p_user and type::text = p_type and booking_id = p_booking limit 1;
+$$;
+
 create temp table ids (k text primary key, v uuid);
 grant select, insert on ids to authenticated, anon;
 create function pg_temp.id(p_k text) returns uuid language sql as $$ select v from ids where k = p_k; $$;
@@ -206,7 +211,8 @@ select is((select state from public.get_open_play(pg_temp.id('session'))), 'canc
 select pg_temp.act_as('a8000000-0000-0000-0000-000000000001');
 select public.create_closure('b8000000-0000-0000-0000-000000000001', null, pg_temp.h(72), pg_temp.h(74), 'rain', null);
 select is((pg_temp.sess(pg_temp.id('owner_session'))).status, 'cancelled'::public.open_play_status, 'a closure cancels the session');
-select ok((pg_temp.last('a8000000-0000-0000-0000-000000000004', 'open_play_cancelled')).body like '%The venue cancelled it (Rain).',
+select ok((pg_temp.note_for('a8000000-0000-0000-0000-000000000004', 'open_play_cancelled', pg_temp.id('owner_booking'))).body
+    like '%The venue cancelled it (Rain).',
   'participants see the closure reason');
 
 -- ---------------------------------------------------------------- reminders

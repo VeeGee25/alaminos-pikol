@@ -66,4 +66,14 @@ describe("sortResults", () => {
     expect(sortResults(rows, "price_desc").map((r) => r.venue_name)).toEqual(["A", "B", "C"]);
     expect(sortResults(rows, "venue").map((r) => r.venue_name)).toEqual(["A", "B", "C"]);
   });
+
+  it("sorts by rating: best first, more reviews breaks ties, unrated last", () => {
+    const rated = [
+      { total: 300, venue_name: "Unrated", court_name: "1", avg_rating: null, review_count: 0 },
+      { total: 500, venue_name: "Good", court_name: "1", avg_rating: 4.2, review_count: 3 },
+      { total: 400, venue_name: "Best", court_name: "1", avg_rating: 4.8, review_count: 2 },
+      { total: 450, venue_name: "Good busy", court_name: "1", avg_rating: 4.2, review_count: 9 },
+    ];
+    expect(sortResults(rated, "rating").map((r) => r.venue_name)).toEqual(["Best", "Good busy", "Good", "Unrated"]);
+  });
 });

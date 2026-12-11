@@ -1,0 +1,90 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/auth/RoleGate";
+import { LinkTabs } from "@/components/booking/BookingBits";
+import { ReviewItem } from "@/components/reviews/ReviewBits";
+import { HideReviewButton } from "@/components/reviews/ReviewForms";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { requireRole } from "@/lib/auth/guards";
+import { getAdminReviews } from "@/lib/reviews/queries";
+import { formatManila } from "@/lib/time";
+
+export const metadata: Metadata = { title: "Reviews · Admin" };
+
+type Filter = "all" | "low" | "hidden";
+
+async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">) {
+  await requireRole("admin", "/admin/reviews");
+  const { filter: raw, moderated } = await searchParams;
+  const filter: Filter = raw === "low" || raw === "hidden" ? raw : "all";
+  const reviews = await getAdminReviews(filter);
+  const returnTo = filter === "all" ? "/admin/reviews" : `/admin/reviews?filter=${filter}`;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link href="/admin" className="text-sm font-medium text-primary hover:underline">
+          ← Admin
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold">Reviews</h1>
+        <p className="text-muted">Hidden reviews disappear from venue pages and don&apos;t count toward the rating.</p>
+      </div>
+      {moderated === "hidden" && <Alert tone="success">Review hidden.</Alert>}
+      {moderated === "shown" && <Alert tone="success">Review is public again.</Alert>}
+
+      <LinkTabs
+        label="Filter reviews"
+        items={[
+          { href: "/admin/reviews", label: "All", active: filter === "all" },
+          { href: "/admin/reviews?filter=low", label: "1–2 stars", active: filter === "low" },
+          { href: "/admin/reviews?filter=hidden", label: "Hidden", active: filter === "hidden" },
+        ]}
+      />
+
+      {reviews.length === 0 ? (
+        <Card className="text-center text-sm text-muted">No reviews here.</Card>
+      ) : (
+        <ul className="space-y-3">
+          {reviews.map((r) => (
+            <li key={r.id}>
+              <Card className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <Link href={`/venues/${r.venue.slug}`} className="font-medium text-primary hover:underline">
+                    {r.venue.name}
+                  </Link>
+                  {r.is_hidden && (
+                    <Badge tone="neutral">Hidden{r.hidden_at ? ` ${formatManila(r.hidden_at, "MMM d")}` : ""}</Badge>
+                  )}
+                </div>
+                <ReviewItem
+                  venueName={r.venue.name}
+                  r={{
+                    id: r.id,
+                    rating: r.rating,
+                    comment: r.comment,
+                    author: r.author?.full_name ?? "Unknown player",
+                    createdAt: r.created_at,
+                    ownerReply: r.owner_reply,
+                    ownerRepliedAt: r.owner_replied_at,
+                  }}
+                />
+                <HideReviewButton id={r.id} hidden={r.is_hidden} returnTo={returnTo} />
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function AdminReviewsPage(props: PageProps<"/admin/reviews">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdminReviewsContent {...props} />
+    </Suspense>
+  );
+}

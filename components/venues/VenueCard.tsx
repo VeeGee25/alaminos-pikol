@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/layout/Icon";
+import { RatingSummary } from "@/components/reviews/ReviewBits";
 import { peso } from "@/lib/schedule";
 import { venuePhotoUrl } from "@/lib/storage";
 import type { VenueSummary } from "@/lib/venues/queries";
@@ -53,11 +54,14 @@ export function VenueCard({ venue: v, headingLevel = "h3" }: { venue: VenueSumma
             </li>
           ))}
         </ul>
-        {v.min_rate !== null && (
-          <p className="text-sm text-muted">
-            <span className="text-lg font-bold text-text">{peso(v.min_rate)}</span>/hr and up
-          </p>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {v.min_rate !== null && (
+            <p className="text-sm text-muted">
+              <span className="text-lg font-bold text-text">{peso(v.min_rate)}</span>/hr and up
+            </p>
+          )}
+          <RatingSummary avg={v.avg_rating} count={v.review_count} compact />
+        </div>
       </div>
     </article>
   );

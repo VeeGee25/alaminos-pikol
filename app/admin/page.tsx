@@ -26,9 +26,13 @@ async function AdminPageContent() {
             {count ? `${count} waiting for review` : "Nothing waiting for review"}
           </p>
         </Link>
+        <Link href="/admin/reviews" className="block rounded-card border border-border bg-surface p-5 hover:border-primary">
+          <p className="font-semibold">Reviews</p>
+          <p className="mt-1 text-sm text-muted">Hide or show player reviews of venues.</p>
+        </Link>
         <Card className="bg-background">
           <p className="font-semibold">More tools coming</p>
-          <p className="mt-1 text-sm text-muted">Venue and user moderation, review moderation and stats arrive later.</p>
+          <p className="mt-1 text-sm text-muted">Venue and user moderation and stats arrive later.</p>
         </Card>
       </div>
     </div>

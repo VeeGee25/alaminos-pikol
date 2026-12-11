@@ -293,6 +293,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reviews": {
+                  Row: {
+                    "author_id": string,"booking_id": string,"comment": string | null,"created_at": string,"hidden_at": string | null,"hidden_by": string | null,"id": string,"is_hidden": boolean,"owner_replied_at": string | null,"owner_reply": string | null,"rating": number,"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"booking_id": string,"comment"?: string | null,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"id"?: string,"is_hidden"?: boolean,"owner_replied_at"?: string | null,"owner_reply"?: string | null,"rating": number,"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "author_id"?: string,"booking_id"?: string,"comment"?: string | null,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"id"?: string,"is_hidden"?: boolean,"owner_replied_at"?: string | null,"owner_reply"?: string | null,"rating"?: number,"updated_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: true
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_hidden_by_fkey"
+      columns: ["hidden_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venue_summaries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"venue_photos": {
                   Row: {
                     "created_at": string,"id": string,"path": string,"sort_order": number,"updated_at": string,"venue_id": string
@@ -344,22 +388,19 @@ isOneToOne: false
           Views: {
             "venue_summaries": {
                   Row: {
-                    "address": string,"amenities": (string)[],"barangay": string,"court_count": number | null,"cover_path": string | null,"created_at": string,"has_24_7": boolean | null,"has_indoor": boolean | null,"has_lights": boolean | null,"has_outdoor": boolean | null,"id": string,"lat": number | null,"lng": number | null,"min_rate": number | null,"name": string,"slug": string
+                    "address": string,"amenities": (string)[],"avg_rating": number | null,"barangay": string,"court_count": number | null,"cover_path": string | null,"created_at": string,"has_24_7": boolean | null,"has_indoor": boolean | null,"has_lights": boolean | null,"has_outdoor": boolean | null,"id": string,"lat": number | null,"lng": number | null,"min_rate": number | null,"name": string,"review_count": number | null,"slug": string
                   }
                   ComputedFields: never
-                  Insert: {
-                           "address"?: string | null,"amenities"?: (string)[] | null,"barangay"?: string | null,"court_count"?: never,"cover_path"?: never,"created_at"?: string | null,"has_24_7"?: never,"has_indoor"?: never,"has_lights"?: never,"has_outdoor"?: never,"id"?: string | null,"lat"?: number | null,"lng"?: number | null,"min_rate"?: never,"name"?: string | null,"slug"?: string | null
-                         }
-                        Update: {
-                           "address"?: string | null,"amenities"?: (string)[] | null,"barangay"?: string | null,"court_count"?: never,"cover_path"?: never,"created_at"?: string | null,"has_24_7"?: never,"has_indoor"?: never,"has_lights"?: never,"has_outdoor"?: never,"id"?: string | null,"lat"?: number | null,"lng"?: number | null,"min_rate"?: never,"name"?: string | null,"slug"?: string | null
-                         }
-                        Relationships: [
+                  Relationships: [
                     
                   ]
                 }
           }
           Functions: {
-            "admin_set_suspended":
+            "admin_set_review_hidden":
+{ Args: { "p_hidden": boolean,"p_review_id": string }; Returns: undefined
+                           },
+"admin_set_suspended":
 { Args: { "p_suspended": boolean,"p_user_id": string }; Returns: undefined
                            },
 "admin_set_user_role":
@@ -445,6 +486,11 @@ isOneToOne: false
               "address": string,"barangay": string,"booking_id": string,"court_id": string,"court_name": string,"description": string,"ends_at": string,"has_lights": boolean,"host_first_name": string,"host_mobile": string,"hosted_by_venue": boolean,"id": string,"is_host": boolean,"is_indoor": boolean,"is_joined": boolean,"is_venue_owner": boolean,"max_players": number,"price_per_person": number,"skill_level": Database["public"]['Enums']["skill_level"],"spots_left": number,"starts_at": string,"state": string,"taken": number,"title": string,"venue_contact": string,"venue_id": string,"venue_name": string,"venue_slug": string
             }[]
                            },
+"get_venue_reviews":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_venue_id": string }; Returns: {
+              "author_first_name": string,"comment": string,"court_name": string,"created_at": string,"id": string,"owner_replied_at": string,"owner_reply": string,"rating": number
+            }[]
+                           },
 "has_booking_at_venue":
 { Args: { "p_venue_id": string }; Returns: boolean
                            },
@@ -519,6 +565,9 @@ isOneToOne: false
                            },
 "owner_reject_payment":
 { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined
+                           },
+"owner_reply_review":
+{ Args: { "p_reply": string,"p_review_id": string }; Returns: undefined
                            },
 "owns_court":
 { Args: { "p_court_id": string }; Returns: boolean
@@ -614,8 +663,16 @@ isOneToOne: false
 "submit_payment_proof":
 { Args: { "p_booking_id": string,"p_proof_path": string,"p_reference": string }; Returns: undefined
                            },
+"submit_review":
+{ Args: { "p_booking_id": string,"p_comment"?: string,"p_rating": number }; Returns: string
+                           },
 "venue_is_public":
 { Args: { "p_venue_id": string }; Returns: boolean
+                           },
+"venue_rating":
+{ Args: { "p_venue_id": string }; Returns: {
+              "avg_rating": number,"review_count": number
+            }[]
                            }
           }
           Enums: {

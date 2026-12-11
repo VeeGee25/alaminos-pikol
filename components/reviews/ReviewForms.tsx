@@ -1,0 +1,128 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import type { FormState } from "@/lib/auth/actions";
+import { replyToReview, setReviewHidden, submitReview } from "@/lib/reviews/actions";
+import { MAX_REPLY, MAX_REVIEW_COMMENT, RATING_WORDS } from "@/lib/reviews/display";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/FormError";
+import { FormMessages } from "@/components/ui/FormMessages";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { TextareaField } from "@/components/ui/Textarea";
+
+/** 1–5 stars as a radio group (keyboard: arrow keys move between stars). */
+function StarPicker({ value, onChange, error }: { value: number; onChange: (n: number) => void; error?: string }) {
+  return (
+    <fieldset aria-describedby={error ? "rating-error" : undefined}>
+      <legend className="mb-1 text-sm font-medium">Your rating</legend>
+      <div className="flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label key={n} className="cursor-pointer">
+            <input
+              type="radio"
+              name="rating"
+              value={n}
+              checked={value === n}
+              onChange={() => onChange(n)}
+              className="peer sr-only"
+              aria-label={`${n} ${n === 1 ? "star" : "stars"}, ${RATING_WORDS[n]}`}
+            />
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex h-11 w-11 items-center justify-center rounded-lg text-3xl leading-none transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary",
+                n <= value ? "text-pending" : "text-border hover:text-pending/60",
+              )}
+            >
+              ★
+            </span>
+          </label>
+        ))}
+        <span className="ml-2 text-sm text-muted" aria-live="polite">
+          {value ? RATING_WORDS[value] : "Tap a star"}
+        </span>
+      </div>
+      <FormError id="rating-error" message={error} />
+    </fieldset>
+  );
+}
+
+/** Player: rate the venue after playing. */
+export function ReviewForm({ bookingId, venueName }: { bookingId: string; venueName: string }) {
+  const [state, action] = useActionState<FormState, FormData>(submitReview, {});
+  const [rating, setRating] = useState(() => Number(state.values?.rating) || 0);
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <FormMessages state={state} />
+      <input type="hidden" name="booking_id" value={bookingId} />
+      <StarPicker value={rating} onChange={setRating} error={state.fieldErrors?.rating?.[0]} />
+      <TextareaField
+        id="review-comment"
+        name="comment"
+        label="Comment (optional)"
+        rows={3}
+        maxLength={MAX_REVIEW_COMMENT}
+        placeholder={`How was ${venueName}? Court surface, lights, staff, parking…`}
+        defaultValue={state.values?.comment}
+        errors={state.fieldErrors?.comment}
+      />
+      <p className="text-xs text-muted">Your review is public with your first name. You can review each booking once.</p>
+      <SubmitButton disabled={!rating} pendingText="Posting…">
+        Post review
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** Owner: post or edit the public reply. */
+export function ReplyForm({ id, existing, returnTo }: { id: string; existing: string | null; returnTo: string }) {
+  const [state, action] = useActionState<FormState, FormData>(replyToReview, {});
+  const [open, setOpen] = useState(false);
+  if (!open && !state.error && !state.fieldErrors) {
+    return (
+      <Button variant={existing ? "ghost" : "secondary"} onClick={() => setOpen(true)}>
+        {existing ? "Edit reply" : "Reply"}
+      </Button>
+    );
+  }
+  return (
+    <form action={action} className="space-y-3" noValidate>
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      <TextareaField
+        id={`reply-${id}`}
+        name="reply"
+        label="Public reply"
+        rows={3}
+        maxLength={MAX_REPLY}
+        defaultValue={state.values?.reply ?? existing ?? ""}
+        errors={state.fieldErrors?.reply}
+        hint="Everyone sees this under the review. One reply per review; posting again replaces it."
+      />
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton pendingText="Posting…">{existing ? "Save reply" : "Post reply"}</SubmitButton>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Admin: hide or show a review. */
+export function HideReviewButton({ id, hidden, returnTo }: { id: string; hidden: boolean; returnTo: string }) {
+  const [state, action] = useActionState<FormState, FormData>(setReviewHidden, {});
+  return (
+    <form action={action} className="space-y-2">
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="hidden" value={hidden ? "false" : "true"} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      <SubmitButton variant={hidden ? "secondary" : "danger"} pendingText="Saving…">
+        {hidden ? "Show review" : "Hide review"}
+      </SubmitButton>
+    </form>
+  );
+}

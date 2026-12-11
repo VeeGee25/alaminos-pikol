@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/Card";
 import { buttonClasses } from "@/components/ui/Button";
 import { HoursTable, RateList } from "@/components/venues/CourtSchedule";
 import { VenueMap } from "@/components/venues/VenueMap";
+import { RatingSummary, ReviewItem } from "@/components/reviews/ReviewBits";
+import { getVenueRating, getVenueReviews } from "@/lib/reviews/queries";
 import { isOpen24x7 } from "@/lib/schedule";
 import { venuePhotoUrl } from "@/lib/storage";
 import { amenityLabel, cutoffLabel } from "@/lib/venues/constants";
@@ -41,6 +43,7 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
   const detail = await getPublicVenue(slug);
   if (!detail) notFound();
   const { venue, photos, courts } = detail;
+  const [rating, reviews] = await Promise.all([getVenueRating(venue.id), getVenueReviews(venue.id, 20)]);
   const [cover, ...rest] = photos;
 
   return (
@@ -65,6 +68,11 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
         )}
         <div className="space-y-2">
           <h1 className="text-3xl font-bold">{venue.name}</h1>
+          {rating.count > 0 && (
+            <a href="#reviews-title" className="inline-flex hover:underline">
+              <RatingSummary avg={rating.avg} count={rating.count} />
+            </a>
+          )}
           <p className="flex items-start gap-1.5 text-muted">
             <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0" />
             {fullAddress(venue.address, venue.barangay)}
@@ -128,6 +136,45 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
               </li>
             ))}
           </ul>
+
+          <section aria-labelledby="reviews-title" className="space-y-4 pt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="reviews-title" className="scroll-mt-24 text-xl font-bold">
+                Reviews
+              </h2>
+              <RatingSummary avg={rating.avg} count={rating.count} />
+            </div>
+            {reviews.length === 0 ? (
+              <p className="text-sm text-muted">
+                No reviews yet. Players can rate {venue.name} after they play here.
+              </p>
+            ) : (
+              <Card>
+                <ul className="divide-y divide-border">
+                  {reviews.map((r) => (
+                    <li key={r.id} className="py-4 first:pt-0 last:pb-0">
+                      <ReviewItem
+                        venueName={venue.name}
+                        r={{
+                          id: r.id,
+                          rating: r.rating,
+                          comment: r.comment,
+                          author: r.author_first_name,
+                          courtName: r.court_name,
+                          createdAt: r.created_at,
+                          ownerReply: r.owner_reply,
+                          ownerRepliedAt: r.owner_replied_at,
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {rating.count > reviews.length && (
+                  <p className="mt-4 text-xs text-muted">Showing the {reviews.length} most recent of {rating.count} reviews.</p>
+                )}
+              </Card>
+            )}
+          </section>
         </section>
 
         <aside className="space-y-4">

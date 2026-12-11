@@ -31,6 +31,8 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
     case "open_play_left":
     case "open_play_full":
       return { icon: "users", tone: "primary" };
+    case "review_new":
+      return { icon: "star", tone: "primary" };
     default:
       return { icon: "bell", tone: "muted" };
   }

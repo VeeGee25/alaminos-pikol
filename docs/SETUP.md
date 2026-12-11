@@ -87,6 +87,13 @@ There's no payment gateway. Players pay the venue directly, after the game start
 - If the booking is cancelled (by the player, the owner or a closure) or rejected, the session is cancelled and everyone in it is notified. The host gets join, leave and full notifications, and participants get the 2-hour reminder too.
 - Calendars show Open Play hours as **Join · N** (spots left); tapping one opens the session. `pg_cron` runs `complete-open-play` every 10 minutes to mark finished sessions.
 
+## Reviews
+
+- After a booking ends, the player's booking page asks them to rate the venue: 1–5 stars and an optional comment. Only confirmed bookings that weren't marked a no-show qualify, one review per booking. Owners can't review their own venue (including their own Open Play bookings).
+- Reviews are public with the author's first name and the court played. The owner is notified and replies at `/owner/reviews` ("Needs reply" tab). One reply per review; posting again replaces it.
+- Admins hide or show reviews at `/admin/reviews`. Hidden reviews leave the venue page and don't count toward the rating. The author still sees theirs, marked as hidden.
+- Ratings (average to one decimal, and count) appear on venue cards, venue pages and search results. Search can sort by **Best rated**: highest average first, more reviews breaks ties, unrated venues last.
+
 ## Notifications
 
 Every booking and owner-application event adds a row to `notifications`, written by database triggers (`bookings_notify`, `owner_applications_notify`). The header bell shows the unread count live (Realtime). `/notifications` lists them. Users choose email and push in `/settings`.
