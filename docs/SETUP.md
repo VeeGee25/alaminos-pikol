@@ -197,8 +197,9 @@ The app runs on **Vercel**; the database, auth, storage, cron jobs and the notif
    ```bash
    pnpm supabase login
    pnpm supabase link --project-ref <project-ref>
-   pnpm supabase db push
+   pnpm supabase db push --remote -p "<database password>"
    ```
+   Without `--remote`, the CLI pushes to the **local** database and prints "Local database is up to date". Pass the password with `-p` so the push runs as `postgres`. Otherwise the cron jobs belong to the CLI's temporary login role, and the dashboard's SQL editor can't see them.
    **Never** run `seed.sql` or `pnpm db:reset` against the cloud project. The seed creates owner accounts with known passwords.
 3. Check that the cron jobs exist. In the SQL editor, `select jobname, schedule from cron.job;` should list all three.
 
