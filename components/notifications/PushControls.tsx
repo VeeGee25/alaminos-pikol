@@ -3,6 +3,7 @@
 import { useActionState, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { sendTestNotification, updateNotificationPreferences } from "@/lib/notifications/actions";
+import { emailNotificationsEnabled } from "@/lib/env";
 import { isIos, usePushSubscription, type PushState } from "@/lib/notifications/push-client";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -48,12 +49,17 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
     <div className="space-y-5">
       <form action={action} className="space-y-1">
         <FormMessages state={state} />
-        <Checkbox
-          name="email_enabled"
-          defaultChecked={emailEnabled}
-          label="Email"
-          hint="Booking requests, confirmations, cancellations and reminders, sent to your sign-in email."
-        />
+        {emailNotificationsEnabled ? (
+          <Checkbox
+            name="email_enabled"
+            defaultChecked={emailEnabled}
+            label="Email"
+            hint="Booking requests, confirmations, cancellations and reminders, sent to your sign-in email."
+          />
+        ) : (
+          // Email isn't set up: hide the choice but keep the saved one for when it is.
+          <input type="hidden" name="email_enabled" value={emailEnabled ? "on" : ""} />
+        )}
         <Checkbox
           name="push_enabled"
           defaultChecked={pushEnabled}

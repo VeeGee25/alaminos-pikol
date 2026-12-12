@@ -6,6 +6,7 @@ import { Icon } from "@/components/layout/Icon";
 import { Card } from "@/components/ui/Card";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireUser } from "@/lib/auth/guards";
+import { emailNotificationsEnabled } from "@/lib/env";
 import { cn } from "@/lib/cn";
 import { markAllNotificationsRead, openNotification } from "@/lib/notifications/actions";
 import { notificationLook, notificationTime } from "@/lib/notifications/display";
@@ -32,7 +33,7 @@ async function NotificationsContent() {
         <p className="text-sm text-muted">
           {unread > 0 ? `${unread} unread` : "You're all caught up."}{" "}
           <Link href="/settings#notifications" className="font-medium text-primary hover:underline">
-            Email and push settings
+            {emailNotificationsEnabled ? "Email and push settings" : "Push settings"}
           </Link>
         </p>
         {unread > 0 && (

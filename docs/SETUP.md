@@ -101,7 +101,7 @@ Every booking and owner-application event adds a row to `notifications`, written
 Sending email and push:
 
 1. The `notifications_dispatch` trigger (a database webhook through `pg_net`) posts the new row's id to the `dispatch-notification` Edge Function. It reads the URL and a shared secret from Vault: `notification_dispatch_url` and `notification_dispatch_secret`. Without the URL, notifications stay in-app only.
-2. The function checks the recipient's preferences. It sends web push to each browser they turned on, then email through Resend. Without `RESEND_API_KEY`, local mail goes to Mailpit. Each channel is sent at most once per notification. Browsers the push service reports as gone are removed.
+2. The function checks the recipient's preferences. It sends web push to each browser they turned on, then email through Resend. Without `RESEND_API_KEY`, local mail goes to Mailpit; with neither, email is skipped. Settings shows the email option only when `NEXT_PUBLIC_EMAIL_NOTIFICATIONS=true`. Each channel is sent at most once per notification. Browsers the push service reports as gone are removed.
 3. `pg_cron` runs `booking-reminders` every 5 minutes. It reminds players 2 hours before a confirmed booking, unless they booked less than 2 hours ahead.
 
 ### Try it locally
@@ -215,6 +215,7 @@ The app runs on **Vercel**; the database, auth, storage, cron jobs and the notif
    | `NEXT_PUBLIC_SITE_URL` | your production URL, e.g. `https://alaminospikol.com` (no trailing slash) |
    | `NEXT_PUBLIC_OAUTH_PROVIDERS` | `google,facebook` once those are set up (step 3), else empty |
    | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | the public VAPID key (step 4) |
+   | `NEXT_PUBLIC_EMAIL_NOTIFICATIONS` | `true` once Resend is set up (step 4), else leave it out. It shows the email option in Settings. |
 
    Don't add `SUPABASE_SERVICE_ROLE_KEY`: the app never uses it, and every privileged write goes through database functions that check the caller.
 3. Deploy, then add your domain (Settings → Domains) if you have one. `NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing any of them**.
@@ -239,7 +240,7 @@ Dashboard → Authentication:
      RESEND_API_KEY=... EMAIL_FROM="Alaminos Pikol <notifications@<your-domain>>" \
      VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:<you@your-domain>
    ```
-   Leave out `MAILPIT_URL`; it's for local dev only.
+   Leave out `MAILPIT_URL`; it's for local dev only. To run with push only, leave out `RESEND_API_KEY` and `EMAIL_FROM` too: the function skips email, and Settings hides the email option until you set `NEXT_PUBLIC_EMAIL_NOTIFICATIONS=true` in Vercel and redeploy.
 4. In the SQL editor, point the database webhook at the function:
    ```sql
    select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/dispatch-notification', 'notification_dispatch_url');

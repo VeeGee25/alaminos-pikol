@@ -25,6 +25,7 @@ const VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY");
 const VAPID_SUBJECT = env("VAPID_SUBJECT") ?? SITE_URL;
 
 const pushReady = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+const emailReady = Boolean(RESEND_API_KEY || MAILPIT_URL);
 if (pushReady) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -191,6 +192,7 @@ Deno.serve(async (req) => {
   }
 
   if (!emailOn) result.email = "off";
+  else if (!emailReady) result.email = "not configured";
   else if (n.email_sent_at || !(await claim(n.id, "email_sent_at"))) result.email = "already sent";
   else {
     try {

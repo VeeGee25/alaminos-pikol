@@ -10,6 +10,8 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.url().optional(),
   /** Web push key; push stays off in the UI until it's set. */
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  /** "true" once the notification function can send email (Resend, or Mailpit locally). */
+  NEXT_PUBLIC_EMAIL_NOTIFICATIONS: z.string().optional(),
 });
 
 export const publicEnv = publicSchema.parse({
@@ -17,7 +19,11 @@ export const publicEnv = publicSchema.parse({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || undefined,
+  NEXT_PUBLIC_EMAIL_NOTIFICATIONS: process.env.NEXT_PUBLIC_EMAIL_NOTIFICATIONS || undefined,
 });
+
+/** Whether notification emails are offered in Settings. Off until email is set up. */
+export const emailNotificationsEnabled = publicEnv.NEXT_PUBLIC_EMAIL_NOTIFICATIONS === "true";
 
 /** Server-only env vars. Call only from server code. */
 export function serverEnv() {
