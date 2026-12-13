@@ -182,7 +182,9 @@ export function BookingSheet(props: Props) {
         <div className="space-y-1 text-sm">
           <p className="font-semibold">Cancellation policy</p>
           <p className="text-muted">
-            {props.cutoffHours === 0
+            {props.cutoffHours < 0
+              ? "This venue doesn't allow cancellations. Once your booking is confirmed, it can't be cancelled in the app. You can still withdraw a request before the venue confirms it."
+              : props.cutoffHours === 0
               ? "You can cancel in the app any time before your booking starts."
               : `You can cancel in the app until ${formatManila(cutoffAt, "EEE, MMM d, h a")} (${props.cutoffHours} ${
                   props.cutoffHours === 1 ? "hour" : "hours"

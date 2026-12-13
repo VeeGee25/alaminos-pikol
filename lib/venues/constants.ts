@@ -30,12 +30,31 @@ export const BARANGAYS = [
   "Tangcarang", "Tawintawin", "Telbang", "Victoria",
 ];
 
-/** Cancellation cutoff choices (hours before start). */
-export const CUTOFF_OPTIONS = [0, 1, 2, 3, 6, 12, 24, 48, 72];
+/** cancellation_cutoff_hours value for "players can't cancel a confirmed booking". */
+export const NO_CANCELLATION = -1;
 
+/** Cancellation cutoff choices (hours before start), with "no cancellation" last. */
+export const CUTOFF_OPTIONS = [0, 1, 2, 3, 6, 12, 24, 48, 72, NO_CANCELLATION];
+
+/** Short label for the owner's dropdown. */
 export function cutoffLabel(hours: number): string {
+  if (hours === NO_CANCELLATION) return "No cancellation";
   if (hours === 0) return "Any time before the booking starts";
   if (hours < 24) return `Up to ${hours} hour${hours === 1 ? "" : "s"} before`;
   const days = hours / 24;
   return `Up to ${days} day${days === 1 ? "" : "s"} before`;
+}
+
+/** The policy as a sentence for players. */
+export function cancellationPolicyText(hours: number): string {
+  if (hours === NO_CANCELLATION) return "No cancellations: once the venue confirms a booking, it can't be cancelled in the app.";
+  if (hours === 0) return "Players can cancel any time before the booking starts.";
+  if (hours < 24) return `Players can cancel up to ${hours} hour${hours === 1 ? "" : "s"} before the booking starts.`;
+  const days = hours / 24;
+  return `Players can cancel up to ${days} day${days === 1 ? "" : "s"} before the booking starts.`;
+}
+
+/** Turn-by-turn directions to a venue pin (opens the Google Maps app on phones). */
+export function directionsUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }

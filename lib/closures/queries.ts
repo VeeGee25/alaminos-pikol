@@ -16,6 +16,7 @@ export async function getOwnerVenueCourts(ownerId: string): Promise<OwnerVenueCo
     .from("venues")
     .select("id, name, courts(id, name, is_active)")
     .eq("owner_id", ownerId)
+    .is("deleted_at", null)
     .order("name");
   if (error) throw error;
   return data.map((v) => ({ ...v, courts: [...v.courts].sort((a, b) => a.name.localeCompare(b.name)) }));

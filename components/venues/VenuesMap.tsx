@@ -7,6 +7,7 @@ import { Icon } from "@/components/layout/Icon";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/schedule";
+import { directionsUrl } from "@/lib/venues/constants";
 
 const AllVenuesLeaflet = dynamic(() => import("./AllVenuesLeaflet"), {
   ssr: false,
@@ -76,6 +77,15 @@ export function VenuesMap({ venues }: { venues: MapVenue[] }) {
                   <Link href={`/search?venue=${selected.id}`} className={buttonClasses({ variant: "secondary", className: "flex-1" })}>
                     Find a time
                   </Link>
+                  <a
+                    href={directionsUrl(selected.lat, selected.lng)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={buttonClasses({ variant: "secondary", className: "w-full" })}
+                  >
+                    <Icon name="pin" className="h-4 w-4" />
+                    Directions ↗
+                  </a>
                 </div>
               </div>
             </article>

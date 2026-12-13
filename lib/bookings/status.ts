@@ -128,12 +128,14 @@ export const CANCEL_REASON_LABELS: Record<CancelReason, string> = {
 export type PlayerCancelState =
   | { kind: "can_cancel"; until: Date | null }
   | { kind: "too_late"; cutoffAt: Date }
+  | { kind: "no_cancellation" }
   | { kind: "not_cancellable" };
 
 /**
  * Mirrors public.player_cancel_booking: a request still waiting for the owner
  * can be cancelled until it starts; a confirmed booking until
- * starts_at - cutoff hours. `until` is null for pending requests.
+ * starts_at - cutoff hours, or never when the venue's cutoff is -1 (no
+ * cancellation). `until` is null for pending requests.
  */
 export function playerCancelState(
   status: BookingStatus,
@@ -145,6 +147,7 @@ export function playerCancelState(
   if (start <= now.getTime()) return { kind: "not_cancellable" };
   if (status === "pending") return { kind: "can_cancel", until: null };
   if (status !== "accepted" && status !== "auto_accepted") return { kind: "not_cancellable" };
+  if (cutoffHours < 0) return { kind: "no_cancellation" };
   const cutoffAt = new Date(start - cutoffHours * 3600_000);
   return now.getTime() <= cutoffAt.getTime() ? { kind: "can_cancel", until: cutoffAt } : { kind: "too_late", cutoffAt };
 }

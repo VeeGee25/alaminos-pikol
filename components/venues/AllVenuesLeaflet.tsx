@@ -3,8 +3,8 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { ALAMINOS_CENTER } from "@/lib/config";
+import { TILE_ATTRIBUTION, TILE_URL } from "./LeafletMap";
 import type { MapVenue } from "./VenuesMap";
 
 function makePin(active: boolean) {
@@ -18,30 +18,11 @@ function makePin(active: boolean) {
 const pin = makePin(false);
 const activePin = makePin(true);
 
-/** Fit all pins once; fly to the selected venue when it changes. */
-function FitAndFly({ venues, selected }: { venues: MapVenue[]; selected: MapVenue | null }) {
-  const map = useMap();
-  const fitted = useRef(false);
-
-  useEffect(() => {
-    if (fitted.current || venues.length === 0) return;
-    fitted.current = true;
-    if (venues.length === 1) map.setView([venues[0].lat, venues[0].lng], 15);
-    else map.fitBounds(L.latLngBounds(venues.map((v) => [v.lat, v.lng])), { padding: [40, 40], maxZoom: 15 });
-  }, [map, venues]);
-
-  useEffect(() => {
-    if (!selected) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const zoom = Math.max(map.getZoom(), 14);
-    if (reduce) map.setView([selected.lat, selected.lng], zoom);
-    else map.flyTo([selected.lat, selected.lng], zoom, { duration: 0.6 });
-  }, [map, selected]);
-
-  return null;
-}
-
-/** All venues as pins. Client-only: load through next/dynamic. */
+/**
+ * All venues as pins. Fits every pin when the map is created and flies to the
+ * selected venue when it changes. Plain Leaflet, created on mount and removed
+ * on unmount (see LeafletMap). Client-only: load through next/dynamic.
+ */
 export default function AllVenuesLeaflet({
   venues,
   selectedId,
@@ -51,25 +32,54 @@ export default function AllVenuesLeaflet({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
-  const selected = venues.find((v) => v.id === selectedId) ?? null;
-  return (
-    <MapContainer center={[ALAMINOS_CENTER.lat, ALAMINOS_CENTER.lng]} zoom={13} scrollWheelZoom className="h-full w-full">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <FitAndFly venues={venues} selected={selected} />
-      {venues.map((v) => (
-        <Marker
-          key={v.id}
-          position={[v.lat, v.lng]}
-          icon={v.id === selectedId ? activePin : pin}
-          title={v.name}
-          alt={v.name}
-          zIndexOffset={v.id === selectedId ? 1000 : 0}
-          eventHandlers={{ click: () => onSelect(v.id) }}
-        />
-      ))}
-    </MapContainer>
-  );
+  const el = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef(new Map<string, L.Marker>());
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  });
+
+  // The map and one marker per venue.
+  useEffect(() => {
+    if (!el.current) return;
+    const map = L.map(el.current, { scrollWheelZoom: true }).setView([ALAMINOS_CENTER.lat, ALAMINOS_CENTER.lng], 13);
+    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION }).addTo(map);
+    const markers = new Map<string, L.Marker>();
+    for (const v of venues) {
+      const marker = L.marker([v.lat, v.lng], { icon: pin, title: v.name, alt: v.name })
+        .on("click", () => onSelectRef.current(v.id))
+        .addTo(map);
+      markers.set(v.id, marker);
+    }
+    if (venues.length === 1) map.setView([venues[0].lat, venues[0].lng], 15);
+    else if (venues.length > 1) {
+      map.fitBounds(L.latLngBounds(venues.map((v) => [v.lat, v.lng])), { padding: [40, 40], maxZoom: 15 });
+    }
+    mapRef.current = map;
+    markersRef.current = markers;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = new Map();
+    };
+  }, [venues]);
+
+  // Highlight the selected venue and fly to it.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    for (const [id, marker] of markersRef.current) {
+      const active = id === selectedId;
+      marker.setIcon(active ? activePin : pin);
+      marker.setZIndexOffset(active ? 1000 : 0);
+    }
+    const selected = venues.find((v) => v.id === selectedId);
+    if (!selected) return;
+    const zoom = Math.max(map.getZoom(), 14);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) map.setView([selected.lat, selected.lng], zoom);
+    else map.flyTo([selected.lat, selected.lng], zoom, { duration: 0.6 });
+  }, [venues, selectedId]);
+
+  return <div ref={el} className="h-full w-full" />;
 }

@@ -261,14 +261,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"is_suspended": boolean,"mobile_number": string | null,"profile_completed": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"deleted_at": string | null,"full_name": string | null,"id": string,"is_suspended": boolean,"mobile_number": string | null,"profile_completed": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"is_suspended"?: boolean,"mobile_number"?: string | null,"profile_completed"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"full_name"?: string | null,"id": string,"is_suspended"?: boolean,"mobile_number"?: string | null,"profile_completed"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"is_suspended"?: boolean,"mobile_number"?: string | null,"profile_completed"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"full_name"?: string | null,"id"?: string,"is_suspended"?: boolean,"mobile_number"?: string | null,"profile_completed"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -365,14 +365,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "address": string,"amenities": (string)[],"barangay": string,"cancellation_cutoff_hours": number,"cancellation_policy_note": string | null,"contact_number": string | null,"created_at": string,"description": string | null,"gcash_name": string | null,"gcash_number": string | null,"id": string,"is_published": boolean,"is_suspended": boolean,"lat": number | null,"lng": number | null,"name": string,"owner_id": string,"qr_image_path": string | null,"slug": string,"updated_at": string
+                    "address": string,"amenities": (string)[],"barangay": string,"cancellation_cutoff_hours": number,"cancellation_policy_note": string | null,"contact_number": string | null,"created_at": string,"deleted_at": string | null,"description": string | null,"gcash_name": string | null,"gcash_number": string | null,"id": string,"is_published": boolean,"is_suspended": boolean,"lat": number | null,"lng": number | null,"name": string,"owner_id": string,"qr_image_path": string | null,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"amenities"?: (string)[],"barangay": string,"cancellation_cutoff_hours"?: number,"cancellation_policy_note"?: string | null,"contact_number"?: string | null,"created_at"?: string,"description"?: string | null,"gcash_name"?: string | null,"gcash_number"?: string | null,"id"?: string,"is_published"?: boolean,"is_suspended"?: boolean,"lat"?: number | null,"lng"?: number | null,"name": string,"owner_id": string,"qr_image_path"?: string | null,"slug": string,"updated_at"?: string
+                    "address": string,"amenities"?: (string)[],"barangay": string,"cancellation_cutoff_hours"?: number,"cancellation_policy_note"?: string | null,"contact_number"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"gcash_name"?: string | null,"gcash_number"?: string | null,"id"?: string,"is_published"?: boolean,"is_suspended"?: boolean,"lat"?: number | null,"lng"?: number | null,"name": string,"owner_id": string,"qr_image_path"?: string | null,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"amenities"?: (string)[],"barangay"?: string,"cancellation_cutoff_hours"?: number,"cancellation_policy_note"?: string | null,"contact_number"?: string | null,"created_at"?: string,"description"?: string | null,"gcash_name"?: string | null,"gcash_number"?: string | null,"id"?: string,"is_published"?: boolean,"is_suspended"?: boolean,"lat"?: number | null,"lng"?: number | null,"name"?: string,"owner_id"?: string,"qr_image_path"?: string | null,"slug"?: string,"updated_at"?: string
+                    "address"?: string,"amenities"?: (string)[],"barangay"?: string,"cancellation_cutoff_hours"?: number,"cancellation_policy_note"?: string | null,"contact_number"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"gcash_name"?: string | null,"gcash_number"?: string | null,"id"?: string,"is_published"?: boolean,"is_suspended"?: boolean,"lat"?: number | null,"lng"?: number | null,"name"?: string,"owner_id"?: string,"qr_image_path"?: string | null,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -401,6 +401,15 @@ isOneToOne: false
 { Args: { "p_weeks"?: number }; Returns: {
               "bookings": number,"cancelled": number,"hours": number,"no_shows": number,"paid_amount": number,"venue_id": string,"venue_name": string,"week_start": string
             }[]
+                           },
+"admin_delete_review":
+{ Args: { "p_review_id": string }; Returns: undefined
+                           },
+"admin_delete_user":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"admin_delete_venue":
+{ Args: { "p_note"?: string,"p_venue_id": string }; Returns: string
                            },
 "admin_list_users":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_role"?: Database["public"]['Enums']["user_role"],"p_search"?: string,"p_suspended"?: boolean }; Returns: {
@@ -686,7 +695,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "application_status": "pending"|"approved"|"rejected","booking_status": "pending"|"accepted"|"auto_accepted"|"rejected"|"cancelled_by_player"|"cancelled_by_owner","cancel_reason": "rain"|"maintenance"|"private_event"|"emergency"|"other","notification_type": "booking_request"|"booking_auto_accepted"|"booking_accepted"|"booking_rejected"|"booking_cancelled_by_player"|"booking_cancelled_by_owner"|"booking_reminder"|"payment_proof_submitted"|"payment_confirmed"|"payment_rejected"|"open_play_joined"|"open_play_left"|"open_play_full"|"open_play_cancelled"|"review_new"|"application_submitted"|"application_approved"|"application_rejected"|"test"|"venue_suspended"|"venue_restored","open_play_status": "open"|"full"|"cancelled"|"completed","payment_method": "gcash_qr"|"pay_at_venue","payment_status": "unpaid"|"proof_submitted"|"paid"|"not_applicable","skill_level": "beginner"|"intermediate"|"advanced"|"all","user_role": "player"|"owner"|"admin"
+            "application_status": "pending"|"approved"|"rejected","booking_status": "pending"|"accepted"|"auto_accepted"|"rejected"|"cancelled_by_player"|"cancelled_by_owner","cancel_reason": "rain"|"maintenance"|"private_event"|"emergency"|"other","notification_type": "booking_request"|"booking_auto_accepted"|"booking_accepted"|"booking_rejected"|"booking_cancelled_by_player"|"booking_cancelled_by_owner"|"booking_reminder"|"payment_proof_submitted"|"payment_confirmed"|"payment_rejected"|"open_play_joined"|"open_play_left"|"open_play_full"|"open_play_cancelled"|"review_new"|"application_submitted"|"application_approved"|"application_rejected"|"test"|"venue_suspended"|"venue_restored"|"venue_deleted","open_play_status": "open"|"full"|"cancelled"|"completed","payment_method": "gcash_qr"|"pay_at_venue","payment_status": "unpaid"|"proof_submitted"|"paid"|"not_applicable","skill_level": "beginner"|"intermediate"|"advanced"|"all","user_role": "player"|"owner"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -802,7 +811,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "approved", "rejected"],"booking_status": ["pending", "accepted", "auto_accepted", "rejected", "cancelled_by_player", "cancelled_by_owner"],"cancel_reason": ["rain", "maintenance", "private_event", "emergency", "other"],"notification_type": ["booking_request", "booking_auto_accepted", "booking_accepted", "booking_rejected", "booking_cancelled_by_player", "booking_cancelled_by_owner", "booking_reminder", "payment_proof_submitted", "payment_confirmed", "payment_rejected", "open_play_joined", "open_play_left", "open_play_full", "open_play_cancelled", "review_new", "application_submitted", "application_approved", "application_rejected", "test", "venue_suspended", "venue_restored"],"open_play_status": ["open", "full", "cancelled", "completed"],"payment_method": ["gcash_qr", "pay_at_venue"],"payment_status": ["unpaid", "proof_submitted", "paid", "not_applicable"],"skill_level": ["beginner", "intermediate", "advanced", "all"],"user_role": ["player", "owner", "admin"]
+            "application_status": ["pending", "approved", "rejected"],"booking_status": ["pending", "accepted", "auto_accepted", "rejected", "cancelled_by_player", "cancelled_by_owner"],"cancel_reason": ["rain", "maintenance", "private_event", "emergency", "other"],"notification_type": ["booking_request", "booking_auto_accepted", "booking_accepted", "booking_rejected", "booking_cancelled_by_player", "booking_cancelled_by_owner", "booking_reminder", "payment_proof_submitted", "payment_confirmed", "payment_rejected", "open_play_joined", "open_play_left", "open_play_full", "open_play_cancelled", "review_new", "application_submitted", "application_approved", "application_rejected", "test", "venue_suspended", "venue_restored", "venue_deleted"],"open_play_status": ["open", "full", "cancelled", "completed"],"payment_method": ["gcash_qr", "pay_at_venue"],"payment_status": ["unpaid", "proof_submitted", "paid", "not_applicable"],"skill_level": ["beginner", "intermediate", "advanced", "all"],"user_role": ["player", "owner", "admin"]
           }
         }
 } as const

@@ -1,4 +1,4 @@
-import { Hero } from "@/components/home/Hero";
+import { Hero, HeroSearchBand } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { CourtsShowcase } from "@/components/home/CourtsShowcase";
 import { OpenPlaySection } from "@/components/home/OpenPlaySection";
@@ -10,6 +10,7 @@ export default function LandingPage() {
   return (
     <>
       <Hero />
+      <HeroSearchBand />
       <HowItWorks />
       <CourtsShowcase />
       <OpenPlaySection />

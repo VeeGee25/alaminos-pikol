@@ -2,7 +2,7 @@
 
 import { useActionState, useId } from "react";
 import type { FormState } from "@/lib/auth/actions";
-import { setUserRole, setUserSuspended, setVenueSuspended } from "@/lib/admin/actions";
+import { deleteUser, deleteVenue, setUserRole, setUserSuspended, setVenueSuspended } from "@/lib/admin/actions";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -47,26 +47,30 @@ export function VenueSuspendForm({ venueId, venueName, suspended }: { venueId: s
   );
 }
 
-/** Suspend / restore an account and change its role. Hidden for your own account. */
+/** Suspend / restore, delete an account and change its role. Hidden for your own account. */
 export function UserControls({
   userId,
   name,
   role,
   suspended,
+  returnTo,
 }: {
   userId: string;
   name: string;
   role: "player" | "owner" | "admin";
   suspended: boolean;
+  returnTo: string;
 }) {
   const [suspendState, suspendAction] = useActionState<FormState, FormData>(setUserSuspended, {});
   const [roleState, roleAction] = useActionState<FormState, FormData>(setUserRole, {});
+  const [deleteState, deleteAction] = useActionState<FormState, FormData>(deleteUser, {});
   const roleId = useId();
 
   return (
     <div className="space-y-2">
       <FormMessages state={roleState} />
       <FormMessages state={suspendState} />
+      <FormMessages state={deleteState} />
       <div className="flex flex-wrap items-end gap-2">
         <form
           action={roleAction}
@@ -113,7 +117,63 @@ export function UserControls({
             {suspended ? "Restore account" : "Suspend account"}
           </SubmitButton>
         </form>
+        <form
+          action={deleteAction}
+          onSubmit={(e) => {
+            const ok = window.confirm(
+              `Delete ${name}'s account? This can't be undone.\n\n` +
+                "Their upcoming bookings are cancelled and the venues told. Their login, email, phone and photo are erased. " +
+                'Past bookings and reviews stay, shown as "Deleted user".',
+            );
+            if (!ok) e.preventDefault();
+          }}
+        >
+          <input type="hidden" name="user_id" value={userId} />
+          <input type="hidden" name="return_to" value={returnTo} />
+          <SubmitButton variant="danger" pendingText="Deleting…">
+            Delete account
+          </SubmitButton>
+        </form>
       </div>
     </div>
+  );
+}
+
+/**
+ * Delete a venue, with an optional note to the owner. Never booked: removed
+ * for good. With booking history: hidden everywhere, upcoming bookings
+ * cancelled, past bookings kept for players' history and stats.
+ */
+export function VenueDeleteForm({ venueId, venueName, returnTo }: { venueId: string; venueName: string; returnTo: string }) {
+  const [state, action] = useActionState<FormState, FormData>(deleteVenue, {});
+  const noteId = useId();
+  return (
+    <form
+      action={action}
+      className="space-y-2"
+      onSubmit={(e) => {
+        const ok = window.confirm(
+          `Delete ${venueName}? This can't be undone.\n\n` +
+            "Its upcoming bookings are cancelled and the players told. Past bookings stay in players' history and the stats.",
+        );
+        if (!ok) e.preventDefault();
+      }}
+    >
+      <FormMessages state={state} />
+      <input type="hidden" name="venue_id" value={venueId} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      <details className="group">
+        <summary className="cursor-pointer text-sm font-medium text-primary">Add a reason for the owner (optional)</summary>
+        <div className="mt-2 space-y-1">
+          <Label htmlFor={noteId} className="sr-only">
+            Reason for the owner
+          </Label>
+          <Textarea id={noteId} name="note" rows={2} maxLength={500} defaultValue={state.values?.note} />
+        </div>
+      </details>
+      <SubmitButton variant="danger" pendingText="Deleting…">
+        Delete venue
+      </SubmitButton>
+    </form>
   );
 }

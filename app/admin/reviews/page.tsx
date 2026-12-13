@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { ReviewItem } from "@/components/reviews/ReviewBits";
-import { HideReviewButton } from "@/components/reviews/ReviewForms";
+import { DeleteReviewButton, HideReviewButton } from "@/components/reviews/ReviewForms";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -27,10 +27,14 @@ async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold">Reviews</h1>
-        <p className="text-muted">Hidden reviews disappear from venue pages and don&apos;t count toward the rating.</p>
+        <p className="text-muted">
+          Hidden reviews disappear from venue pages and don&apos;t count toward the rating. Deleting removes a review for
+          good.
+        </p>
       </div>
       {moderated === "hidden" && <Alert tone="success">Review hidden.</Alert>}
       {moderated === "shown" && <Alert tone="success">Review is public again.</Alert>}
+      {moderated === "deleted" && <Alert tone="success">Review deleted.</Alert>}
 
       <LinkTabs
         label="Filter reviews"
@@ -68,7 +72,10 @@ async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">
                     ownerRepliedAt: r.owner_replied_at,
                   }}
                 />
-                <HideReviewButton id={r.id} hidden={r.is_hidden} returnTo={returnTo} />
+                <div className="flex flex-wrap items-start gap-2">
+                  <HideReviewButton id={r.id} hidden={r.is_hidden} returnTo={returnTo} />
+                  <DeleteReviewButton id={r.id} returnTo={returnTo} />
+                </div>
               </Card>
             </li>
           ))}

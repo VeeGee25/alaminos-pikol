@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { bookingTimeLabel, hoursLabel } from "@/lib/bookings/status";
 import { hour12, peso } from "@/lib/schedule";
-import { MAX_SEARCH_HOURS, parseSearchParams, type SearchParams } from "@/lib/search";
+import { groupByVenue, MAX_SEARCH_HOURS, parseSearchParams, type SearchParams } from "@/lib/search";
 import { venuePhotoUrl } from "@/lib/storage";
 import { manilaDateHourToUtc, manilaDateString } from "@/lib/time";
 import { getVenueSummaries, searchCourts, type CourtSearchResult, type VenueSummary } from "@/lib/venues/queries";
@@ -121,54 +121,83 @@ function SearchForm({ p, venues, today }: { p: SearchParams; venues: VenueSummar
   );
 }
 
-function ResultCard({ r }: { r: CourtSearchResult }) {
-  const href = `/venues/${r.venue_slug}/courts/${r.court_id}?start=${encodeURIComponent(new Date(r.starts_at).toISOString())}&hours=${r.hours}`;
+function courtHref(r: CourtSearchResult): string {
+  return `/venues/${r.venue_slug}/courts/${r.court_id}?start=${encodeURIComponent(new Date(r.starts_at).toISOString())}&hours=${r.hours}`;
+}
+
+/** One venue with every court that's free for the whole time, each with its total and a Book link. */
+function VenueResultCard({ courts }: { courts: CourtSearchResult[] }) {
+  const v = courts[0];
+  const cheapest = Math.min(...courts.map((c) => c.total));
   return (
-    <article className="group relative flex overflow-hidden rounded-card border border-border bg-surface transition-shadow hover:shadow-lg">
-      <div className="relative w-28 shrink-0 bg-primary-light sm:w-40">
-        {r.cover_path ? (
-          // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
-          <img src={venuePhotoUrl(r.cover_path)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-primary">
-            <Icon name="store" className="h-8 w-8" />
-          </div>
-        )}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
-        <div className="min-w-0">
-          <h2 className="font-bold">
-            <Link href={href} className="after:absolute after:inset-0">
-              {r.venue_name} · {r.court_name}
+    <article aria-labelledby={`venue-${v.venue_id}`} className="overflow-hidden rounded-card border border-border bg-surface">
+      <header className="flex gap-4 border-b border-border p-4">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-primary-light sm:h-24 sm:w-32">
+          {v.cover_path ? (
+            // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
+            <img src={venuePhotoUrl(v.cover_path)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-primary">
+              <Icon name="store" className="h-8 w-8" />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 id={`venue-${v.venue_id}`} className="text-lg font-bold">
+            <Link href={`/venues/${v.venue_slug}`} className="hover:underline">
+              {v.venue_name}
             </Link>
-          </h2>
+          </h3>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
             <span className="inline-flex items-center gap-1">
               <Icon name="pin" className="h-3.5 w-3.5" />
-              {r.barangay}, Alaminos City
+              {v.barangay}, Alaminos City
             </span>
-            <RatingSummary avg={r.avg_rating} count={r.review_count} compact />
+            <RatingSummary avg={v.avg_rating} count={v.review_count} compact />
+          </p>
+          <p className="text-sm">
+            <span className="font-semibold">
+              {courts.length} {courts.length === 1 ? "court" : "courts"} free
+            </span>
+            <span className="text-muted">
+              {" "}
+              · {courts.length > 1 ? "from " : ""}
+              {peso(cheapest)} for {hoursLabel(v.hours)}
+            </span>
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Badge>{r.is_indoor ? "Indoor" : "Outdoor"}</Badge>
-          {r.has_lights && <Badge>Lights</Badge>}
-          {r.surface && <Badge>{r.surface}</Badge>}
-        </div>
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
-          <p className="text-sm text-muted">
-            <span className="text-xl font-bold text-text">{peso(r.total)}</span> for {hoursLabel(r.hours)}
-            {Number(r.min_rate) !== Number(r.max_rate) && (
-              <span className="block text-xs">
-                {peso(Number(r.min_rate))}–{peso(Number(r.max_rate))}/hr
-              </span>
-            )}
-          </p>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
-            Book <Icon name="arrowRight" className="h-4 w-4" />
-          </span>
-        </div>
-      </div>
+      </header>
+      <ul className="divide-y divide-border">
+        {courts.map((r) => (
+          <li key={r.court_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">{r.court_name}</p>
+              <div className="flex flex-wrap gap-1.5">
+                <Badge>{r.is_indoor ? "Indoor" : "Outdoor"}</Badge>
+                {r.has_lights && <Badge>Lights</Badge>}
+                {r.surface && <Badge>{r.surface}</Badge>}
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <p className="text-right text-sm text-muted">
+                <span className="text-lg font-bold text-text">{peso(r.total)}</span>
+                {Number(r.min_rate) !== Number(r.max_rate) && (
+                  <span className="block text-xs">
+                    {peso(Number(r.min_rate))}–{peso(Number(r.max_rate))}/hr
+                  </span>
+                )}
+              </p>
+              <Link
+                href={courtHref(r)}
+                aria-label={`Book ${r.court_name} at ${r.venue_name}`}
+                className={buttonClasses()}
+              >
+                Book
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
     </article>
   );
 }
@@ -183,6 +212,7 @@ async function SearchContent({ searchParams }: Props) {
   const startsAt = manilaDateHourToUtc(p.date, p.start);
   const past = startsAt <= now;
   const [venues, results] = await Promise.all([getVenueSummaries(), past ? [] : searchCourts(p)]);
+  const groups = groupByVenue(results);
   const rangeLabel = bookingTimeLabel(startsAt, new Date(startsAt.getTime() + p.hours * 3600_000));
 
   return (
@@ -196,6 +226,7 @@ async function SearchContent({ searchParams }: Props) {
           <h2 id="results-heading" className="text-sm text-muted" aria-live="polite">
             <span className="font-semibold text-text">
               {results.length} {results.length === 1 ? "court" : "courts"} free
+              {groups.length > 0 && ` at ${groups.length} ${groups.length === 1 ? "venue" : "venues"}`}
             </span>{" "}
             · {rangeLabel} ({hoursLabel(p.hours)})
           </h2>
@@ -208,10 +239,10 @@ async function SearchContent({ searchParams }: Props) {
               </Link>
             </Card>
           ) : (
-            <ul className="grid gap-3 lg:grid-cols-2">
-              {results.map((r) => (
-                <li key={r.court_id}>
-                  <ResultCard r={r} />
+            <ul className="grid items-start gap-4 lg:grid-cols-2">
+              {groups.map((g) => (
+                <li key={g.venueId}>
+                  <VenueResultCard courts={g.courts} />
                 </li>
               ))}
             </ul>

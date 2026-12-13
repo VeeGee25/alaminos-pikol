@@ -8,6 +8,7 @@ import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { BarangayInput } from "./BarangayInput";
+import { LocationPicker } from "./LocationPicker";
 
 export function NewVenueForm() {
   const [state, action] = useActionState<FormState, FormData>(createVenue, {});
@@ -41,6 +42,12 @@ export function NewVenueForm() {
         placeholder="Surface, parking, what makes your courts great…"
         defaultValue={v.description}
         errors={state.fieldErrors?.description}
+      />
+      <LocationPicker
+        required
+        defaultLat={v.lat}
+        defaultLng={v.lng}
+        error={state.fieldErrors?.lat?.[0] ?? state.fieldErrors?.lng?.[0]}
       />
       <SubmitButton size="lg" fullWidth pendingText="Creating…">
         Create venue

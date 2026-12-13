@@ -25,6 +25,7 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
     case "open_play_cancelled":
     case "application_rejected":
     case "venue_suspended":
+    case "venue_deleted":
       return { icon: "x", tone: "error" };
     case "venue_restored":
       return { icon: "store", tone: "primary" };

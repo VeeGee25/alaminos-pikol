@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { UserControls } from "@/components/admin/ModerationForms";
+import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -44,9 +45,11 @@ function pageHref(f: AdminUserFilter, page: number): string {
 
 async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
   const { userId } = await requireRole("admin", "/admin/users");
-  const filter = parseFilter(await searchParams);
+  const sp = await searchParams;
+  const filter = parseFilter(sp);
   const { users, total } = await getAdminUsers(filter);
   const pages = Math.max(1, Math.ceil(total / ADMIN_USERS_PAGE_SIZE));
+  const returnTo = pageHref(filter, filter.page);
 
   return (
     <div className="space-y-5">
@@ -54,9 +57,12 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
         <h1 className="text-2xl font-bold">Users</h1>
         <p className="text-muted">
           Suspended users can still browse but can&apos;t book, join Open Play or post reviews. Make someone an owner here
-          only if they skipped the application; an owner with venues can&apos;t be made a player.
+          only if they skipped the application; an owner with venues can&apos;t be made a player. Deleting an account
+          erases their login and personal details for good; past bookings and reviews stay as &ldquo;Deleted user&rdquo;.
+          Delete an owner&apos;s venues before their account.
         </p>
       </div>
+      {one(sp.deleted) === "user" && <Alert tone="success">Account deleted.</Alert>}
 
       <form method="get" action="/admin/users" className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
         <div>
@@ -145,7 +151,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                     )}
                   </dl>
                   {u.id !== userId && (
-                    <UserControls userId={u.id} name={name} role={u.role} suspended={u.is_suspended} />
+                    <UserControls userId={u.id} name={name} role={u.role} suspended={u.is_suspended} returnTo={returnTo} />
                   )}
                 </Card>
               </li>

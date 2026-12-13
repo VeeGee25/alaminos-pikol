@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { updateVenuePolicy } from "@/lib/owner/actions";
-import { CUTOFF_OPTIONS, cutoffLabel } from "@/lib/venues/constants";
+import { CUTOFF_OPTIONS, cutoffLabel, NO_CANCELLATION } from "@/lib/venues/constants";
 import { FormError } from "@/components/ui/FormError";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Label } from "@/components/ui/Label";
@@ -14,7 +14,10 @@ import { TextareaField } from "@/components/ui/Textarea";
 export function PolicyForm({ venueId, defaults }: { venueId: string; defaults: { cutoff: number; note: string } }) {
   const [state, action] = useActionState<FormState, FormData>(updateVenuePolicy, {});
   const v = state.values;
-  const options = CUTOFF_OPTIONS.includes(defaults.cutoff) ? CUTOFF_OPTIONS : [...CUTOFF_OPTIONS, defaults.cutoff].sort((a, b) => a - b);
+  // An older custom value slots in by size; "No cancellation" stays last.
+  const options = CUTOFF_OPTIONS.includes(defaults.cutoff)
+    ? CUTOFF_OPTIONS
+    : [...CUTOFF_OPTIONS.filter((h) => h >= 0), defaults.cutoff].sort((a, b) => a - b).concat(NO_CANCELLATION);
   return (
     <form action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />

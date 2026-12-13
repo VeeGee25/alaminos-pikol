@@ -35,11 +35,11 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 
   const results = await Promise.all([
     supabase.from("owner_applications").select("id", head).eq("status", "pending"),
-    supabase.from("profiles").select("id", head),
-    supabase.from("profiles").select("id", head).eq("role", "owner"),
-    supabase.from("profiles").select("id", head).eq("is_suspended", true),
+    supabase.from("profiles").select("id", head).is("deleted_at", null),
+    supabase.from("profiles").select("id", head).is("deleted_at", null).eq("role", "owner"),
+    supabase.from("profiles").select("id", head).is("deleted_at", null).eq("is_suspended", true),
     supabase.from("venues").select("id", head).eq("is_published", true).eq("is_suspended", false),
-    supabase.from("venues").select("id", head).eq("is_suspended", true),
+    supabase.from("venues").select("id", head).is("deleted_at", null).eq("is_suspended", true),
     supabase.from("bookings").select("id", head).in("status", LIVE_STATUSES).gte("starts_at", weekStart),
     supabase.from("reviews").select("id", head).eq("is_hidden", true),
   ]);
@@ -109,6 +109,7 @@ export async function getAdminVenues(filter: AdminVenueFilter): Promise<AdminVen
     .select(
       "id, name, slug, barangay, is_published, is_suspended, created_at, owner:profiles!venues_owner_id_fkey(id, full_name, mobile_number), courts(id, is_active)",
     )
+    .is("deleted_at", null)
     .order("name")
     .limit(500);
   if (filter === "live") query = query.eq("is_published", true).eq("is_suspended", false);

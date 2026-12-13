@@ -2,8 +2,11 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { useEffect, useRef } from "react";
 import { ALAMINOS_CENTER } from "@/lib/config";
+
+export const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+export const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const pin = L.divIcon({
   className: "",
@@ -17,18 +20,14 @@ export interface LatLng {
   lng: number;
 }
 
-function ClickToPick({ onPick }: { onPick: (p: LatLng) => void }) {
-  useMapEvents({
-    click(e) {
-      onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
-    },
-  });
-  return null;
-}
-
 /**
  * OpenStreetMap view. Pass `onPick` for a picker (click/tap or drag the pin);
  * leave it out for a read-only map. Client-only: load through next/dynamic.
+ *
+ * Plain Leaflet rather than react-leaflet: the map is created on mount and
+ * removed on unmount, so React re-running effects (Strict Mode in dev, pages
+ * kept alive by Cache Components) always gets a fresh map instead of reusing
+ * a destroyed one.
  */
 export default function LeafletMap({
   value,
@@ -43,38 +42,60 @@ export default function LeafletMap({
   className?: string;
   label: string;
 }) {
-  const center = value ?? ALAMINOS_CENTER;
+  const el = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
+  const latest = useRef({ value, onPick });
+  useEffect(() => {
+    latest.current = { value, onPick };
+  });
+  const picker = !!onPick;
+
+  // The map itself.
+  useEffect(() => {
+    if (!el.current) return;
+    const start = latest.current.value;
+    const center = start ?? ALAMINOS_CENTER;
+    const map = L.map(el.current, { scrollWheelZoom: false }).setView([center.lat, center.lng], start ? zoom : 13);
+    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION }).addTo(map);
+    if (picker) map.on("click", (e: L.LeafletMouseEvent) => latest.current.onPick?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+    };
+  }, [picker, zoom]);
+
+  // The pin follows `value`; bring it into view when it moves off-screen (e.g. "use my location").
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!value) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      return;
+    }
+    if (!markerRef.current) {
+      const marker = L.marker([value.lat, value.lng], { icon: pin, draggable: picker }).addTo(map);
+      if (picker) {
+        marker.on("dragend", () => {
+          const p = marker.getLatLng();
+          latest.current.onPick?.({ lat: p.lat, lng: p.lng });
+        });
+      }
+      markerRef.current = marker;
+    } else {
+      markerRef.current.setLatLng([value.lat, value.lng]);
+    }
+    if (!map.getBounds().contains([value.lat, value.lng])) {
+      map.setView([value.lat, value.lng], Math.max(map.getZoom(), zoom));
+    }
+  }, [value, picker, zoom]);
+
   return (
     <div className={className} role="region" aria-label={label}>
-      <MapContainer
-        center={[center.lat, center.lng]}
-        zoom={value ? zoom : 13}
-        scrollWheelZoom={false}
-        className="h-full w-full rounded-card"
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {value && (
-          <Marker
-            position={[value.lat, value.lng]}
-            icon={pin}
-            draggable={!!onPick}
-            eventHandlers={
-              onPick
-                ? {
-                    dragend(e) {
-                      const p = (e.target as L.Marker).getLatLng();
-                      onPick({ lat: p.lat, lng: p.lng });
-                    },
-                  }
-                : undefined
-            }
-          />
-        )}
-        {onPick && <ClickToPick onPick={onPick} />}
-      </MapContainer>
+      <div ref={el} className="h-full w-full rounded-card" />
     </div>
   );
 }

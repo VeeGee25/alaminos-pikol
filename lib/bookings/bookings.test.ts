@@ -194,6 +194,12 @@ describe("playerCancelState", () => {
   it("always allows a pending request before it starts", () => {
     expect(playerCancelState("pending", start, 168, now)).toEqual({ kind: "can_cancel", until: null });
   });
+  it("never allows a confirmed booking at a no-cancellation venue", () => {
+    expect(playerCancelState("accepted", start, -1, now)).toEqual({ kind: "no_cancellation" });
+  });
+  it("still lets a pending request be withdrawn at a no-cancellation venue", () => {
+    expect(playerCancelState("pending", start, -1, now)).toEqual({ kind: "can_cancel", until: null });
+  });
   it("refuses started or ended bookings", () => {
     expect(playerCancelState("accepted", "2027-01-03T23:00:00Z", 0, now).kind).toBe("not_cancellable");
     expect(playerCancelState("rejected", start, 0, now).kind).toBe("not_cancellable");

@@ -127,9 +127,9 @@ Admins see everything under `/admin`:
 
 - **Overview:** pending applications, bookings this week, live and suspended venues, users and hidden reviews.
 - **Applications:** approve or reject owner applications with a note.
-- **Venues:** suspend or restore any venue, with an optional note. A suspended venue disappears from search, the map and its public page, and takes no new bookings. Bookings already made stay, and the owner can still cancel them. The owner is notified both ways (`venue_suspended` / `venue_restored`).
-- **Users:** search by name, email or mobile, and filter by role or suspension. Each user shows their bookings, no-shows and venues. Admins suspend or restore accounts (suspended users can browse but can't book, join Open Play or review) and change roles. Admins can't change their own role or suspend themselves, and an owner who still has venues can't be made a player.
-- **Reviews:** hide or show reviews.
+- **Venues:** suspend or restore any venue, with an optional note. A suspended venue disappears from search, the map and its public page, and takes no new bookings. Bookings already made stay, and the owner can still cancel them. The owner is notified both ways (`venue_suspended` / `venue_restored`). Admins can also **delete** a venue: one that was never booked is removed with its courts and photos; one with bookings is archived instead (hidden for good, upcoming bookings cancelled with the players notified, past bookings kept for history and stats). The owner gets a `venue_deleted` notice.
+- **Users:** search by name, email or mobile, and filter by role or suspension. Each user shows their bookings, no-shows and venues. Admins suspend or restore accounts (suspended users can browse but can't book, join Open Play or review) and change roles. Admins can't change their own role or suspend themselves, and an owner who still has venues can't be made a player. **Deleting** an account anonymizes it: upcoming bookings are cancelled (venues notified), Open Play spots are given up, the login, email, phone, photo and owner documents are erased, and past bookings and reviews stay under "Deleted user". Delete an owner's venues first. Signing in again with the same Google or Facebook account creates a fresh account.
+- **Reviews:** hide or show reviews, or delete one for good.
 - **Stats:** bookings per venue per week (Monday to Sunday, Manila time) for the last 4, 8 or 12 weeks, with hours, cancellations, no-shows and confirmed payments.
 
 User search and stats go through `admin_list_users` and `admin_booking_stats`. These are admin-only database functions, because emails live in `auth.users`.
@@ -170,7 +170,7 @@ The buttons stay disabled ("not set up yet") until you list the provider in `NEX
 ### Facebook
 
 1. Meta for Developers → *Create app* → use case *Authenticate and request data from users with Facebook Login*.
-2. Facebook Login → Settings → Valid OAuth Redirect URIs: the callback URL above.
+2. Facebook Login → Settings → Valid OAuth Redirect URIs: the cloud callback URL above. Facebook rejects plain `http` redirects except `localhost` in Development mode, so local sign-in uses `http://localhost:55421/auth/v1/callback` (set as `redirect_uri` in `supabase/config.jsonc`). Add that URL too if Facebook asks for it.
 3. Ask for the `email` and `public_profile` permissions.
 
 ### Wire it up locally

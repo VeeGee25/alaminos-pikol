@@ -213,13 +213,15 @@ async function BookingDetail({ params, searchParams }: Props) {
                     ? `You can cancel in the app until ${formatManila(cancel.until, "EEE, MMM d, h a")}.`
                     : cancel.kind === "too_late"
                       ? `The in-app cancellation window closed on ${formatManila(cancel.cutoffAt, "EEE, MMM d, h a")}. To cancel now, contact the venue${venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""}.`
-                      : "This booking can no longer be cancelled."}
+                      : cancel.kind === "no_cancellation"
+                        ? `This venue doesn't allow cancellations, so confirmed bookings can't be cancelled in the app. If something comes up, contact the venue${venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""}.`
+                        : "This booking can no longer be cancelled."}
               </p>
               {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
             </div>
             {cancel.kind === "can_cancel" ? (
               <PlayerCancelForm id={booking.id} />
-            ) : cancel.kind === "too_late" ? (
+            ) : cancel.kind === "too_late" || cancel.kind === "no_cancellation" ? (
               <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center rounded-full border border-border px-5 text-sm font-semibold text-muted opacity-60">
                 Cancel booking
               </button>

@@ -1,25 +1,17 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { updateVenueDetails } from "@/lib/owner/actions";
 import { AMENITIES } from "@/lib/venues/constants";
 import type { VenueRow } from "@/lib/venues/queries";
-import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
-import { FormError } from "@/components/ui/FormError";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
-import type { LatLng } from "@/components/venues/LeafletMap";
 import { BarangayInput } from "./BarangayInput";
-
-const LeafletMap = dynamic(() => import("@/components/venues/LeafletMap"), {
-  ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse rounded-card bg-border/50" />,
-});
+import { LocationPicker } from "./LocationPicker";
 
 type Venue = Pick<
   VenueRow,
@@ -28,39 +20,12 @@ type Venue = Pick<
 
 export function VenueDetailsForm({ venue }: { venue: Venue }) {
   const [state, action] = useActionState<FormState, FormData>(updateVenueDetails, {});
-  const [point, setPoint] = useState<LatLng | null>(
-    venue.lat !== null && venue.lng !== null ? { lat: venue.lat, lng: venue.lng } : null,
-  );
-  const [locating, setLocating] = useState(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
   const v = state.values;
-
-  function useMyLocation() {
-    if (!navigator.geolocation) {
-      setGeoError("Your browser can't share its location. Tap the map instead.");
-      return;
-    }
-    setLocating(true);
-    setGeoError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocating(false);
-      },
-      () => {
-        setGeoError("Couldn't get your location. Tap the map instead.");
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }
 
   return (
     <form action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venue.id} />
-      <input type="hidden" name="lat" value={point ? point.lat.toFixed(6) : ""} />
-      <input type="hidden" name="lng" value={point ? point.lng.toFixed(6) : ""} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field name="name" label="Venue name" required defaultValue={v?.name ?? venue.name} errors={state.fieldErrors?.name} />
@@ -105,31 +70,11 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Location on the map</legend>
-        <p className="text-xs text-muted">
-          Tap the map to drop the pin on your courts, then drag it to fine-tune. Players use this for directions.
-        </p>
-        <div className="h-72 overflow-hidden rounded-card border border-border">
-          <LeafletMap value={point} onPick={setPoint} className="h-full" label="Pick the venue location" />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={useMyLocation} disabled={locating}>
-            {locating ? "Locating…" : "Use my current location"}
-          </Button>
-          {point && (
-            <>
-              <span className="text-xs text-muted">
-                {point.lat.toFixed(5)}, {point.lng.toFixed(5)}
-              </span>
-              <Button variant="ghost" onClick={() => setPoint(null)}>
-                Clear pin
-              </Button>
-            </>
-          )}
-        </div>
-        <FormError message={geoError ?? state.fieldErrors?.lat?.[0] ?? state.fieldErrors?.lng?.[0]} />
-      </fieldset>
+      <LocationPicker
+        defaultLat={v ? v.lat : venue.lat}
+        defaultLng={v ? v.lng : venue.lng}
+        error={state.fieldErrors?.lat?.[0] ?? state.fieldErrors?.lng?.[0]}
+      />
 
       <SubmitButton pendingText="Saving…">Save details</SubmitButton>
     </form>

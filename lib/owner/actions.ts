@@ -13,7 +13,7 @@ import {
   bookableUntilSchema,
   courtSchema,
   scheduleSchema,
-  venueBasicsSchema,
+  venueCreateSchema,
   venueDetailsSchema,
   venuePaymentSchema,
   venuePolicySchema,
@@ -60,8 +60,10 @@ export async function createVenue(_prev: FormState, fd: FormData): Promise<FormS
     address: str(fd, "address"),
     contact_number: str(fd, "contact_number"),
     description: str(fd, "description"),
+    lat: str(fd, "lat"),
+    lng: str(fd, "lng"),
   };
-  const parsed = venueBasicsSchema.safeParse(values);
+  const parsed = venueCreateSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
   const supabase = await createClient();

@@ -12,7 +12,7 @@ import { RatingSummary, ReviewItem } from "@/components/reviews/ReviewBits";
 import { getVenueRating, getVenueReviews } from "@/lib/reviews/queries";
 import { isOpen24x7 } from "@/lib/schedule";
 import { venuePhotoUrl } from "@/lib/storage";
-import { amenityLabel, cutoffLabel } from "@/lib/venues/constants";
+import { amenityLabel, cancellationPolicyText, directionsUrl } from "@/lib/venues/constants";
 import { getPublicVenue } from "@/lib/venues/queries";
 
 export async function generateMetadata({ params }: PageProps<"/venues/[slug]">): Promise<Metadata> {
@@ -85,7 +85,7 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
             )}
             {venue.lat !== null && venue.lng !== null && (
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`}
+                href={directionsUrl(venue.lat, venue.lng)}
                 target="_blank"
                 rel="noreferrer"
                 className={buttonClasses({ variant: "secondary" })}
@@ -201,7 +201,7 @@ async function VenueDetail({ params }: { params: PageProps<"/venues/[slug]">["pa
           )}
           <Card>
             <h2 className="mb-2 text-lg font-semibold">Cancellation policy</h2>
-            <p className="text-sm">{cutoffLabel(venue.cancellation_cutoff_hours)} the booking starts.</p>
+            <p className="text-sm">{cancellationPolicyText(venue.cancellation_cutoff_hours)}</p>
             {venue.cancellation_policy_note && (
               <p className="mt-2 whitespace-pre-line text-sm text-muted">{venue.cancellation_policy_note}</p>
             )}

@@ -83,6 +83,14 @@ export const venueDetailsSchema = venueBasicsSchema
   })
   .refine((v) => (v.lat === null) === (v.lng === null), { path: ["lat"], message: "Pick the location on the map" });
 
+/** A new venue: the basics plus a required map pin, so every venue can go on the players' map. */
+export const venueCreateSchema = venueBasicsSchema
+  .extend({
+    lat: coordinate(-90, 90),
+    lng: coordinate(-180, 180),
+  })
+  .refine((v) => v.lat !== null && v.lng !== null, { path: ["lat"], message: "Pin your venue on the map" });
+
 export const venuePaymentSchema = z.object({
   gcash_name: optionalText(100),
   gcash_number: optionalMobile,
@@ -90,7 +98,11 @@ export const venuePaymentSchema = z.object({
 });
 
 export const venuePolicySchema = z.object({
-  cancellation_cutoff_hours: z.coerce.number().int().min(0).max(168),
+  // -1 = no cancellation (NO_CANCELLATION).
+  cancellation_cutoff_hours: z.coerce
+    .number()
+    .int()
+    .refine((h) => h === -1 || (h >= 0 && h <= 168), "Choose a cancellation option"),
   cancellation_policy_note: optionalText(1000),
 });
 

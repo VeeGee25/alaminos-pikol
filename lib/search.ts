@@ -91,3 +91,23 @@ export function sortResults<T extends SortableResult>(rows: T[], sort: SortKey):
   }
   return copy.sort((a, b) => a.total - b.total || byName(a, b));
 }
+
+export interface VenueGroup<T> {
+  venueId: string;
+  courts: T[];
+}
+
+/**
+ * Group sorted results by venue. Venues keep the order of their first court
+ * in the list (so "lowest price" puts the venue with the cheapest court
+ * first), and courts keep their sorted order inside each venue.
+ */
+export function groupByVenue<T extends { venue_id: string }>(rows: T[]): VenueGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const r of rows) {
+    const list = groups.get(r.venue_id);
+    if (list) list.push(r);
+    else groups.set(r.venue_id, [r]);
+  }
+  return [...groups].map(([venueId, courts]) => ({ venueId, courts }));
+}

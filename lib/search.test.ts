@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStart, parseSearchParams, searchHref, sortResults } from "./search";
+import { defaultStart, groupByVenue, parseSearchParams, searchHref, sortResults } from "./search";
 
 // 2027-01-04 14:20 in Manila (06:20 UTC).
 const NOW = new Date("2027-01-04T06:20:00Z");
@@ -75,5 +75,23 @@ describe("sortResults", () => {
       { total: 450, venue_name: "Good busy", court_name: "1", avg_rating: 4.2, review_count: 9 },
     ];
     expect(sortResults(rated, "rating").map((r) => r.venue_name)).toEqual(["Best", "Good busy", "Good", "Unrated"]);
+  });
+});
+
+describe("groupByVenue", () => {
+  it("keeps venues in order of their first court and courts in sorted order", () => {
+    const rows = [
+      { venue_id: "b", court_name: "B2" },
+      { venue_id: "a", court_name: "A1" },
+      { venue_id: "b", court_name: "B1" },
+      { venue_id: "a", court_name: "A2" },
+    ];
+    expect(groupByVenue(rows).map((g) => [g.venueId, g.courts.map((c) => c.court_name)])).toEqual([
+      ["b", ["B2", "B1"]],
+      ["a", ["A1", "A2"]],
+    ]);
+  });
+  it("is empty for no results", () => {
+    expect(groupByVenue([])).toEqual([]);
   });
 });

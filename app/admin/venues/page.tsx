@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import { VenueSuspendForm } from "@/components/admin/ModerationForms";
+import { VenueDeleteForm, VenueSuspendForm } from "@/components/admin/ModerationForms";
+import { Alert } from "@/components/ui/Alert";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { Card } from "@/components/ui/Card";
@@ -21,9 +22,10 @@ const FILTERS: Array<{ value: AdminVenueFilter; label: string }> = [
 
 async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) {
   await requireRole("admin", "/admin/venues");
-  const { filter: raw } = await searchParams;
+  const { filter: raw, deleted } = await searchParams;
   const filter = FILTERS.find((f) => f.value === raw)?.value ?? "all";
   const venues = await getAdminVenues(filter);
+  const returnTo = filter === "all" ? "/admin/venues" : `/admin/venues?filter=${filter}`;
 
   return (
     <div className="space-y-5">
@@ -31,9 +33,17 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
         <h1 className="text-2xl font-bold">Venues</h1>
         <p className="text-muted">
           Suspending a venue hides it from search, the map and its public page, and stops new bookings. Bookings already
-          made stay, and the owner is notified.
+          made stay, and the owner is notified. Deleting is for good: a venue that was never booked is removed, and one
+          with bookings is hidden for good, its upcoming bookings cancelled and past ones kept for the records.
         </p>
       </div>
+      {deleted === "venue" && <Alert tone="success">Venue deleted. The owner was notified.</Alert>}
+      {deleted === "archived" && (
+        <Alert tone="success">
+          Venue deleted. Its upcoming bookings were cancelled and the players told; past bookings are kept. The owner was
+          notified.
+        </Alert>
+      )}
 
       <LinkTabs
         label="Filter venues"
@@ -81,7 +91,10 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
                     </>
                   )}
                 </p>
-                <VenueSuspendForm venueId={v.id} venueName={v.name} suspended={v.is_suspended} />
+                <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                  <VenueSuspendForm venueId={v.id} venueName={v.name} suspended={v.is_suspended} />
+                  <VenueDeleteForm venueId={v.id} venueName={v.name} returnTo={returnTo} />
+                </div>
               </Card>
             </li>
           ))}

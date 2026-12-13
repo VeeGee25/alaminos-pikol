@@ -147,6 +147,7 @@ export async function getOwnerVenues(ownerId: string): Promise<OwnerVenueListIte
     .from("venues")
     .select("id, name, slug, barangay, is_published, is_suspended, updated_at, courts(id, is_active)")
     .eq("owner_id", ownerId)
+    .is("deleted_at", null)
     .order("created_at");
   if (error) throw error;
   return data.map(({ courts, ...v }) => ({
@@ -170,6 +171,7 @@ export async function getOwnerVenue(venueId: string, ownerId: string): Promise<O
     .select("*")
     .eq("id", venueId)
     .eq("owner_id", ownerId)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!venue) return null;
