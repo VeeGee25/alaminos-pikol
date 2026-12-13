@@ -77,7 +77,7 @@ async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner
       </EditorSection>
 
       <EditorSection id="window" title="Booking window">
-        <BookableUntilForm courtId={court.id} value={court.bookable_until} />
+        <BookableUntilForm courtId={court.id} value={court.bookable_until} otherCourts={siblings.length} />
       </EditorSection>
 
       <EditorSection id="court-details" title="Court details">

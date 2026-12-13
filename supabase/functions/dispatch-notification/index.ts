@@ -75,8 +75,9 @@ async function release(id: string, column: "email_sent_at" | "push_sent_at") {
 
 async function sendEmail(to: string, n: NotificationRow, url: string): Promise<string> {
   const subject = `${n.title} · ${APP_NAME}`;
-  const html = emailHtml({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl: `${SITE_URL}/settings` });
-  const text = emailText({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl: `${SITE_URL}/settings` });
+  const cta = n.type === "booking_window_opened" ? "Book now" : undefined;
+  const html = emailHtml({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl: `${SITE_URL}/settings`, cta });
+  const text = emailText({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl: `${SITE_URL}/settings`, cta });
 
   if (RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {

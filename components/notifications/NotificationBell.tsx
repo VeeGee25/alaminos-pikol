@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/layout/Icon";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
+import { notificationAction, type NotificationType } from "@/lib/notifications/display";
+import { buttonClasses } from "@/components/ui/Button";
 
 interface Props {
   userId: string;
@@ -21,7 +23,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
   const pathname = usePathname();
   const [count, setCount] = useState(initialCount);
   const [seenInitial, setSeenInitial] = useState(initialCount);
-  const [toast, setToast] = useState<{ title: string; link: string | null } | null>(null);
+  const [toast, setToast] = useState<{ title: string; link: string | null; body: string | null; cta: string | null } | null>(null);
 
   // A server render (e.g. after "Mark all as read") brings a fresh count.
   if (seenInitial !== initialCount) {
@@ -54,14 +56,15 @@ export function NotificationBell({ userId, initialCount }: Props) {
           (payload) => {
             void recount();
             if (payload.eventType !== "INSERT") return;
-            const row = payload.new as { title: string; link: string | null; type: string };
+            const row = payload.new as { title: string; body: string; link: string | null; type: NotificationType };
             if (window.location.pathname === "/notifications") {
               router.refresh();
               return;
             }
             // The owner dashboard has its own chime and toast for requests.
             if (row.type === "booking_request" && window.location.pathname === "/owner") return;
-            setToast({ title: row.title, link: row.link });
+            const cta = notificationAction(row.type);
+            setToast({ title: row.title, link: row.link, body: cta ? row.body : null, cta });
           },
         )
         .subscribe();
@@ -109,13 +112,25 @@ export function NotificationBell({ userId, initialCount }: Props) {
           className="fixed inset-x-4 top-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-lg"
         >
           <Icon name="bell" className="h-5 w-5 shrink-0 text-primary" />
-          <Link
-            href={toast.link ?? "/notifications"}
-            onClick={() => setToast(null)}
-            className="min-w-0 flex-1 font-semibold hover:underline"
-          >
-            {toast.title}
-          </Link>
+          <div className="min-w-0 flex-1">
+            <Link
+              href={toast.link ?? "/notifications"}
+              onClick={() => setToast(null)}
+              className="font-semibold hover:underline"
+            >
+              {toast.title}
+            </Link>
+            {toast.body && <p className="mt-0.5 text-muted">{toast.body}</p>}
+            {toast.cta && (
+              <Link
+                href={toast.link ?? "/notifications"}
+                onClick={() => setToast(null)}
+                className={buttonClasses({ className: "mt-2 min-h-10 px-4" })}
+              >
+                {toast.cta}
+              </Link>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setToast(null)}

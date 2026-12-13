@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  bookingWindowPresets,
+  endOfMonthAhead,
   addDaysToDateString,
   formatManila,
   hourlySlots,
@@ -96,5 +98,28 @@ describe("hourLabel", () => {
   it("pads hours", () => {
     expect(hourLabel(6)).toBe("06:00");
     expect(hourLabel(24)).toBe("24:00");
+  });
+});
+
+describe("endOfMonthAhead", () => {
+  it("is the last day of this or a later month", () => {
+    expect(endOfMonthAhead("2026-12-13", 0)).toBe("2026-12-31");
+    expect(endOfMonthAhead("2026-12-13", 2)).toBe("2027-02-28");
+    expect(endOfMonthAhead("2027-11-30", 3)).toBe("2028-02-29");
+  });
+});
+
+describe("bookingWindowPresets", () => {
+  it("counts weeks inclusively and months to their last day", () => {
+    const p = bookingWindowPresets("2026-12-13");
+    expect(p.map((x) => x.until)).toEqual([
+      "2026-12-26",
+      "2027-01-09",
+      "2026-12-31",
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+      "2027-06-30",
+    ]);
   });
 });

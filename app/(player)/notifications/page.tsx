@@ -3,13 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { Icon } from "@/components/layout/Icon";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireUser } from "@/lib/auth/guards";
 import { emailNotificationsEnabled } from "@/lib/env";
 import { cn } from "@/lib/cn";
 import { markAllNotificationsRead, openNotification } from "@/lib/notifications/actions";
-import { notificationLook, notificationTime } from "@/lib/notifications/display";
+import { notificationAction, notificationLook, notificationTime } from "@/lib/notifications/display";
 import { getNotifications } from "@/lib/notifications/queries";
 
 export const metadata: Metadata = { title: "Notifications" };
@@ -55,6 +56,7 @@ async function NotificationsContent() {
         <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
           {items.map((n) => {
             const look = notificationLook(n.type);
+            const cta = notificationAction(n.type);
             return (
               <li key={n.id}>
                 <form action={openNotification}>
@@ -77,6 +79,12 @@ async function NotificationsContent() {
                         <span className="shrink-0 text-xs text-muted">{notificationTime(n.created_at, now)}</span>
                       </span>
                       <span className="mt-0.5 block text-sm text-muted">{n.body}</span>
+                      {cta && (
+                        <span className={buttonClasses({ className: "mt-3 min-h-10 px-4" })}>
+                          {cta}
+                          <Icon name="arrowRight" className="h-4 w-4" />
+                        </span>
+                      )}
                     </span>
                     {!n.read_at && (
                       <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary">

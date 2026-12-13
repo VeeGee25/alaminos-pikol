@@ -148,8 +148,32 @@ export function hourLabel(hour: number): string {
 
 /** Last day (Manila date string) of the month after `dateStr`'s month. */
 export function endOfNextMonth(dateStr: string): string {
+  return endOfMonthAhead(dateStr, 1);
+}
+
+/** Last day of the month `months` after the date's month (0 = this month). */
+export function endOfMonthAhead(dateStr: string, months: number): string {
   assertDateString(dateStr);
   const [y, m] = dateStr.split("-").map(Number);
-  // Day 0 of the month after next = last day of next month.
-  return new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+  // Day 0 of the following month = last day of the target month.
+  return new Date(Date.UTC(y, m + months, 0)).toISOString().slice(0, 10);
+}
+
+export interface WindowPreset {
+  label: string;
+  /** Last bookable Manila date, `YYYY-MM-DD`. */
+  until: string;
+}
+
+/** Quick booking-window choices for owners, counted from `today` (Manila date). */
+export function bookingWindowPresets(today: string): WindowPreset[] {
+  return [
+    { label: "2 weeks", until: addDaysToDateString(today, 13) },
+    { label: "4 weeks", until: addDaysToDateString(today, 27) },
+    { label: "Rest of this month", until: endOfMonthAhead(today, 0) },
+    { label: "Through next month", until: endOfMonthAhead(today, 1) },
+    { label: "2 more months", until: endOfMonthAhead(today, 2) },
+    { label: "3 more months", until: endOfMonthAhead(today, 3) },
+    { label: "6 more months", until: endOfMonthAhead(today, 6) },
+  ];
 }

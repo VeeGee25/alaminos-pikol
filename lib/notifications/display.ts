@@ -31,6 +31,8 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
       return { icon: "store", tone: "primary" };
     case "booking_reminder":
       return { icon: "clock", tone: "primary" };
+    case "booking_window_opened":
+      return { icon: "calendar", tone: "primary" };
     case "open_play_joined":
     case "open_play_left":
     case "open_play_full":
@@ -40,6 +42,11 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
     default:
       return { icon: "bell", tone: "muted" };
   }
+}
+
+/** A call to action shown as a button on the notification (it opens the notification's link). */
+export function notificationAction(type: NotificationType): string | null {
+  return type === "booking_window_opened" ? "Book now" : null;
 }
 
 /** "Just now", "5 min ago", "3 h ago", "Yesterday, 4:05 PM", "Dec 2, 4:05 PM". */

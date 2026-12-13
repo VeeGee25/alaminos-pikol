@@ -296,15 +296,27 @@ export async function setBookableUntil(_prev: FormState, fd: FormData): Promise<
   const parsed = bookableUntilSchema.safeParse(str(fd, "bookable_until"));
   if (!parsed.success) return { fieldErrors: { bookable_until: parsed.error.issues.map((i) => i.message) } };
 
+  const allCourts = str(fd, "all_courts") === "1";
+
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("courts")
-    .update({ bookable_until: parsed.data })
-    .eq("id", courtId.data)
-    .select("id");
+  // One statement for every court at the venue, so players get a single notice (RLS limits it to the owner's courts).
+  let query = supabase.from("courts").update({ bookable_until: parsed.data });
+  if (allCourts) {
+    const { data: court } = await supabase.from("courts").select("venue_id").eq("id", courtId.data).maybeSingle();
+    if (!court) return { error: "Court not found." };
+    query = query.eq("venue_id", court.venue_id);
+  } else {
+    query = query.eq("id", courtId.data);
+  }
+  const { data, error } = await query.select("id");
   if (error || !data?.length) return { error: dbMessage(error) };
   refresh();
-  return { message: parsed.data ? "Booking window saved." : "Booking window cleared. Players can't book this court." };
+  const which = allCourts ? `all ${data.length} courts` : "this court";
+  return {
+    message: parsed.data
+      ? `Booking window saved for ${which}. If this opened a new month, players were notified.`
+      : `Booking window cleared for ${which}. Players can't book ${allCourts ? "them" : "it"}.`,
+  };
 }
 
 export async function saveCourtSchedule(courtId: string, input: ScheduleInput): Promise<{ error?: string; message?: string }> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useId, useRef } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import {
   copyCourtSchedule,
@@ -9,8 +9,7 @@ import {
   setCourtActive,
   updateCourtDetails,
 } from "@/lib/owner/actions";
-import { endOfNextMonth, formatManila, manilaDateString } from "@/lib/time";
-import { Button } from "@/components/ui/Button";
+import { bookingWindowPresets, formatManila, manilaDateString } from "@/lib/time";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -41,28 +40,60 @@ export function CourtDetailsForm({
   );
 }
 
-export function BookableUntilForm({ courtId, value }: { courtId: string; value: string | null }) {
+function dateLabel(day: string, pattern = "EEE, MMM d, yyyy"): string {
+  return formatManila(`${day}T12:00:00+08:00`, pattern);
+}
+
+/**
+ * How far ahead players can book: a quick choice (weeks or months from today)
+ * or any date, for this court or every court at the venue. Opening a month
+ * that wasn't open before notifies every player (see the
+ * courts_notify_window_opened trigger).
+ */
+export function BookableUntilForm({
+  courtId,
+  value,
+  otherCourts,
+}: {
+  courtId: string;
+  value: string | null;
+  /** Other courts at the venue; when there are any, "apply to all" is offered. */
+  otherCourts: number;
+}) {
   const [state, action] = useActionState<FormState, FormData>(setBookableUntil, {});
   const inputRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  function openNextMonth() {
-    if (!inputRef.current) return;
-    inputRef.current.value = endOfNextMonth(manilaDateString(new Date()));
-    formRef.current?.requestSubmit();
-  }
+  const presetId = useId();
+  const presets = bookingWindowPresets(manilaDateString(new Date()));
 
   return (
-    <form ref={formRef} action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="court_id" value={courtId} />
       <p className="text-sm text-muted">
         {value
-          ? `Players can book up to ${formatManila(`${value}T12:00:00+08:00`, "EEEE, MMMM d, yyyy")}.`
+          ? `Players can book up to ${dateLabel(value, "EEEE, MMMM d, yyyy")}.`
           : "No booking window yet. Players can't book this court until you set one."}{" "}
-        Extend it whenever you&apos;re ready to open more dates.
+        Open more dates whenever you&apos;re ready. When you open a new month, players get a notification with a Book now
+        button.
       </p>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <Label htmlFor={presetId}>Open bookings for</Label>
+          <Select
+            id={presetId}
+            defaultValue=""
+            onChange={(e) => {
+              if (inputRef.current && e.target.value) inputRef.current.value = e.target.value;
+            }}
+          >
+            <option value="">Choose a length…</option>
+            {presets.map((p) => (
+              <option key={p.label} value={p.until}>
+                {p.label} · until {dateLabel(p.until, "MMM d, yyyy")}
+              </option>
+            ))}
+          </Select>
+        </div>
         <div>
           <Label htmlFor="bookable_until">Bookable until</Label>
           <input
@@ -71,16 +102,19 @@ export function BookableUntilForm({ courtId, value }: { courtId: string; value: 
             name="bookable_until"
             type="date"
             defaultValue={value ?? ""}
-            className="min-h-11 rounded-xl border border-border bg-surface px-3 text-base"
+            className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-base"
           />
         </div>
-        <SubmitButton variant="secondary" pendingText="Saving…">
-          Save date
-        </SubmitButton>
-        <Button variant="ghost" onClick={openNextMonth}>
-          Open through end of next month
-        </Button>
       </div>
+      {otherCourts > 0 && (
+        <Checkbox
+          name="all_courts"
+          value="1"
+          defaultChecked
+          label={`Apply to all ${otherCourts + 1} courts at this venue`}
+        />
+      )}
+      <SubmitButton pendingText="Saving…">Save booking window</SubmitButton>
       {state.fieldErrors?.bookable_until && <p className="text-sm text-error">{state.fieldErrors.bookable_until[0]}</p>}
     </form>
   );

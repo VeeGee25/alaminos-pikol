@@ -1,6 +1,11 @@
+import { io } from "next/cache";
+import { Suspense } from "react";
 import { Container } from "@/components/layout/Container";
 import { Icon, type IconName } from "@/components/layout/Icon";
+import { getFeaturedCourt } from "@/lib/home/queries";
+import { manilaDateString } from "@/lib/time";
 import { BookingPreview } from "./BookingPreview";
+import { LiveBookingPreview } from "./LiveBookingPreview";
 import { SectionHeading } from "./SectionHeading";
 
 const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
@@ -20,6 +25,15 @@ const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
     body: "Pay after your game by GCash or QR Ph and upload the receipt, or pay cash at the venue.",
   },
 ];
+
+/** A real court's week when a venue is live; otherwise the illustration. */
+async function BookingCard() {
+  // Availability depends on the current time: render at request time.
+  await io();
+  const now = new Date();
+  const featured = await getFeaturedCourt(now);
+  return featured ? <LiveBookingPreview data={featured} /> : <BookingPreview today={manilaDateString(now)} />;
+}
 
 export function HowItWorks() {
   return (
@@ -49,7 +63,11 @@ export function HowItWorks() {
               </li>
             ))}
           </ol>
-          <BookingPreview />
+          <Suspense
+            fallback={<div aria-hidden="true" className="mx-auto h-[34rem] w-full max-w-md animate-pulse rounded-card bg-border/40 lg:max-w-none" />}
+          >
+            <BookingCard />
+          </Suspense>
         </div>
       </Container>
     </section>

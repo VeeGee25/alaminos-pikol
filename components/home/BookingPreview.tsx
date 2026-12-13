@@ -1,21 +1,14 @@
 import { cn } from "@/lib/cn";
+import { dayTab } from "@/lib/home/preview";
+import { addDaysToDateString } from "@/lib/time";
 
 /**
- * Static illustration of the court booking flow for the home hero.
- * Not interactive: an illustration of the court calendar (see CourtCalendar).
+ * Illustration of the court booking flow, shown on the home page when no
+ * venue is live yet (otherwise LiveBookingPreview shows a real court). The
+ * days are the real coming week; the hours are sample data. Not interactive.
  */
 
 type CellState = "available" | "pending" | "booked" | "selected";
-
-const DAYS = [
-  { day: "Mon", date: 14, active: true },
-  { day: "Tue", date: 15 },
-  { day: "Wed", date: 16 },
-  { day: "Thu", date: 17 },
-  { day: "Fri", date: 18 },
-  { day: "Sat", date: 19 },
-  { day: "Sun", date: 20 },
-];
 
 const SLOTS: Array<{ time: string; state: CellState; price?: number }> = [
   { time: "4 PM", state: "available", price: 200 },
@@ -44,7 +37,8 @@ function Swatch({ className }: { className: string }) {
   return <span className={cn("inline-block h-2.5 w-2.5 rounded-sm border", className)} />;
 }
 
-export function BookingPreview() {
+export function BookingPreview({ today }: { today: string }) {
+  const days = Array.from({ length: 7 }, (_, i) => dayTab(addDaysToDateString(today, i)));
   return (
     <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
       <figcaption className="sr-only">
@@ -67,15 +61,15 @@ export function BookingPreview() {
         </div>
 
         <div className="mt-4 grid grid-cols-7 gap-1.5">
-          {DAYS.map((d) => (
+          {days.map((d, i) => (
             <div
               key={d.day}
               className={cn(
                 "flex flex-col items-center rounded-lg border py-1.5",
-                d.active ? "border-primary bg-primary text-on-primary" : "border-border bg-background text-text",
+                i === 0 ? "border-primary bg-primary text-on-primary" : "border-border bg-background text-text",
               )}
             >
-              <span className={cn("text-[10px]", d.active ? "text-on-primary" : "text-muted")}>{d.day}</span>
+              <span className={cn("text-[10px]", i === 0 ? "text-on-primary" : "text-muted")}>{d.weekday}</span>
               <span className="text-sm font-semibold">{d.date}</span>
             </div>
           ))}
@@ -116,7 +110,7 @@ export function BookingPreview() {
 
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-border pt-4">
           <div>
-            <p className="text-xs text-muted">Mon · 1 hour selected</p>
+            <p className="text-xs text-muted">{days[0].weekday} · 1 hour selected</p>
             <p className="text-2xl font-bold">{peso(250)}</p>
           </div>
           <span className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary">
