@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 
@@ -11,6 +12,24 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
       <Card className="space-y-5">{children}</Card>
       {footer && <div className="text-center text-sm text-muted">{footer}</div>}
     </div>
+  );
+}
+
+/**
+ * The login/signup switch. Over another page it swaps the form in place, so
+ * Close still returns there. On /login or /signup opened directly it is a normal
+ * page load, so Close there always goes home.
+ */
+export function AuthSwitchLink({ href, standalone, children }: { href: string; standalone: boolean; children: ReactNode }) {
+  const className = "font-semibold text-primary underline-offset-2 hover:underline";
+  return standalone ? (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ) : (
+    <Link href={href} replace scroll={false} className={className}>
+      {children}
+    </Link>
   );
 }
 

@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { Suspense } from "react";
-import { AuthShell, Divider, FormSkeleton } from "@/components/auth/AuthShell";
+import { AuthShell, AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { safeNextPath } from "@/lib/validators/auth";
 
-export const metadata: Metadata = { title: "Sign up" };
-
-async function SignupContent({ searchParams }: { searchParams: PageProps<"/signup">["searchParams"] }) {
+export async function SignupContent({
+  searchParams,
+  standalone = false,
+}: {
+  searchParams: PageProps<"/signup">["searchParams"];
+  standalone?: boolean;
+}) {
   const sp = await searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : null);
   const loginHref = next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
@@ -19,9 +20,9 @@ async function SignupContent({ searchParams }: { searchParams: PageProps<"/signu
       footer={
         <>
           Already have an account?{" "}
-          <Link href={loginHref} className="font-semibold text-primary underline-offset-2 hover:underline">
+          <AuthSwitchLink href={loginHref} standalone={standalone}>
             Log in
-          </Link>
+          </AuthSwitchLink>
         </>
       }
     >
@@ -29,13 +30,5 @@ async function SignupContent({ searchParams }: { searchParams: PageProps<"/signu
       <Divider label="or with email" />
       <SignupForm next={next} />
     </AuthShell>
-  );
-}
-
-export default function SignupPage(props: PageProps<"/signup">) {
-  return (
-    <Suspense fallback={<FormSkeleton />}>
-      <SignupContent searchParams={props.searchParams} />
-    </Suspense>
   );
 }

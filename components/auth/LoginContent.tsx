@@ -1,7 +1,4 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { Suspense } from "react";
-import { AuthShell, Divider, FormSkeleton } from "@/components/auth/AuthShell";
+import { AuthShell, AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
 import { AUTH_ERRORS } from "@/components/auth/AuthMessages";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
@@ -9,9 +6,13 @@ import { Alert } from "@/components/ui/Alert";
 import { APP_NAME } from "@/lib/config";
 import { safeNextPath } from "@/lib/validators/auth";
 
-export const metadata: Metadata = { title: "Log in" };
-
-async function LoginContent({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+export async function LoginContent({
+  searchParams,
+  standalone = false,
+}: {
+  searchParams: PageProps<"/login">["searchParams"];
+  standalone?: boolean;
+}) {
   const sp = await searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : null);
   const errorCode = typeof sp.error === "string" ? sp.error : null;
@@ -23,9 +24,9 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
       footer={
         <>
           New here?{" "}
-          <Link href={signupHref} className="font-semibold text-primary underline-offset-2 hover:underline">
+          <AuthSwitchLink href={signupHref} standalone={standalone}>
             Create an account
-          </Link>
+          </AuthSwitchLink>
         </>
       }
     >
@@ -34,13 +35,5 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
       <Divider label="or with email" />
       <LoginForm next={next} />
     </AuthShell>
-  );
-}
-
-export default function LoginPage(props: PageProps<"/login">) {
-  return (
-    <Suspense fallback={<FormSkeleton />}>
-      <LoginContent searchParams={props.searchParams} />
-    </Suspense>
   );
 }
