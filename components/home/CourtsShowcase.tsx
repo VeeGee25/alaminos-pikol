@@ -2,15 +2,80 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
-import { VenueCard, VenueGridSkeleton } from "@/components/venues/VenueCard";
-import { getVenueSummaries } from "@/lib/venues/queries";
+import { formatRating } from "@/lib/reviews/display";
+import { peso } from "@/lib/schedule";
+import { venuePhotoUrl } from "@/lib/storage";
+import { getVenueSummaries, type VenueSummary } from "@/lib/venues/queries";
 import { SectionHeading } from "./SectionHeading";
 
-/** Four cards a row on wide screens; two full rows at most. */
-const GRID = "sm:grid-cols-2 lg:grid-cols-4";
+const GRID = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3";
+const CARD = "overflow-hidden rounded-card border border-border/60 bg-surface shadow-md";
+const PHOTO = "aspect-[16/10] rounded-card";
+
+/** The three best-rated venues; ties go to the one with more reviews, then by name. */
+function popular(venues: VenueSummary[]): VenueSummary[] {
+  return [...venues]
+    .sort((a, b) => (b.avg_rating ?? -1) - (a.avg_rating ?? -1) || (b.review_count ?? 0) - (a.review_count ?? 0))
+    .slice(0, 3);
+}
+
+function FeaturedCard({ venue: v }: { venue: VenueSummary }) {
+  const rating = formatRating(v.avg_rating);
+  return (
+    <article className={`group relative h-full ${CARD} hover:shadow-lg motion-safe:transition motion-safe:hover:-translate-y-1`}>
+      <div className={`relative overflow-hidden bg-primary-light ${PHOTO}`}>
+        {v.cover_path ? (
+          // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
+          <img
+            src={venuePhotoUrl(v.cover_path)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center text-primary">
+            <Icon name="store" className="h-10 w-10" />
+          </div>
+        )}
+      </div>
+      <div className="px-5 py-4">
+        <h3 className="text-lg font-bold text-primary-deep">
+          <Link href={`/venues/${v.slug}`} className="after:absolute after:inset-0">
+            {v.name}
+          </Link>
+        </h3>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
+          <Icon name="pin" className="h-4 w-4 shrink-0 text-leaf" />
+          {v.barangay}, Alaminos City
+        </p>
+        <div className="mt-3 flex min-h-8 items-center justify-between gap-2">
+          {v.min_rate !== null && (
+            <p className="text-sm font-semibold text-text">
+              <span className="text-2xl font-extrabold text-primary-deep">{peso(v.min_rate)}</span> / hr
+            </p>
+          )}
+          <p className="ml-auto inline-flex items-center gap-1 text-sm">
+            <Icon name="star" className="h-4 w-4 fill-current text-amber-400" />
+            {rating && v.review_count ? (
+              <>
+                <span className="font-semibold">{rating}</span>
+                <span className="sr-only"> out of 5,</span>
+                <span className="text-muted">({v.review_count})</span>
+              </>
+            ) : (
+              <span className="text-muted">No reviews yet</span>
+            )}
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 async function FeaturedVenues() {
-  const venues = await getVenueSummaries(8);
+  // All venues, so the best-rated are picked from the whole list rather than the first few by name.
+  const venues = popular(await getVenueSummaries());
   if (venues.length === 0) {
     return (
       <p className="rounded-card border border-dashed border-border p-8 text-center text-muted">
@@ -23,10 +88,27 @@ async function FeaturedVenues() {
     );
   }
   return (
-    <ul className={`grid gap-5 ${GRID}`}>
+    <ul className={GRID}>
       {venues.map((v) => (
         <li key={v.id}>
-          <VenueCard venue={v} />
+          <FeaturedCard venue={v} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FeaturedSkeleton() {
+  return (
+    <ul aria-hidden="true" className={GRID}>
+      {[0, 1, 2].map((i) => (
+        <li key={i} className={CARD}>
+          <div className={`animate-pulse bg-border/50 ${PHOTO}`} />
+          <div className="space-y-2 px-5 py-4">
+            <div className="h-5 w-2/3 animate-pulse rounded bg-border/60" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-border/40" />
+            <div className="h-7 w-1/3 animate-pulse rounded bg-border/40" />
+          </div>
         </li>
       ))}
     </ul>
@@ -36,23 +118,22 @@ async function FeaturedVenues() {
 export function CourtsShowcase() {
   return (
     <section id="courts" aria-labelledby="courts-title" className="py-20 md:py-24">
-      <Container className="relative z-[2] space-y-10">
+      <Container className="relative z-[2] space-y-8">
         <SectionHeading
           id="courts-title"
-          eyebrow="Courts"
-          title="Courts around Alaminos"
-          description="Indoor halls, seaside courts and lit night courts. See rates and hours before you go."
+          eyebrow="Featured courts"
+          title={<span className="text-primary-deep">Popular courts in Alaminos</span>}
           action={
             <Link
               href="/venues"
-              className="group inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary md:self-auto"
+              className="group inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-primary-deep md:self-auto"
             >
-              View all venues
+              View All Courts
               <Icon name="arrowRight" className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
             </Link>
           }
         />
-        <Suspense fallback={<VenueGridSkeleton count={4} className={GRID} />}>
+        <Suspense fallback={<FeaturedSkeleton />}>
           <FeaturedVenues />
         </Suspense>
       </Container>
