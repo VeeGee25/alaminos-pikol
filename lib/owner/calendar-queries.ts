@@ -21,28 +21,40 @@ export async function getCourtWeeks(courtIds: string[], weekStart: string): Prom
 }
 
 /**
- * Pending and confirmed bookings on these courts that overlap the Manila
- * dates [fromDate, toDate), with the player's name. RLS limits rows to the
- * venue owner's courts.
+ * Pending and confirmed bookings, plus reservations taken outside the app, on
+ * these courts that overlap the Manila dates [fromDate, toDate), with the
+ * name. RLS limits rows to the venue owner's courts.
  */
 export async function getCalendarBookings(courtIds: string[], fromDate: string, toDate: string): Promise<CalBooking[]> {
   if (courtIds.length === 0) return [];
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const from = manilaDateHourToUtc(fromDate, 0).toISOString();
+  const to = manilaDateHourToUtc(toDate, 0).toISOString();
+  const external = supabase
+    .from("external_reservations")
+    .select("id, court_id, starts_at, ends_at, name")
+    .in("court_id", courtIds)
+    .lt("starts_at", to)
+    .gt("ends_at", from)
+    .order("starts_at")
+    .limit(1000);
+  const app = supabase
     .from("bookings")
     .select(
       "id, court_id, starts_at, ends_at, status, respond_by, payment_status, is_open_play, player:profiles!bookings_booked_by_fkey(full_name)",
     )
     .in("court_id", courtIds)
     .in("status", LIVE_STATUSES)
-    .lt("starts_at", manilaDateHourToUtc(toDate, 0).toISOString())
+    .lt("starts_at", to)
     // Includes a booking from the evening before that runs past midnight.
-    .gt("ends_at", manilaDateHourToUtc(fromDate, 0).toISOString())
+    .gt("ends_at", from)
     .order("starts_at")
     .limit(1000);
+  const [{ data, error }, outside] = await Promise.all([app, external]);
   if (error) throw error;
+  if (outside.error) throw outside.error;
   const now = new Date();
-  return data.map((b) => ({
+  const booked: CalBooking[] = data.map((b) => ({
     id: b.id,
     courtId: b.court_id,
     startsAt: new Date(b.starts_at).toISOString(),
@@ -52,4 +64,17 @@ export async function getCalendarBookings(courtIds: string[], fromDate: string, 
     isOpenPlay: b.is_open_play,
     paymentStatus: b.payment_status,
   }));
+  return booked.concat(
+    outside.data.map((r) => ({
+      id: r.id,
+      courtId: r.court_id,
+      startsAt: new Date(r.starts_at).toISOString(),
+      endsAt: new Date(r.ends_at).toISOString(),
+      status: "accepted",
+      playerName: r.name,
+      isOpenPlay: false,
+      paymentStatus: "not_applicable",
+      isExternal: true,
+    })),
+  );
 }

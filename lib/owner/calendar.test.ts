@@ -111,6 +111,11 @@ describe("cellKind", () => {
     ]);
   });
 
+  it("tells reservations taken outside the app from app bookings", () => {
+    const cells = buildColumnCells(day(MON), MON, "c1", [booking("x", MON, 8, 2, { isExternal: true })]);
+    expect([cellKind(cells[8]), cellKind(cells[9]), cellKind(cells[10])]).toEqual(["external", "external", "available"]);
+  });
+
   it("shows past open hours as past and past closed hours as outside", () => {
     const cells = day(MON).map((c) => ({ ...c, state: "past" as const }));
     const grid = buildColumnCells(cells, MON, "c1", []);

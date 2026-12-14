@@ -1,0 +1,209 @@
+"use server";
+
+import { randomBytes, randomUUID } from "node:crypto";
+import { refresh } from "next/cache";
+import { z } from "zod";
+import type { FormState } from "@/lib/auth/actions";
+import { requireRole } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { formatManila } from "@/lib/time";
+import { createSheetsClient } from "./google";
+import { importSheet } from "./import";
+import { parseRows, previewRows, spreadsheetIdFrom, type Taken } from "./parse";
+import { readReservations, SheetError, verifyAndPrepare } from "./setup";
+
+export interface SheetPreview {
+  counts: { new: number; imported: number; conflict: number; error: number };
+  /** Rows that need a look, in sheet order (the first 50). */
+  problems: Array<{ rowNumber: number; message: string }>;
+}
+
+export interface SheetFormState extends FormState {
+  preview?: SheetPreview;
+}
+
+const UNAVAILABLE = "Google Sheets isn't set up on this site yet.";
+const FAILED = "Something went wrong. Please try again.";
+
+function problem(error: unknown): SheetFormState {
+  if (error instanceof SheetError) return { error: error.message };
+  console.error(error);
+  return { error: FAILED };
+}
+
+/** The signed-in owner's venue and its courts, plus the clients every step needs. */
+async function context(fd: FormData) {
+  const venueId = z.guid().safeParse(fd.get("venue_id"));
+  if (!venueId.success) return { error: "Venue not found." } as const;
+  const { userId } = await requireRole("owner", `/owner/venues/${venueId.data}`);
+
+  const supabase = await createClient();
+  const { data: venue } = await supabase
+    .from("venues")
+    .select("id, courts(id, name)")
+    .eq("id", venueId.data)
+    .eq("owner_id", userId)
+    .maybeSingle();
+  if (!venue) return { error: "Venue not found." } as const;
+
+  // The service role bypasses RLS: everything below is limited to this venue.
+  const admin = createAdminClient();
+  const sheets = createSheetsClient();
+  if (!admin || !sheets) return { error: UNAVAILABLE } as const;
+
+  const { data: link, error } = await admin.from("sheet_links").select("*").eq("venue_id", venue.id).maybeSingle();
+  if (error) {
+    console.error(error);
+    return { error: FAILED } as const;
+  }
+  return { venue, supabase, admin, sheets, link } as const;
+}
+
+export async function connectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { venue, admin, link } = ctx;
+  if (link) return { error: "A sheet is already connected. Disconnect it first." };
+  if (venue.courts.length === 0) return { error: "Add a court first." };
+  const spreadsheetId = spreadsheetIdFrom(String(fd.get("sheet_url") ?? ""));
+  if (!spreadsheetId) return { error: "Paste the full link, starting with https://docs.google.com/spreadsheets/." };
+
+  const { error } = await admin.from("sheet_links").insert({
+    venue_id: venue.id,
+    spreadsheet_id: spreadsheetId,
+    verification_code: `PIKOL-${randomBytes(3).toString("hex").toUpperCase()}`,
+  });
+  if (error) return problem(error);
+  refresh();
+  return {};
+}
+
+export async function verifySheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { venue, admin, sheets, link } = ctx;
+  if (!link) return { error: "Connect a sheet first." };
+
+  try {
+    await verifyAndPrepare(sheets, link.spreadsheet_id, link.verification_code, venue.courts.map((c) => c.name));
+  } catch (e) {
+    return problem(e);
+  }
+  const { error } = await admin.from("sheet_links").update({ status: "active" }).eq("id", link.id);
+  if (error?.code === "23505") return { error: "That sheet is already connected to another venue." };
+  if (error) return problem(error);
+  refresh();
+  return {};
+}
+
+export async function previewImport(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { venue, supabase, admin, sheets, link } = ctx;
+  if (link?.status !== "active") return { error: "Connect a sheet first." };
+
+  try {
+    const { rows, errors } = parseRows(await readReservations(sheets, link.spreadsheet_id), venue.courts);
+    const taken: Taken[] = [];
+    let knownIds = new Set<string>();
+    if (rows.length > 0) {
+      const courtIds = venue.courts.map((c) => c.id);
+      const from = rows.reduce((a, r) => (r.startsAt < a ? r.startsAt : a), rows[0].startsAt);
+      const to = rows.reduce((a, r) => (r.endsAt > a ? r.endsAt : a), rows[0].endsAt);
+      // A long history can pass the API's row cap, so this is a preview only;
+      // the import itself is checked row by row in the database.
+      const [bookings, external, known] = await Promise.all([
+        supabase
+          .from("bookings")
+          .select("court_id, starts_at, ends_at")
+          .in("court_id", courtIds)
+          .in("status", ["pending", "accepted", "auto_accepted"])
+          .lt("starts_at", to)
+          .gt("ends_at", from),
+        supabase
+          .from("external_reservations")
+          .select("court_id, starts_at, ends_at, name")
+          .in("court_id", courtIds)
+          .lt("starts_at", to)
+          .gt("ends_at", from),
+        admin.from("sheet_rows").select("row_id").eq("link_id", link.id),
+      ]);
+      const failed = bookings.error ?? external.error ?? known.error;
+      if (failed) throw failed;
+      for (const b of bookings.data ?? []) {
+        taken.push({ courtId: b.court_id, startsAt: b.starts_at, endsAt: b.ends_at, name: null, isExternal: false });
+      }
+      for (const r of external.data ?? []) {
+        taken.push({ courtId: r.court_id, startsAt: r.starts_at, endsAt: r.ends_at, name: r.name, isExternal: true });
+      }
+      knownIds = new Set((known.data ?? []).map((k) => k.row_id));
+    }
+
+    const checked = previewRows(rows, knownIds, taken);
+    const count = (state: string) => checked.filter((r) => r.state === state).length;
+    const problems = [
+      ...errors.map((e) => ({ rowNumber: e.rowNumber, message: e.error })),
+      ...checked
+        .filter((r) => r.state === "conflict")
+        .map((r) => ({
+          rowNumber: r.rowNumber,
+          message: `${r.name}: ${r.courtName} is already taken on ${formatManila(r.startsAt, "MMM d, h a")}.`,
+        })),
+    ].sort((a, b) => a.rowNumber - b.rowNumber);
+
+    return {
+      preview: {
+        counts: { new: count("new"), imported: count("imported"), conflict: count("conflict"), error: errors.length },
+        problems: problems.slice(0, 50),
+      },
+    };
+  } catch (e) {
+    return problem(e);
+  }
+}
+
+export async function runImport(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { venue, admin, sheets, link } = ctx;
+  if (link?.status !== "active") return { error: "Connect a sheet first." };
+
+  try {
+    const summary = await importSheet(
+      sheets,
+      link.spreadsheet_id,
+      venue.courts,
+      async (rows) => {
+        const { data, error } = await admin.rpc("import_sheet_rows", {
+          p_link_id: link.id,
+          p_rows: rows.map((r) => ({ ...r })),
+        });
+        if (error) throw error;
+        return data as Array<{ row_id: string; result: "imported" | "known" | "conflict" | "invalid" }>;
+      },
+      randomUUID,
+    );
+    refresh();
+    const skipped = summary.conflicts + summary.errors;
+    return {
+      message: `Imported ${summary.imported} ${summary.imported === 1 ? "reservation" : "reservations"}.${
+        skipped ? ` ${skipped} ${skipped === 1 ? "row was" : "rows were"} skipped; see the Status column in your sheet.` : ""
+      }`,
+    };
+  } catch (e) {
+    return problem(e);
+  }
+}
+
+export async function disconnectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { error } = await ctx.admin.rpc("disconnect_sheet", {
+    p_venue_id: ctx.venue.id,
+    p_remove_reservations: fd.get("remove") === "on",
+  });
+  if (error) return problem(error);
+  refresh();
+  return {};
+}

@@ -12,12 +12,15 @@ import { PhotoManager } from "@/components/owner/PhotoManager";
 import { PolicyForm } from "@/components/owner/PolicyForm";
 import { PublishCard, type ChecklistItem } from "@/components/owner/PublishCard";
 import { ScheduleEditor } from "@/components/owner/ScheduleEditor";
+import { SheetSync } from "@/components/owner/SheetSync";
 import { VenueDetailsForm } from "@/components/owner/VenueDetailsForm";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { requireRole } from "@/lib/auth/guards";
 import { describeGaps, isOpen24x7, pricingGaps, venueSchedule } from "@/lib/schedule";
+import { serviceAccount } from "@/lib/sheets/google";
+import { getSheetLink } from "@/lib/sheets/queries";
 import { getOwnerVenue } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Edit venue" };
@@ -30,6 +33,9 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
   const detail = await getOwnerVenue(id, userId);
   if (!detail) notFound();
   const { venue, photos, courts, qrUrl } = detail;
+  // Hidden until the Google service account is configured.
+  const sheetAccount = serviceAccount();
+  const sheetLink = sheetAccount ? await getSheetLink(venue.id) : null;
 
   const activeCourts = courts.filter((c) => c.is_active);
   const schedule = venueSchedule(courts);
@@ -81,6 +87,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
             ["details", "Details & map"],
             ["payment", "Payment"],
             ["policy", "Cancellation"],
+            ...(sheetAccount ? [["sheet", "Google Sheet"]] : []),
           ].map(([href, label]) => (
             <li key={href}>
               <a href={`#${href}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 font-medium text-muted hover:bg-primary-light hover:text-text">
@@ -192,6 +199,12 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
           defaults={{ cutoff: venue.cancellation_cutoff_hours, note: venue.cancellation_policy_note ?? "" }}
         />
       </EditorSection>
+
+      {sheetAccount && (
+        <EditorSection id="sheet" title="Google Sheet" description="Bring in the reservations you already keep in a spreadsheet.">
+          <SheetSync venueId={venue.id} link={sheetLink} serviceEmail={sheetAccount.client_email} />
+        </EditorSection>
+      )}
     </div>
   );
 }

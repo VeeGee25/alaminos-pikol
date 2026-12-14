@@ -33,6 +33,8 @@ export function serverEnv() {
   return z
     .object({
       SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+      /** Service account JSON key (or its base64) for Google Sheets; the feature is hidden without it. */
+      GOOGLE_SERVICE_ACCOUNT_KEY: z.string().optional(),
     })
     .parse(process.env);
 }

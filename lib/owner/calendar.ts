@@ -19,6 +19,8 @@ export interface CalBooking {
   playerName: string | null;
   isOpenPlay: boolean;
   paymentStatus: PaymentStatus;
+  /** Reserved outside the app: no booking page or payment record. */
+  isExternal?: boolean;
 }
 
 export interface GridCell {
@@ -95,11 +97,12 @@ export function visibleHours(columns: GridColumn[]): number[] {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }
 
-export type CellKind = "booking" | "pending" | "open_play" | "closed" | "available" | "unavailable" | "outside" | "past";
+export type CellKind = "booking" | "external" | "pending" | "open_play" | "closed" | "available" | "unavailable" | "outside" | "past";
 
 /** What a cell shows, from the owner's point of view. */
 export function cellKind(c: GridCell): CellKind {
   if (c.booking) {
+    if (c.booking.isExternal) return "external";
     if (c.booking.status === "pending") return "pending";
     return c.booking.isOpenPlay ? "open_play" : "booking";
   }

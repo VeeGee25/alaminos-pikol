@@ -6,6 +6,7 @@ import { hour12, peso } from "@/lib/schedule";
 
 const KIND_CLASS: Record<CellKind, string> = {
   booking: "bg-booked-soft text-booked hover:ring-2 hover:ring-inset hover:ring-booked/50",
+  external: "bg-booked-soft text-booked",
   pending: "bg-pending-soft text-pending hover:ring-2 hover:ring-inset hover:ring-pending/50",
   open_play: "bg-openplay-soft text-openplay hover:ring-2 hover:ring-inset hover:ring-openplay/50",
   closed: "bg-closed-soft text-closed",
@@ -17,6 +18,7 @@ const KIND_CLASS: Record<CellKind, string> = {
 
 export const OWNER_CALENDAR_LEGEND: Array<{ kind: CellKind; label: string; mark: string }> = [
   { kind: "booking", label: "Booked", mark: "●" },
+  { kind: "external", label: "Reserved outside the app", mark: "■" },
   { kind: "pending", label: "Request (respond now)", mark: "!" },
   { kind: "open_play", label: "Open Play", mark: "◆" },
   { kind: "closed", label: "Closed", mark: "✕" },
@@ -29,6 +31,8 @@ function describe(c: GridCell, kind: CellKind): string {
   const time = `${hour12(c.hour)} to ${hour12((c.hour + 1) % 24)}`;
   const b = c.booking;
   switch (kind) {
+    case "external":
+      return `${time}: reserved outside the app${b?.playerName ? ` by ${b.playerName}` : ""}`;
     case "booking":
     case "pending":
     case "open_play":
@@ -55,11 +59,11 @@ function CellBody({ c, kind }: { c: GridCell; kind: CellKind }) {
     return (
       <span className="block min-w-0 leading-tight">
         <span className="block truncate text-xs font-semibold">
-          {kind === "pending" ? "! " : kind === "open_play" ? "◆ " : ""}
+          {kind === "pending" ? "! " : kind === "open_play" ? "◆ " : kind === "external" ? "■ " : ""}
           {b.playerName ?? "Player"}
         </span>
         <span className="block truncate text-[11px] opacity-80">
-          {kind === "pending" ? "Request" : kind === "open_play" ? "Open Play" : PAYMENT_STATUS_LABELS[b.paymentStatus]}
+          {kind === "pending" ? "Request" : kind === "open_play" ? "Open Play" : kind === "external" ? "Outside app" : PAYMENT_STATUS_LABELS[b.paymentStatus]}
         </span>
       </span>
     );
@@ -121,7 +125,7 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
                   KIND_CLASS[kind],
                   c.slotStart === nowSlot && "outline outline-2 -outline-offset-2 outline-primary",
                 );
-                return c.booking ? (
+                return c.booking && !c.booking.isExternal ? (
                   <Link key={col.key} role="cell" href={`/owner/bookings/${c.booking.id}`} aria-label={label} className={className}>
                     <CellBody c={c} kind={kind} />
                   </Link>

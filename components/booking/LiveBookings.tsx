@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 
 /**
  * Refreshes the page when the viewer's bookings change (Supabase Realtime,
- * filtered by RLS to bookings they made or that are on their courts).
+ * filtered by RLS to bookings they made or that are on their courts). Without
+ * a filter, reservations taken outside the app on their courts count too.
  *
  * With `alertOnRequest`, a new pending request also plays a short chime and
  * shows a toast (owner dashboard).
@@ -29,8 +30,12 @@ export function LiveBookings({ filter, alertOnRequest = false }: { filter?: stri
     supabase.auth.getSession().then(({ data }) => {
       if (cancelled || !data.session) return;
       supabase.realtime.setAuth(data.session.access_token);
-      channel = supabase
-        .channel(`bookings-live-${filter ?? "all"}`)
+      const live = supabase.channel(`bookings-live-${filter ?? "all"}`);
+      // The filter names a booking column, so it only applies to bookings.
+      if (!filter) {
+        live.on("postgres_changes", { event: "*", schema: "public", table: "external_reservations" }, scheduleRefresh);
+      }
+      channel = live
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "bookings", ...(filter ? { filter } : {}) },

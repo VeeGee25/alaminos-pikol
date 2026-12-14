@@ -280,3 +280,13 @@ Run through this after the first deploy, and after any deploy that changes migra
 - **Schema changes:** add a new migration file (never edit one that's already pushed), test it locally with `pnpm db:reset && pnpm db:test`, then `pnpm supabase db push` **before** the app code that needs it goes live.
 - **Function changes:** `pnpm supabase functions deploy dispatch-notification --no-verify-jwt`.
 - **Service worker changes:** `public/sw.js` is served with `no-cache`, so browsers pick up a new version on their next visit. Bump `CACHE` in it when `public/offline.html` changes.
+
+## Google Sheets import
+
+Owners can connect a sheet to a venue and import its reservations. The section on the venue page stays hidden until this is set up.
+
+1. Google Cloud Console: create or pick a project, then APIs & Services, Library, enable the **Google Sheets API**.
+2. IAM & Admin, Service Accounts: create a service account. It needs no project roles.
+3. Open it, then Keys, Add key, JSON. Keep the downloaded file out of the repository.
+4. Base64-encode it onto one line (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("key.json"))`
+5. Put the result in `GOOGLE_SERVICE_ACCOUNT_KEY` in `.env.local` (and in the hosting settings for production), and restart `pnpm dev`. `SUPABASE_SERVICE_ROLE_KEY` must be set too.
