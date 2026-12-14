@@ -189,11 +189,11 @@ export function createPickleballScene(): PickleballScene {
         START_ROTATION.z + progress * Math.PI * ROTATION.z,
       );
       // Depth: a little perspective scaling; nearer also means a further, fainter shadow.
-      ball.position.z = point.z * 0.6;
-      shadow.position.x = -0.34 - point.z * 0.15;
-      shadow.position.y = -0.46 - point.z * 0.2;
-      shadow.scale.setScalar(1 + point.z * 0.18);
-      shadowMaterial.opacity = LIGHT.shadowOpacity * (1 - point.z * 0.3);
+      ball.position.z = z * 0.6;
+      shadow.position.x = -0.34 - z * 0.15;
+      shadow.position.y = -0.46 - z * 0.2;
+      shadow.scale.setScalar(1 + z * 0.18);
+      shadowMaterial.opacity = LIGHT.shadowOpacity * (1 - z * 0.3);
 
       renderer.render(scene, camera);
     },

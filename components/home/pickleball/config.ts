@@ -1,10 +1,10 @@
 /** All tunable settings for the scroll-driven pickleball. */
 
-/** Ball radius in CSS px by page width, widest first. */
+/** By page width, widest first: ball radius in CSS px, and where the flight starts (share of the viewport height). */
 export const LAYOUTS = [
-  { minWidth: 1024, radius: 52 },
-  { minWidth: 640, radius: 40 },
-  { minWidth: 0, radius: 28 },
+  { minWidth: 1024, radius: 52, startHeight: 0.2 },
+  { minWidth: 640, radius: 40, startHeight: 0.2 },
+  { minWidth: 0, radius: 22, startHeight: 0.5 },
 ] as const;
 
 // --- Path: down the side margins, changing side between sections ---
@@ -12,8 +12,6 @@ export const LAYOUTS = [
 export const CONTENT = { maxWidth: 1152, padding: 24 };
 /** How far into each section the ball has finished crossing to its side (px). */
 export const SECTION_INSET = 150;
-/** Where the flight starts, as a share of the viewport height below the top of the page. */
-export const START_HEIGHT = 0.2;
 /** How far above the bottom of the page the flight ends (px). */
 export const END_GAP = 150;
 /** Depth (ball radii, + = nearer) alternates by this much between sections. */
