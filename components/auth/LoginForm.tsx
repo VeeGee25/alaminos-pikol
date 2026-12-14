@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signInWithPassword, type FormState } from "@/lib/auth/actions";
 import { Alert } from "@/components/ui/Alert";
-import { Field } from "@/components/ui/Field";
+import { AuthInput } from "@/components/auth/AuthInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export function LoginForm({ next }: { next: string }) {
   const [state, action] = useActionState<FormState, FormData>(signInWithPassword, {});
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-3 [@media(max-height:720px)]:space-y-2" noValidate>
       <input type="hidden" name="next" value={next} />
       {state.error && <Alert tone="error">{state.error}</Alert>}
-      <Field
+      <AuthInput
+        icon="mail"
         name="email"
         label="Email"
         type="email"
@@ -23,7 +24,8 @@ export function LoginForm({ next }: { next: string }) {
         defaultValue={state.values?.email}
         errors={state.fieldErrors?.email}
       />
-      <Field
+      <AuthInput
+        icon="lock"
         name="password"
         label="Password"
         type="password"

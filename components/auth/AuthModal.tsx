@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { useLiquidGlass } from "./useLiquidGlass";
 
 interface Props {
   label: string;
@@ -21,10 +22,14 @@ function Dialog({ label, standalone = false, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = () => (standalone ? router.replace("/") : router.back());
 
+  const filter = useLiquidGlass(ref);
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
+    // Start on the dialog itself, so the close button has no focus ring on open.
+    dialog.focus();
     document.body.style.overflow = "hidden";
     return () => {
       dialog.close();
@@ -36,6 +41,8 @@ function Dialog({ label, standalone = false, children }: Props) {
     <dialog
       ref={ref}
       aria-label={label}
+      tabIndex={-1}
+      style={{ outline: "none" }}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -44,14 +51,15 @@ function Dialog({ label, standalone = false, children }: Props) {
         // The dialog itself is only hit on the backdrop; its content fills it.
         if (e.target === e.currentTarget) close();
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-card bg-surface p-0 text-text shadow-2xl backdrop:bg-black/60"
+      className="liquid-glass m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[2rem] p-0 text-text backdrop:bg-black/30"
     >
-      <div className="relative px-1 pb-1 pt-12">
+      {filter}
+      <div className="relative">
         <button
           type="button"
           aria-label="Close"
           onClick={close}
-          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-border/50"
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-border/50"
         >
           &times;
         </button>

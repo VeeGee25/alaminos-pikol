@@ -1,4 +1,5 @@
-import { AuthShell, AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
+import { AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
+import { AuthPanel } from "@/components/auth/AuthPanel";
 import { AUTH_ERRORS } from "@/components/auth/AuthMessages";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
@@ -18,7 +19,7 @@ export async function LoginContent({
   const errorCode = typeof sp.error === "string" ? sp.error : null;
   const signupHref = next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`;
   return (
-    <AuthShell
+    <AuthPanel
       title="Log in"
       subtitle={`Welcome back to ${APP_NAME}.`}
       footer={
@@ -32,8 +33,8 @@ export async function LoginContent({
     >
       {errorCode && <Alert tone="error">{AUTH_ERRORS[errorCode] ?? "Something went wrong. Please try again."}</Alert>}
       <OAuthButtons next={next} />
-      <Divider label="or with email" />
+      <Divider label="or log in with email" />
       <LoginForm next={next} />
-    </AuthShell>
+    </AuthPanel>
   );
 }

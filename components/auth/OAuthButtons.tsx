@@ -41,7 +41,11 @@ export function OAuthButtons({ next }: { next: string }) {
             <button
               type="submit"
               disabled={!isEnabled}
-              className={buttonClasses({ variant: "secondary", size: "lg", fullWidth: true })}
+              className={buttonClasses({
+                variant: "secondary",
+                fullWidth: true,
+                className: "!border-2 !border-primary/40 !bg-white shadow-md shadow-black/15 hover:!border-primary hover:shadow-lg",
+              })}
             >
               {provider === "google" && <GoogleLogo />}
               Continue with {LABELS[provider]}

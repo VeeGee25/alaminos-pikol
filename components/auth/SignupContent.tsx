@@ -1,4 +1,5 @@
-import { AuthShell, AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
+import { AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
+import { AuthPanel } from "@/components/auth/AuthPanel";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { safeNextPath } from "@/lib/validators/auth";
@@ -14,7 +15,7 @@ export async function SignupContent({
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : null);
   const loginHref = next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
   return (
-    <AuthShell
+    <AuthPanel
       title="Create your account"
       subtitle="You need an account to book courts. Browsing is free."
       footer={
@@ -27,8 +28,8 @@ export async function SignupContent({
       }
     >
       <OAuthButtons next={next} />
-      <Divider label="or with email" />
+      <Divider label="or sign up with email" />
       <SignupForm next={next} />
-    </AuthShell>
+    </AuthPanel>
   );
 }

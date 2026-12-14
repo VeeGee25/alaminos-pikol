@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { signUp, type FormState } from "@/lib/auth/actions";
 import { Alert } from "@/components/ui/Alert";
-import { Field } from "@/components/ui/Field";
+import { AuthInput } from "@/components/auth/AuthInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export function SignupForm({ next }: { next: string }) {
@@ -17,10 +17,11 @@ export function SignupForm({ next }: { next: string }) {
     );
   }
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-3 [@media(max-height:720px)]:space-y-2" noValidate>
       <input type="hidden" name="next" value={next} />
       {state.error && <Alert tone="error">{state.error}</Alert>}
-      <Field
+      <AuthInput
+        icon="mail"
         name="email"
         label="Email"
         type="email"
@@ -30,17 +31,18 @@ export function SignupForm({ next }: { next: string }) {
         defaultValue={state.values?.email}
         errors={state.fieldErrors?.email}
       />
-      <Field
+      <AuthInput
+        icon="lock"
         name="password"
-        label="Password"
+        label="Password (8+ characters)"
         type="password"
         autoComplete="new-password"
         required
         minLength={8}
-        hint="At least 8 characters."
         errors={state.fieldErrors?.password}
       />
-      <Field
+      <AuthInput
+        icon="lock"
         name="confirm_password"
         label="Confirm password"
         type="password"
