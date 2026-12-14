@@ -15,10 +15,14 @@ export interface AdminBooking {
   created_at: string;
   status: BookingStatus;
   respond_by: string | null;
-  total_amount: number;
+  total_amount: number | null;
   court: { name: string; venue: { name: string } };
   player: { full_name: string | null } | null;
+  /** Imported from the venue's Google Sheet rather than booked in the app. */
+  fromSheet?: boolean;
 }
+
+const SHEET_SELECT = "id, starts_at, ends_at, created_at, name, total_amount, court:courts!inner(name, venue:venues!inner(name))";
 
 export type BookingView = "all" | "today" | "upcoming" | "past";
 
@@ -27,17 +31,39 @@ export async function getAdminBookings(view: BookingView, limit = 50): Promise<A
   const now = new Date();
   const today = manilaDateString(now);
   let query = supabase.from("bookings").select(BOOKING_SELECT).limit(limit);
-  if (view === "all") query = query.order("created_at", { ascending: false });
-  else if (view === "upcoming") query = query.gt("starts_at", now.toISOString()).order("starts_at");
-  else if (view === "past") query = query.lte("ends_at", now.toISOString()).order("starts_at", { ascending: false });
-  else
-    query = query
-      .gte("starts_at", manilaDateHourToUtc(today, 0).toISOString())
-      .lt("starts_at", manilaDateHourToUtc(today, 24).toISOString())
-      .order("starts_at");
-  const { data, error } = await query;
-  if (error) throw error;
-  return data as unknown as AdminBooking[];
+  let sheet = supabase.from("external_reservations").select(SHEET_SELECT).limit(limit);
+  if (view === "all") {
+    query = query.order("created_at", { ascending: false });
+    sheet = sheet.order("created_at", { ascending: false });
+  } else if (view === "upcoming") {
+    query = query.gt("starts_at", now.toISOString()).order("starts_at");
+    sheet = sheet.gt("starts_at", now.toISOString()).order("starts_at");
+  } else if (view === "past") {
+    query = query.lte("ends_at", now.toISOString()).order("starts_at", { ascending: false });
+    sheet = sheet.lte("ends_at", now.toISOString()).order("starts_at", { ascending: false });
+  } else {
+    const from = manilaDateHourToUtc(today, 0).toISOString();
+    const to = manilaDateHourToUtc(today, 24).toISOString();
+    query = query.gte("starts_at", from).lt("starts_at", to).order("starts_at");
+    sheet = sheet.gte("starts_at", from).lt("starts_at", to).order("starts_at");
+  }
+  const [app, outside] = await Promise.all([query, sheet]);
+  if (app.error) throw app.error;
+  if (outside.error) throw outside.error;
+
+  const rows: AdminBooking[] = [
+    ...(app.data as unknown as AdminBooking[]),
+    ...(outside.data as unknown as Array<AdminBooking & { name: string }>).map((r) => ({
+      ...r,
+      status: "accepted" as const,
+      respond_by: null,
+      player: { full_name: r.name },
+      fromSheet: true,
+    })),
+  ];
+  const key = view === "all" ? "created_at" : "starts_at";
+  const direction = view === "all" || view === "past" ? -1 : 1;
+  return rows.sort((a, b) => direction * (Date.parse(a[key]) - Date.parse(b[key]))).slice(0, limit);
 }
 
 export interface Activity {
@@ -71,18 +97,26 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
   const perDay = (start: string) =>
     Promise.all(
       weekDates(start).map(async (d) => {
-        const { count, error } = await supabase
-          .from("bookings")
-          .select("id", HEAD)
-          .in("status", LIVE_STATUSES)
-          .gte("starts_at", midnight(d))
-          .lt("starts_at", nextMidnight(d));
-        if (error) throw error;
-        return count ?? 0;
+        const [app, sheet] = await Promise.all([
+          supabase
+            .from("bookings")
+            .select("id", HEAD)
+            .in("status", LIVE_STATUSES)
+            .gte("starts_at", midnight(d))
+            .lt("starts_at", nextMidnight(d)),
+          supabase
+            .from("external_reservations")
+            .select("id", HEAD)
+            .gte("starts_at", midnight(d))
+            .lt("starts_at", nextMidnight(d)),
+        ]);
+        if (app.error) throw app.error;
+        if (sheet.error) throw sheet.error;
+        return (app.count ?? 0) + (sheet.count ?? 0);
       }),
     );
 
-  const [thisWeek, lastWeek, newUsers, courts, todays, bookings, users, reviews] = await Promise.all([
+  const [thisWeek, lastWeek, newUsers, courts, todays, sheetTodays, bookings, users, reviews] = await Promise.all([
     perDay(monday),
     perDay(addDaysToDateString(monday, -7)),
     supabase.from("profiles").select("id", HEAD).is("deleted_at", null).gte("created_at", midnight(monday)),
@@ -98,7 +132,12 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       .in("status", LIVE_STATUSES)
       .gte("starts_at", midnight(today))
       .lt("starts_at", nextMidnight(today)),
-    getAdminBookings("all", 4),
+    supabase
+      .from("external_reservations")
+      .select("court_id, starts_at, ends_at")
+      .gte("starts_at", midnight(today))
+      .lt("starts_at", nextMidnight(today)),
+    supabase.from("bookings").select(BOOKING_SELECT).order("created_at", { ascending: false }).limit(4),
     supabase.rpc("admin_list_users", { p_limit: 4 }),
     supabase
       .from("reviews")
@@ -106,9 +145,9 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       .order("created_at", { ascending: false })
       .limit(4),
   ]);
-  for (const r of [newUsers, courts, todays, users, reviews]) if (r.error) throw r.error;
+  for (const r of [newUsers, courts, todays, sheetTodays, bookings, users, reviews]) if (r.error) throw r.error;
 
-  const rows = todays.data ?? [];
+  const rows = [...(todays.data ?? []), ...(sheetTodays.data ?? [])];
   const recentReviews = (reviews.data ?? []) as unknown as Array<{
     id: string;
     rating: number;
@@ -116,7 +155,7 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
     venue: { name: string };
   }>;
   const activity: Activity[] = [
-    ...bookings.map((b) => ({
+    ...((bookings.data ?? []) as unknown as AdminBooking[]).map((b) => ({
       id: b.id,
       kind: "booking" as const,
       title: `New booking by ${b.player?.full_name ?? "a player"}`,

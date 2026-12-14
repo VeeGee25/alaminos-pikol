@@ -77,9 +77,13 @@ async function AdminBookingsContent({ searchParams }: PageProps<"/admin/bookings
                     <Icon name="user" className="h-6 w-6 shrink-0 text-primary" />
                     <p className="break-words font-medium">{b.player?.full_name ?? "Unknown player"}</p>
                   </div>
-                  <p className="font-semibold tabular-nums">{peso(b.total_amount)}</p>
+                  <p className="font-semibold tabular-nums">{b.total_amount === null ? "—" : peso(b.total_amount)}</p>
                   <div>
-                    <Badge tone={statusTone(status)}>{statusLabel(status, "owner")}</Badge>
+                    {b.fromSheet ? (
+                      <Badge tone="neutral">From sheet</Badge>
+                    ) : (
+                      <Badge tone={statusTone(status)}>{statusLabel(status, "owner")}</Badge>
+                    )}
                   </div>
                 </li>
               );
