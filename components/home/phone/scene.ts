@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { scrollProgress, targetPose } from "./motion";
+import { scrollProgress, START, targetPose } from "./motion";
 
 const FOV = 30;
 /** Matches the CSS phone's tilt (rotate-6). */
 const ROLL = THREE.MathUtils.degToRad(-6);
-const THICKNESS = 18;
+const THICKNESS = 28;
 const DAMPING = 0.1;
 
 function roundedRect(w: number, h: number, r: number) {
@@ -81,7 +81,7 @@ function buildPhone(w: number, h: number, screen: THREE.Texture, colors: { ball:
 
   // Side buttons: volume on the left, power on the right.
   for (const [side, top, length] of [[-1, 112, 40], [-1, 176, 56], [1, 144, 80]]) {
-    add(new THREE.BoxGeometry(4, length, 7), metal, side * (w / 2 + 1), h / 2 - top - length / 2);
+    add(new THREE.BoxGeometry(4, length, 9), metal, side * (w / 2 + 1), h / 2 - top - length / 2);
   }
 
   const pad = 50;
@@ -124,7 +124,7 @@ function buildPhone(w: number, h: number, screen: THREE.Texture, colors: { ball:
 
 /**
  * Draws the phone into `canvas`, sized like `frame` (the CSS phone). It turns
- * as `area` scrolls past and tilts towards the mouse over it. Frames are only
+ * as it scrolls past and tilts towards the mouse over `area`. Frames are only
  * drawn while something is moving. Returns the clean-up.
  */
 export async function mountPhone({
@@ -175,10 +175,11 @@ export async function mountPhone({
   const draw = () => {
     raf = 0;
     if (!phone) return;
-    const box = area.getBoundingClientRect();
+    // Scroll is measured on the phone itself: on small screens it sits well below the section top.
+    const phoneBox = canvas.getBoundingClientRect();
     const target = still
-      ? { yaw: 0, pitch: 0 }
-      : targetPose(scrollProgress(box.top, box.height, window.innerHeight), mouse.x, mouse.y);
+      ? START
+      : targetPose(scrollProgress(phoneBox.top, phoneBox.height, window.innerHeight), mouse.x, mouse.y);
     // Start where the scroll already is, rather than swinging in.
     const ease = placed ? DAMPING : 1;
     placed = true;

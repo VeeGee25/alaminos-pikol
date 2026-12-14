@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PITCH, MAX_TURN, scrollProgress, targetPose } from "./motion";
+import { MAX_PITCH, MAX_TURN, scrollProgress, START, targetPose } from "./motion";
 
 describe("phone motion", () => {
   it("measures progress from entering to leaving the screen", () => {
@@ -9,9 +9,10 @@ describe("phone motion", () => {
     expect(scrollProgress(5000, 600, 800)).toBe(0);
   });
 
-  it("turns one way then the other as the page scrolls", () => {
-    expect(targetPose(0, 0, 0).yaw).toBeLessThan(0);
-    expect(targetPose(0.5, 0, 0).yaw).toBe(0);
+  it("starts facing the top left, then turns as the page scrolls", () => {
+    expect(targetPose(0, 0, 0)).toEqual(START);
+    expect(START.yaw).toBeLessThan(0);
+    expect(START.pitch).toBeLessThan(0);
     expect(targetPose(1, 0, 0).yaw).toBeGreaterThan(0);
   });
 
