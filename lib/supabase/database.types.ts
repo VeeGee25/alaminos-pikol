@@ -315,14 +315,14 @@ isOneToOne: false
                   ]
                 },"reviews": {
                   Row: {
-                    "author_id": string,"booking_id": string,"comment": string | null,"created_at": string,"hidden_at": string | null,"hidden_by": string | null,"id": string,"is_hidden": boolean,"owner_replied_at": string | null,"owner_reply": string | null,"rating": number,"updated_at": string,"venue_id": string
+                    "author_id": string,"booking_id": string | null,"comment": string | null,"created_at": string,"hidden_at": string | null,"hidden_by": string | null,"id": string,"is_hidden": boolean,"owner_replied_at": string | null,"owner_reply": string | null,"rating": number,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"booking_id": string,"comment"?: string | null,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"id"?: string,"is_hidden"?: boolean,"owner_replied_at"?: string | null,"owner_reply"?: string | null,"rating": number,"updated_at"?: string,"venue_id": string
+                    "author_id": string,"booking_id"?: string | null,"comment"?: string | null,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"id"?: string,"is_hidden"?: boolean,"owner_replied_at"?: string | null,"owner_reply"?: string | null,"rating": number,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "author_id"?: string,"booking_id"?: string,"comment"?: string | null,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"id"?: string,"is_hidden"?: boolean,"owner_replied_at"?: string | null,"owner_reply"?: string | null,"rating"?: number,"updated_at"?: string,"venue_id"?: string
+                    "author_id"?: string,"booking_id"?: string | null,"comment"?: string | null,"created_at"?: string,"hidden_at"?: string | null,"hidden_by"?: string | null,"id"?: string,"is_hidden"?: boolean,"owner_replied_at"?: string | null,"owner_reply"?: string | null,"rating"?: number,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -774,8 +774,8 @@ isOneToOne: false
 "submit_payment_proof":
 { Args: { "p_booking_id": string,"p_proof_path": string,"p_reference": string }; Returns: undefined
                            },
-"submit_review":
-{ Args: { "p_booking_id": string,"p_comment"?: string,"p_rating": number }; Returns: string
+"submit_venue_review":
+{ Args: { "p_venue_id": string,"p_comment"?: string,"p_rating": number }; Returns: string
                            },
 "venue_is_public":
 { Args: { "p_venue_id": string }; Returns: boolean

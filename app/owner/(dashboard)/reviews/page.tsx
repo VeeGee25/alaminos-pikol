@@ -33,7 +33,7 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
     <div className="space-y-5">
       <PageHeader
         title="Reviews"
-        description="Players rate your venue after they play. Your reply is public, under their review."
+        description="Ratings from players and visitors. Your reply is public, under their review."
       />
       {replied === "1" && <Alert tone="success">Reply posted. It&apos;s now public on your venue page.</Alert>}
 
@@ -64,7 +64,7 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
 
       {reviews.length === 0 ? (
         <Card className="text-center text-sm text-muted">
-          {tab === "needs_reply" ? "You've replied to every review. Nice!" : "No reviews yet. They show up here after players finish their bookings."}
+          {tab === "needs_reply" ? "You've replied to every review. Nice!" : "No reviews yet. They show up here as people rate your venue."}
         </Card>
       ) : (
         <ul className="space-y-3">
@@ -73,10 +73,15 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
               <Card className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                   <span>
-                    {r.venue.name} ·{" "}
-                    <Link href={`/owner/bookings/${r.booking.id}`} className="font-medium text-primary hover:underline">
-                      {r.booking.court.name}, {bookingTimeLabel(r.booking.starts_at, r.booking.ends_at)}
-                    </Link>
+                    {r.venue.name}
+                    {r.booking && (
+                      <>
+                        {" · "}
+                        <Link href={`/owner/bookings/${r.booking.id}`} className="font-medium text-primary hover:underline">
+                          {r.booking.court.name}, {bookingTimeLabel(r.booking.starts_at, r.booking.ends_at)}
+                        </Link>
+                      </>
+                    )}
                   </span>
                   {r.is_hidden && <Badge tone="neutral">Hidden by an admin</Badge>}
                 </div>

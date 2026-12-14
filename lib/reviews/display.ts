@@ -1,6 +1,6 @@
 /**
  * Review rules and labels shared by server and client code.
- * Mirrors public.submit_review.
+ * Mirrors public.submit_venue_review.
  */
 import type { BookingStatus, PaymentStatus } from "../bookings/status";
 

@@ -1,9 +1,9 @@
--- Phase 9 tests: who can review what, one review per booking, owner replies,
+-- Phase 9 tests: who can review, one review per account, owner replies,
 -- admin hiding, public reads and ratings.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(35);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -75,42 +75,32 @@ update public.bookings set is_no_show = true, no_show_marked_at = now() where id
 
 -- ---------------------------------------------------------------- who can review
 set local role authenticated;
-select pg_temp.act_as('a9000000-0000-0000-0000-000000000003');
-select throws_ok(format('select public.submit_review(%L, 5)', pg_temp.id('upcoming')), 'P0001',
-  'You can review the venue after your booking ends.', 'a booking that hasn''t ended can''t be reviewed');
-select throws_ok(format('select public.submit_review(%L, 5)', pg_temp.id('cancelled')), 'P0001',
-  'Only bookings you played can be reviewed.', 'a cancelled booking can''t be reviewed');
-select throws_ok(format('select public.submit_review(%L, 5)', pg_temp.id('noshow')), 'P0002', null,
-  'someone else''s booking can''t be reviewed');
-select throws_ok(format('select public.submit_review(%L, 6)', pg_temp.id('played')), 'P0001',
-  'Choose a rating from 1 to 5 stars.', 'ratings go from 1 to 5');
-select throws_ok(format('select public.submit_review(%L, 0)', pg_temp.id('played')), 'P0001', null, 'zero stars is refused');
-
-select pg_temp.act_as('a9000000-0000-0000-0000-000000000004');
-select throws_ok(format('select public.submit_review(%L, 1)', pg_temp.id('noshow')), 'P0001',
-  'This booking was marked as a no-show, so it can''t be reviewed.', 'no-shows can''t be reviewed');
-
 select pg_temp.act_as('a9000000-0000-0000-0000-000000000001');
-select throws_ok(format('select public.submit_review(%L, 5)', pg_temp.id('own')), 'P0001',
+select throws_ok('select public.submit_venue_review(''b9000000-0000-0000-0000-000000000001'', 5)', 'P0001',
   'You can''t review your own venue.', 'owners can''t review their own venue');
 
 select pg_temp.act_as('a9000000-0000-0000-0000-000000000003');
-select lives_ok(format('select public.submit_review(%L, 4, %L)', pg_temp.id('played'), '  Great lights, a bit hot at noon.  '),
-  'a player reviews a completed booking');
-select is((pg_temp.rev(pg_temp.id('played'))).comment, 'Great lights, a bit hot at noon.', 'the comment is trimmed');
-select is((pg_temp.rev(pg_temp.id('played'))).venue_id, 'b9000000-0000-0000-0000-000000000001'::uuid, 'the review is for the booking''s venue');
-select throws_ok(format('select public.submit_review(%L, 2)', pg_temp.id('played')), 'P0001',
-  'You already reviewed this booking.', 'one review per booking');
+select throws_ok('select public.submit_venue_review(''b9000000-0000-0000-0000-000000000001'', 6)', 'P0001',
+  'Choose a rating from 1 to 5 stars.', 'ratings go from 1 to 5');
+select throws_ok('select public.submit_venue_review(''b9000000-0000-0000-0000-000000000001'', 0)', 'P0001', null, 'zero stars is refused');
+select throws_ok('select public.submit_venue_review(gen_random_uuid(), 5)', 'P0002', null, 'the venue must exist');
+select lives_ok('select public.submit_venue_review(''b9000000-0000-0000-0000-000000000001'', 2)', 'a signed-in user reviews without a booking');
+select lives_ok('select public.submit_venue_review(''b9000000-0000-0000-0000-000000000001'', 4, ''  Great lights, a bit hot at noon.  '')',
+  'posting again edits the review');
+select is((select count(*)::int from public.reviews), 1, 'one review per account per venue');
+select is((select comment from public.reviews), 'Great lights, a bit hot at noon.', 'the comment is trimmed');
+select is((select rating::int from public.reviews), 4, 'the latest rating is kept');
 
 reset role;
-select ok((select body like 'Rita rated Review Courts 4 out of 5: "Great lights%' from public.notifications
-  where user_id = 'a9000000-0000-0000-0000-000000000001' and type = 'review_new'),
-  'the owner is notified with the rating and comment');
+-- The rest of the tests find this review by the played booking.
+update public.reviews set booking_id = pg_temp.id('played') where venue_id = 'b9000000-0000-0000-0000-000000000001';
+select is((select count(*)::int from public.notifications
+  where user_id = 'a9000000-0000-0000-0000-000000000001' and type = 'review_new'), 1,
+  'the owner is notified once, not for edits');
 update public.profiles set is_suspended = true where id = 'a9000000-0000-0000-0000-000000000004';
-update public.bookings set is_no_show = false where id = pg_temp.id('noshow');
 set local role authenticated;
 select pg_temp.act_as('a9000000-0000-0000-0000-000000000004');
-select throws_ok(format('select public.submit_review(%L, 1)', pg_temp.id('noshow')), '42501', null,
+select throws_ok('select public.submit_venue_review(''b9000000-0000-0000-0000-000000000001'', 1)', '42501', null,
   'suspended players can''t review');
 
 -- ---------------------------------------------------------------- reads

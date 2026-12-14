@@ -49,14 +49,25 @@ function StarPicker({ value, onChange, error }: { value: number; onChange: (n: n
   );
 }
 
-/** Player: rate the venue after playing. */
-export function ReviewForm({ bookingId, venueName }: { bookingId: string; venueName: string }) {
+/** Rate a venue, or edit the rating you gave it. */
+export function ReviewForm({
+  venueId,
+  venueName,
+  returnTo,
+  existing,
+}: {
+  venueId: string;
+  venueName: string;
+  returnTo: string;
+  existing?: { rating: number; comment: string | null } | null;
+}) {
   const [state, action] = useActionState<FormState, FormData>(submitReview, {});
-  const [rating, setRating] = useState(() => Number(state.values?.rating) || 0);
+  const [rating, setRating] = useState(() => Number(state.values?.rating) || existing?.rating || 0);
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
-      <input type="hidden" name="booking_id" value={bookingId} />
+      <input type="hidden" name="venue_id" value={venueId} />
+      <input type="hidden" name="return_to" value={returnTo} />
       <StarPicker value={rating} onChange={setRating} error={state.fieldErrors?.rating?.[0]} />
       <TextareaField
         id="review-comment"
@@ -65,12 +76,14 @@ export function ReviewForm({ bookingId, venueName }: { bookingId: string; venueN
         rows={3}
         maxLength={MAX_REVIEW_COMMENT}
         placeholder={`How was ${venueName}? Court surface, lights, staff, parking…`}
-        defaultValue={state.values?.comment}
+        defaultValue={state.values?.comment ?? existing?.comment ?? ""}
         errors={state.fieldErrors?.comment}
       />
-      <p className="text-xs text-muted">Your review is public with your first name. You can review each booking once.</p>
+      <p className="text-xs text-muted">
+        Your review is public with your first name. One review per venue; posting again replaces it.
+      </p>
       <SubmitButton disabled={!rating} pendingText="Posting…">
-        Post review
+        {existing ? "Update review" : "Post review"}
       </SubmitButton>
     </form>
   );

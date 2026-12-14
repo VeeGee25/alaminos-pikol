@@ -11,7 +11,11 @@ import { cn } from "@/lib/cn";
 import { PhotoViewer } from "@/components/venues/PhotoViewer";
 import { VenueMap } from "@/components/venues/VenueMap";
 import { RatingSummary, ReviewItem } from "@/components/reviews/ReviewBits";
-import { getVenueRating, getVenueReviews } from "@/lib/reviews/queries";
+import { ReviewForm } from "@/components/reviews/ReviewForms";
+import { Alert } from "@/components/ui/Alert";
+import { getSessionProfile } from "@/lib/auth/guards";
+import { getMyReviewForVenue, getVenueRating, getVenueReviews } from "@/lib/reviews/queries";
+import { createClient } from "@/lib/supabase/server";
 import { groupedHours, isOpen24x7, rateLegend } from "@/lib/schedule";
 import { venuePhotoUrl } from "@/lib/storage";
 import { amenityLabel, cancellationPolicyText, directionsUrl } from "@/lib/venues/constants";
@@ -123,9 +127,42 @@ function CourtCard({ court, slug, selected }: { court: Court; slug: string; sele
   );
 }
 
+/** The review form, or a way to log in first. The venue's owner gets neither. */
+async function WriteReview({ venueId, venueName, slug }: { venueId: string; venueName: string; slug: string }) {
+  const returnTo = `/venues/${slug}`;
+  const session = await getSessionProfile();
+  if (!session) {
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">Played at {venueName}? Log in to rate it and leave a comment.</p>
+        <LinkButton href={`/login?next=${encodeURIComponent(returnTo)}`} variant="secondary">
+          <Icon name="pencil" className="h-4 w-4" />
+          Write a review
+        </LinkButton>
+      </Card>
+    );
+  }
+  const supabase = await createClient();
+  const { data: owned } = await supabase
+    .from("venues")
+    .select("id")
+    .eq("id", venueId)
+    .eq("owner_id", session.userId)
+    .maybeSingle();
+  if (owned) return null;
+  const mine = await getMyReviewForVenue(venueId, session.userId);
+  return (
+    <Card className="space-y-3">
+      <h3 className="font-semibold">{mine ? "Your review" : `Rate ${venueName}`}</h3>
+      {mine?.is_hidden && <p className="text-xs text-muted">An admin hid your review, so it isn&apos;t shown here.</p>}
+      <ReviewForm venueId={venueId} venueName={venueName} returnTo={returnTo} existing={mine} />
+    </Card>
+  );
+}
+
 async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">) {
   const { slug } = await params;
-  const { court: courtParam } = await searchParams;
+  const { court: courtParam, reviewed } = await searchParams;
   const detail = await getPublicVenue(slug);
   if (!detail) notFound();
   const { venue, photos, courts } = detail;
@@ -217,17 +254,15 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
               </SectionTitle>
               {reviews.length > 0 && <RatingSummary avg={rating.avg} count={rating.count} />}
             </div>
+            {reviewed === "1" && <Alert tone="success">Thanks! Your review is posted.</Alert>}
+            <Suspense fallback={null}>
+              <WriteReview venueId={venue.id} venueName={venue.name} slug={venue.slug} />
+            </Suspense>
             {reviews.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-card bg-primary-light/50 px-5 py-8 text-center">
                 <Icon name="chat" className="h-12 w-12 text-muted" />
                 <p className="text-lg font-semibold">No reviews yet</p>
                 <p className="text-muted">Be the first to share your experience at {venue.name}.</p>
-                {/* Reviews are written from a past booking. */}
-                <LinkButton href="/bookings" variant="secondary" className="mt-2">
-                  <Icon name="pencil" className="h-4 w-4" />
-                  Write a review
-                </LinkButton>
-                <p className="text-xs text-muted">You can review after you&apos;ve played here.</p>
               </div>
             ) : (
               <Card>

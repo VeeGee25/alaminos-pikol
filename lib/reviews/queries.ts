@@ -37,21 +37,29 @@ export async function getVenueRatings(venueIds: string[]): Promise<Map<string, {
   return map;
 }
 
-/** The caller's review of one booking, if they wrote one. */
-export async function getMyReviewForBooking(bookingId: string): Promise<ReviewRow | null> {
+/** The user's review of one venue (their latest), if they wrote one. */
+export async function getMyReviewForVenue(venueId: string, userId: string): Promise<ReviewRow | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("reviews").select("*").eq("booking_id", bookingId).maybeSingle();
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("*")
+    .eq("venue_id", venueId)
+    .eq("author_id", userId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(1)
+    .maybeSingle();
   if (error) throw error;
   return data;
 }
 
 const OWNER_SELECT =
-  "*, venue:venues!inner(id, name, slug, owner_id), author:profiles!reviews_author_id_fkey(full_name), booking:bookings!inner(id, starts_at, ends_at, court:courts!inner(name))" as const;
+  "*, venue:venues!inner(id, name, slug, owner_id), author:profiles!reviews_author_id_fkey(full_name), booking:bookings(id, starts_at, ends_at, court:courts!inner(name))" as const;
 
 export type OwnerReview = ReviewRow & {
   venue: { id: string; name: string; slug: string; owner_id: string };
   author: { full_name: string | null } | null;
-  booking: { id: string; starts_at: string; ends_at: string; court: { name: string } };
+  booking: { id: string; starts_at: string; ends_at: string; court: { name: string } } | null;
 };
 
 export type OwnerReviewTab = "needs_reply" | "all";

@@ -27,7 +27,7 @@ import {
 import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
 import { getSessionForBooking } from "@/lib/open-play/queries";
 import { reviewEligibility } from "@/lib/reviews/display";
-import { getMyReviewForBooking } from "@/lib/reviews/queries";
+import { getMyReviewForVenue } from "@/lib/reviews/queries";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
@@ -51,7 +51,7 @@ async function BookingDetail({ params, searchParams }: Props) {
   const cancel = playerCancelState(status, booking.starts_at, venue.cancellation_cutoff_hours, now);
   const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
   const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
-  const myReview = ended && live ? await getMyReviewForBooking(booking.id) : null;
+  const myReview = ended && live ? await getMyReviewForVenue(venue.id, userId) : null;
   const review = reviewEligibility(
     {
       status,
@@ -132,7 +132,7 @@ async function BookingDetail({ params, searchParams }: Props) {
             <h2 className="font-semibold">How was {venue.name}?</h2>
             <p className="text-sm text-muted">Your review helps other players pick a court.</p>
           </div>
-          <ReviewForm bookingId={booking.id} venueName={venue.name} />
+          <ReviewForm venueId={venue.id} venueName={venue.name} returnTo={`/bookings/${booking.id}`} />
         </Card>
       )}
       {myReview && (

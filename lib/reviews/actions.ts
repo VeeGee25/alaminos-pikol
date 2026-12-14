@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
@@ -20,7 +20,7 @@ function str(fd: FormData, key: string): string {
 }
 
 const reviewSchema = z.object({
-  booking_id: z.guid(),
+  venue_id: z.guid(),
   rating: z.coerce
     .number({ error: "Choose a rating from 1 to 5 stars." })
     .int("Choose a rating from 1 to 5 stars.")
@@ -29,19 +29,20 @@ const reviewSchema = z.object({
   comment: z.string().trim().max(MAX_REVIEW_COMMENT, "Keep the comment under 1,000 characters."),
 });
 
-/** Player reviews the venue of a completed booking. */
+/** Any signed-in user posts, or edits, their review of a venue. */
 export async function submitReview(_prev: FormState, fd: FormData): Promise<FormState> {
-  const values = { booking_id: str(fd, "booking_id"), rating: str(fd, "rating"), comment: str(fd, "comment") };
+  const values = { venue_id: str(fd, "venue_id"), rating: str(fd, "rating"), comment: str(fd, "comment") };
+  const back = safeNextPath(str(fd, "return_to") || "/venues");
   const session = await getSessionProfile();
-  if (!session) redirect(`/login?next=${encodeURIComponent(`/bookings/${values.booking_id}`)}`);
+  if (!session) redirect(`/login?next=${encodeURIComponent(back)}`);
 
   const parsed = reviewSchema.safeParse(values);
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[]>, values };
   }
   const supabase = await createClient();
-  const { error } = await supabase.rpc("submit_review", {
-    p_booking_id: parsed.data.booking_id,
+  const { error } = await supabase.rpc("submit_venue_review", {
+    p_venue_id: parsed.data.venue_id,
     p_rating: parsed.data.rating,
     p_comment: parsed.data.comment || undefined,
   });
@@ -49,7 +50,9 @@ export async function submitReview(_prev: FormState, fd: FormData): Promise<Form
     refresh();
     return { error: dbMessage(error), values };
   }
-  redirect(`/bookings/${parsed.data.booking_id}?reviewed=1`);
+  // The home page cards show the average.
+  revalidatePath("/");
+  redirect(`${back}${back.includes("?") ? "&" : "?"}reviewed=1`);
 }
 
 const replySchema = z.object({
