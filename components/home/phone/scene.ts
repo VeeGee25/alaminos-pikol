@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { scrollProgress, START, targetPose } from "./motion";
+import { scrollTurn, START, targetPose } from "./motion";
 
 const FOV = 30;
 /** Matches the CSS phone's tilt (rotate-6). */
@@ -179,7 +179,7 @@ export async function mountPhone({
     const phoneBox = canvas.getBoundingClientRect();
     const target = still
       ? START
-      : targetPose(scrollProgress(phoneBox.top, phoneBox.height, window.innerHeight), mouse.x, mouse.y);
+      : targetPose(scrollTurn(phoneBox.top, phoneBox.height, window.innerHeight), mouse.x, mouse.y);
     // Start where the scroll already is, rather than swinging in.
     const ease = placed ? DAMPING : 1;
     placed = true;

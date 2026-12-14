@@ -4,9 +4,13 @@
 export const START = { yaw: -0.6, pitch: -0.22 };
 /** Where scrolling on takes it: just past facing forward. */
 export const END = { yaw: 0.35, pitch: 0.06 };
-/** It holds the first pose until this far through the scroll (about centred on screen), then turns until `TURN_TO`. */
-const TURN_FROM = 0.45;
-const TURN_TO = 0.85;
+/**
+ * It holds the first pose while the section is being viewed, and turns only as
+ * the phone leaves: from when its middle is this high on screen (share of the
+ * viewport, from the top) until it reaches `TURN_TO`.
+ */
+const TURN_FROM = 0.4;
+const TURN_TO = 0.05;
 /** Extra turn from the mouse at the far edge of the section. */
 export const MOUSE_TURN = 0.2;
 /** The phone never turns further than this, so the screen stays readable. */
@@ -15,16 +19,16 @@ export const MAX_PITCH = 0.3;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-/** 0 as the element's top enters the bottom of the screen, 1 as its bottom leaves the top. */
-export function scrollProgress(top: number, height: number, viewport: number) {
-  return clamp((viewport - top) / (viewport + height), 0, 1);
+/** How far the turn has gone, 0..1, for an element at `top` (viewport px). */
+export function scrollTurn(top: number, height: number, viewport: number) {
+  const middle = (top + height / 2) / viewport;
+  return clamp((TURN_FROM - middle) / (TURN_FROM - TURN_TO), 0, 1);
 }
 
 /** Where the phone should point. `mouseX`/`mouseY` run -1..1 across the section; 0 is the middle. */
-export function targetPose(progress: number, mouseX: number, mouseY: number) {
-  const t = clamp((progress - TURN_FROM) / (TURN_TO - TURN_FROM), 0, 1);
+export function targetPose(turn: number, mouseX: number, mouseY: number) {
   return {
-    yaw: clamp(START.yaw + (END.yaw - START.yaw) * t + mouseX * MOUSE_TURN, -MAX_TURN, MAX_TURN),
-    pitch: clamp(START.pitch + (END.pitch - START.pitch) * t + mouseY * 0.12, -MAX_PITCH, MAX_PITCH),
+    yaw: clamp(START.yaw + (END.yaw - START.yaw) * turn + mouseX * MOUSE_TURN, -MAX_TURN, MAX_TURN),
+    pitch: clamp(START.pitch + (END.pitch - START.pitch) * turn + mouseY * 0.12, -MAX_PITCH, MAX_PITCH),
   };
 }

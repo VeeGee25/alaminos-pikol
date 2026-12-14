@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PITCH, MAX_TURN, scrollProgress, START, targetPose } from "./motion";
+import { MAX_PITCH, MAX_TURN, scrollTurn, START, targetPose } from "./motion";
 
 describe("phone motion", () => {
-  it("measures progress from entering to leaving the screen", () => {
-    expect(scrollProgress(800, 600, 800)).toBe(0);
-    expect(scrollProgress(-600, 600, 800)).toBe(1);
-    expect(scrollProgress(100, 600, 800)).toBe(0.5);
-    expect(scrollProgress(5000, 600, 800)).toBe(0);
+  it("holds the first pose while the phone is in view", () => {
+    expect(scrollTurn(800, 600, 800)).toBe(0); // entering
+    expect(scrollTurn(100, 600, 800)).toBe(0); // centred
+    expect(scrollTurn(20, 600, 800)).toBe(0); // a bit past centre
+  });
+
+  it("finishes turning as the phone leaves", () => {
+    expect(scrollTurn(-150, 600, 800)).toBeGreaterThan(0);
+    expect(scrollTurn(-600, 600, 800)).toBe(1);
   });
 
   it("starts facing the top left, then turns as the page scrolls", () => {
