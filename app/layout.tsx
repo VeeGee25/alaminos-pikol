@@ -7,6 +7,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { AccountBanners } from "@/components/layout/AccountBanners";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -36,15 +37,19 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Header />
-        <Suspense fallback={null}>
-          <AccountBanners />
-        </Suspense>
+        <SiteChrome>
+          <Header />
+          <Suspense fallback={null}>
+            <AccountBanners />
+          </Suspense>
+        </SiteChrome>
         <main id="main" className="flex-1">
           {children}
         </main>
-        <Footer />
-        <MobileNav />
+        <SiteChrome>
+          <Footer />
+          <MobileNav />
+        </SiteChrome>
         {modal}
         <ServiceWorkerRegister />
       </body>

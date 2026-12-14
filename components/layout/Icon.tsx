@@ -23,6 +23,10 @@ const paths = {
   lock: "M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0V7a4 4 0 0 1 8 0v3m-4 4v3",
   eye: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   eyeOff: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16",
+  court: "M3 5h18v14H3zm9 0v14M3 12h5m8 0h5M8 5v14m8-14v14",
+  chart: "M5 20v-7m7 7V4m7 16V9",
+  plus: "M12 5v14M5 12h14",
+  bolt: "M13 3 5 13h6l-1 8 8-10h-6z",
 } as const;
 
 export type IconName = keyof typeof paths;
