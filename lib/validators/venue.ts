@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AMENITY_KEYS } from "@/lib/venues/constants";
-import { normalizePhMobile } from "./profile";
+import { fullNameSchema, mobileSchema, normalizePhMobile } from "./profile";
 
 const optionalText = (max: number) =>
   z
@@ -49,6 +49,13 @@ export const ownerApplicationSchema = z.object({
 export const reviewNoteSchema = z.object({
   id: z.guid(),
   note: z.string().trim().max(1000),
+});
+
+/** An admin creating a court owner's account. */
+export const ownerInviteSchema = z.object({
+  full_name: fullNameSchema,
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
+  mobile_number: mobileSchema,
 });
 
 // ---------------------------------------------------------------- venues

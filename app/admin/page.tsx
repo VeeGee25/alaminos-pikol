@@ -260,8 +260,8 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
           <PanelHeader title="Quick Actions" icon="bolt" />
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              { href: "/owner/venues/new", label: "Add Venue", icon: "plus" as const },
-              { href: "/admin/users?role=player", label: "Add Court Owner", icon: "users" as const },
+              { href: "/admin/venues/new", label: "Add Venue", icon: "plus" as const },
+              { href: "/admin/owners/new", label: "Add Court Owner", icon: "users" as const },
               { href: "/admin/bookings", label: "View Bookings", icon: "calendar" as const },
             ].map((a, i) => (
               <Link

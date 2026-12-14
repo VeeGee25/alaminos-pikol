@@ -6,6 +6,7 @@ interface Item {
   label: string;
   icon: IconName;
   exact?: boolean;
+  also?: string[];
 }
 
 const GROUPS: Array<{ title: string | null; items: Item[] }> = [
@@ -13,7 +14,7 @@ const GROUPS: Array<{ title: string | null; items: Item[] }> = [
   {
     title: "Manage",
     items: [
-      { href: "/admin/applications", label: "Court Owners", icon: "users" },
+      { href: "/admin/applications", label: "Court Owners", icon: "users", also: ["/admin/owners"] },
       { href: "/admin/venues", label: "Courts", icon: "court" },
       { href: "/admin/bookings", label: "Bookings", icon: "calendar" },
       { href: "/admin/users", label: "Users", icon: "user" },
@@ -47,6 +48,7 @@ export function AdminSidebarNav() {
                 <NavLink
                   href={item.href}
                   exact={item.exact}
+                  also={item.also}
                   className="flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm font-medium transition-colors [@media(max-height:720px)]:min-h-9"
                   activeClassName={active}
                   inactiveClassName={inactive}
@@ -73,6 +75,7 @@ export function AdminMobileNav() {
             <NavLink
               href={item.href}
               exact={item.exact}
+              also={item.also}
               className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium"
               activeClassName={active}
               inactiveClassName={inactive}

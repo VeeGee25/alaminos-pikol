@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { createVenue } from "@/lib/owner/actions";
 import { Field } from "@/components/ui/Field";
@@ -10,12 +10,21 @@ import { TextareaField } from "@/components/ui/Textarea";
 import { BarangayInput } from "./BarangayInput";
 import { LocationPicker } from "./LocationPicker";
 
-export function NewVenueForm() {
-  const [state, action] = useActionState<FormState, FormData>(createVenue, {});
+interface Props {
+  /** Admins pass their own action to create the venue for an owner. */
+  submit?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  /** Extra first field, such as the owner picker. */
+  children?: (state: FormState) => ReactNode;
+  note?: string;
+}
+
+export function NewVenueForm({ submit = createVenue, children, note = "Your venue stays hidden until you publish it." }: Props) {
+  const [state, action] = useActionState<FormState, FormData>(submit, {});
   const v = state.values ?? {};
   return (
     <form action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
+      {children?.(state)}
       <Field name="name" label="Venue name" required defaultValue={v.name} errors={state.fieldErrors?.name} />
       <BarangayInput defaultValue={v.barangay} errors={state.fieldErrors?.barangay} />
       <Field
@@ -52,7 +61,7 @@ export function NewVenueForm() {
       <SubmitButton size="lg" fullWidth pendingText="Creating…">
         Create venue
       </SubmitButton>
-      <p className="text-center text-xs text-muted">Your venue stays hidden until you publish it.</p>
+      <p className="text-center text-xs text-muted">{note}</p>
     </form>
   );
 }

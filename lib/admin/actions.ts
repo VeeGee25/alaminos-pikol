@@ -6,10 +6,12 @@ import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import type { FormState } from "@/lib/auth/actions";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { slugify } from "@/lib/slug";
 import { BUCKETS } from "@/lib/storage";
 import { safeNextPath } from "@/lib/validators/auth";
-import { reviewNoteSchema } from "@/lib/validators/venue";
+import { ownerInviteSchema, reviewNoteSchema, venueCreateSchema } from "@/lib/validators/venue";
 
 function str(fd: FormData, key: string): string {
   const v = fd.get(key);
@@ -154,4 +156,81 @@ export async function setUserRole(_prev: FormState, fd: FormData): Promise<FormS
   if (error) return { error: dbMessage(error) };
   refresh();
   return { message: `Role changed to ${role.data}.` };
+}
+
+/**
+ * Create a court owner's account and email them a link to set their password.
+ * The admin never sets or sees one.
+ */
+export async function inviteCourtOwner(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/owners/new");
+  const values = { full_name: str(fd, "full_name"), email: str(fd, "email"), mobile_number: str(fd, "mobile_number") };
+  const parsed = ownerInviteSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  const { full_name, email, mobile_number } = parsed.data;
+
+  const service = createAdminClient();
+  if (!service) return { error: "Invites aren't set up: the server is missing SUPABASE_SERVICE_ROLE_KEY.", values };
+  const { data, error } = await service.auth.admin.inviteUserByEmail(email, { data: { full_name } });
+  if (error) {
+    if (error.code === "email_exists") {
+      return { error: "That email already has an account. Find it under Users and choose Make owner.", values };
+    }
+    if (error.code === "over_email_send_rate_limit") {
+      return { error: "Too many emails were sent just now. Try again later.", values };
+    }
+    return { error: "Could not send the invite. Please try again.", values };
+  }
+
+  // The role goes through the admin's own session, so the database checks who is asking.
+  const supabase = await createClient();
+  const results = await Promise.all([
+    supabase.rpc("admin_set_user_role", { p_user_id: data.user.id, p_role: "owner" }),
+    service.from("profiles").update({ full_name, mobile_number }).eq("id", data.user.id),
+  ]);
+  if (results.some((r) => r.error)) {
+    return { error: "The invite was sent, but the account isn't fully set up. Check it under Users." };
+  }
+  redirect(`/admin/venues/new?owner=${data.user.id}&invited=1`);
+}
+
+/** Add a venue that belongs to the chosen owner. It stays unpublished until they finish it. */
+export async function createVenueForOwner(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/venues/new");
+  const values = Object.fromEntries(
+    ["owner_id", "name", "barangay", "address", "contact_number", "description", "lat", "lng"].map((k) => [k, str(fd, k)]),
+  );
+  const parsed = venueCreateSchema.safeParse(values);
+  const owner = z.guid().safeParse(values.owner_id);
+  if (!parsed.success || !owner.success) {
+    return {
+      fieldErrors: {
+        ...(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors),
+        ...(owner.success ? {} : { owner_id: ["Pick the court owner."] }),
+      },
+      values,
+    };
+  }
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const base = slugify(v.name);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const slug =
+      attempt === 0 ? base : attempt < 5 ? `${base}-${attempt + 1}` : `${base}-${Math.random().toString(36).slice(2, 7)}`;
+    const { error } = await supabase.rpc("admin_create_venue", {
+      p_owner_id: owner.data,
+      p_name: v.name,
+      p_slug: slug,
+      p_barangay: v.barangay,
+      p_address: v.address,
+      p_lat: v.lat!,
+      p_lng: v.lng!,
+      p_contact_number: v.contact_number ?? undefined,
+      p_description: v.description ?? undefined,
+    });
+    if (!error) redirect("/admin/venues?created=1");
+    if (error.code !== "23505") return { error: dbMessage(error), values };
+  }
+  return { error: "Could not create the venue. Please try again.", values };
 }

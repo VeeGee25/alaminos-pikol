@@ -6,6 +6,7 @@ import { VenueDeleteForm, VenueSuspendForm } from "@/components/admin/Moderation
 import { Alert } from "@/components/ui/Alert";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminVenues, type AdminVenueFilter } from "@/lib/admin/queries";
@@ -22,7 +23,7 @@ const FILTERS: Array<{ value: AdminVenueFilter; label: string }> = [
 
 async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) {
   await requireRole("admin", "/admin/venues");
-  const { filter: raw, deleted } = await searchParams;
+  const { filter: raw, deleted, created } = await searchParams;
   const filter = FILTERS.find((f) => f.value === raw)?.value ?? "all";
   const venues = await getAdminVenues(filter);
   const returnTo = filter === "all" ? "/admin/venues" : `/admin/venues?filter=${filter}`;
@@ -30,13 +31,21 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">Venues</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">Venues</h1>
+          <Link href="/admin/venues/new" className={buttonClasses()}>
+            Add venue
+          </Link>
+        </div>
         <p className="text-muted">
           Suspending a venue hides it from search, the map and its public page, and stops new bookings. Bookings already
           made stay, and the owner is notified. Deleting is for good: a venue that was never booked is removed, and one
           with bookings is hidden for good, its upcoming bookings cancelled and past ones kept for the records.
         </p>
       </div>
+      {created === "1" && (
+        <Alert tone="success">Venue added as a draft. The owner sets up courts, prices and payment, then publishes it.</Alert>
+      )}
       {deleted === "venue" && <Alert tone="success">Venue deleted. The owner was notified.</Alert>}
       {deleted === "archived" && (
         <Alert tone="success">

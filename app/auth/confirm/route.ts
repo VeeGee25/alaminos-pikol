@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=link_expired", origin));
   }
 
-  const target = type === "recovery" ? "/update-password" : next;
+  const target = type === "recovery" || type === "invite" ? "/update-password" : next;
   const destination = await destinationAfterAuth(supabase, data.user.id, target);
   return NextResponse.redirect(new URL(destination, origin));
 }

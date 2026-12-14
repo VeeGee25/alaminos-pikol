@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { ReviewForm } from "@/components/admin/ReviewForm";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { formatManila } from "@/lib/time";
@@ -76,8 +78,11 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Owner applications</h1>
+        <Link href="/admin/owners/new" className={buttonClasses()}>
+          Add court owner
+        </Link>
       </div>
       {done === "approved" && <Alert tone="success">Approved. They can now list venues.</Alert>}
       {done === "rejected" && <Alert tone="success">Rejected. The applicant will see your note.</Alert>}

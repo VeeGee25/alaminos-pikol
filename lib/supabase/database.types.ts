@@ -1,4 +1,4 @@
-﻿
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -401,6 +401,9 @@ isOneToOne: false
 { Args: { "p_weeks"?: number }; Returns: {
               "bookings": number,"cancelled": number,"hours": number,"no_shows": number,"paid_amount": number,"venue_id": string,"venue_name": string,"week_start": string
             }[]
+                           },
+"admin_create_venue":
+{ Args: { "p_address": string,"p_barangay": string,"p_contact_number"?: string,"p_description"?: string,"p_lat": number,"p_lng": number,"p_name": string,"p_owner_id": string,"p_slug": string }; Returns: string
                            },
 "admin_delete_review":
 { Args: { "p_review_id": string }; Returns: undefined
