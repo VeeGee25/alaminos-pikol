@@ -3,7 +3,9 @@ import { dayTab } from "@/lib/home/preview";
 import { addDaysToDateString } from "@/lib/time";
 
 /**
- * Illustration of the court booking flow, shown on the home page when no
+ * Not used at the moment: kept for later.
+ *
+ * Illustration of the court booking flow, shown when no
  * venue is live yet (otherwise LiveBookingPreview shows a real court). The
  * days are the real coming week; the hours are sample data. Not interactive.
  */

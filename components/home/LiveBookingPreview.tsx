@@ -37,7 +37,9 @@ function Swatch({ className }: { className: string }) {
 }
 
 /**
- * The home page booking card with real courts: pick a venue and court, a day,
+ * Not used at the moment: kept for later.
+ *
+ * A booking card with real courts: pick a venue and court, a day,
  * then a start hour and an end hour to select the whole run (every hour in
  * between must be free, up to 12). "Book now" opens the court's booking page
  * with those hours picked. Updates live from the court's broadcast topic,
