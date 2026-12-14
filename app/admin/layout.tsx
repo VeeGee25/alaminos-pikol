@@ -1,4 +1,5 @@
 import { AdminSearch } from "@/components/admin/AdminSearch";
+import { LiveAdminData } from "@/components/admin/LiveAdminData";
 import type { NavGroup } from "@/components/dashboard/DashboardNav";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
@@ -26,6 +27,7 @@ const NAV: NavGroup[] = [
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <DashboardShell role="admin" label="Admin" home="/admin" groups={NAV} search={<AdminSearch />}>
+      <LiveAdminData />
       {children}
     </DashboardShell>
   );
