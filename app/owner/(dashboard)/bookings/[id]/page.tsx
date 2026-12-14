@@ -25,6 +25,8 @@ import {
 import { peso } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { EditorSection } from "@/components/owner/EditorSection";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -59,7 +61,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             <p className="text-sm text-muted">
               {booking.court.venue.name} · {booking.court.name}
             </p>
-            <h1 className="text-xl font-bold">{bookingTimeLabel(booking.starts_at, booking.ends_at)}</h1>
+            <h2 className="text-xl font-bold">{bookingTimeLabel(booking.starts_at, booking.ends_at)}</h2>
           </div>
           <BookingStatusBadge status={status} audience="owner" />
         </div>
@@ -112,8 +114,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
         )}
       </Card>
 
-      <Card className="space-y-3">
-        <h2 className="font-semibold">Player</h2>
+      <EditorSection id="player" icon="user" title="Player">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-muted">Name</dt>
@@ -145,14 +146,15 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             </div>
           )}
         </dl>
-      </Card>
+      </EditorSection>
 
       {(status === "accepted" || status === "auto_accepted") && booking.payment_status !== "not_applicable" && (
-        <Card className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Payment</h2>
-            <PaymentStatusBadge status={booking.payment_status} />
-          </div>
+        <EditorSection
+          id="payment"
+          icon="wallet"
+          title="Payment"
+          action={<PaymentStatusBadge status={booking.payment_status} />}
+        >
           <p className="text-sm">
             {PAYMENT_METHOD_LABELS[booking.payment_method]} · <span className="font-semibold">{peso(booking.total_amount)}</span>
             {booking.payment_method === "gcash_qr" && booking.payment_status === "unpaid" && new Date(booking.starts_at) > now && (
@@ -160,7 +162,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             )}
           </p>
           <OwnerPaymentPanel booking={booking} now={now} returnTo={`/owner/bookings/${booking.id}`} />
-        </Card>
+        </EditorSection>
       )}
     </div>
   );
@@ -169,9 +171,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
 export default function OwnerBookingPage(props: Props) {
   return (
     <div className="space-y-4">
-      <Link href="/owner/bookings" className="text-sm font-medium text-primary hover:underline">
-        ← Bookings
-      </Link>
+      <PageHeader title="Booking" back={{ href: "/owner/bookings", label: "Bookings" }} />
       <Suspense fallback={<PageSkeleton />}>
         <OwnerBookingDetail {...props} />
       </Suspense>

@@ -7,7 +7,7 @@ import { Icon } from "@/components/layout/Icon";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { notificationAction, type NotificationType } from "@/lib/notifications/display";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 
 interface Props {
   userId: string;
@@ -122,13 +122,13 @@ export function NotificationBell({ userId, initialCount }: Props) {
             </Link>
             {toast.body && <p className="mt-0.5 text-muted">{toast.body}</p>}
             {toast.cta && (
-              <Link
+              <LinkButton
                 href={toast.link ?? "/notifications"}
                 onClick={() => setToast(null)}
-                className={buttonClasses({ className: "mt-2 min-h-10 px-4" })}
+                className="mt-2 min-h-10 px-4"
               >
                 {toast.cta}
-              </Link>
+              </LinkButton>
             )}
           </div>
           <button

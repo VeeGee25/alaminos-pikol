@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { PageContainer } from "@/components/layout/Container";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
@@ -10,12 +9,12 @@ export default function NotFound() {
         <h1 className="text-3xl font-bold">Page not found</h1>
         <p className="text-muted">The page you&apos;re looking for doesn&apos;t exist or is no longer available.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/" className={buttonClasses()}>
+          <LinkButton href="/">
             Go home
-          </Link>
-          <Link href="/venues" className={buttonClasses({ variant: "secondary" })}>
+          </LinkButton>
+          <LinkButton href="/venues" variant="secondary">
             Browse venues
-          </Link>
+          </LinkButton>
         </div>
       </div>
     </PageContainer>

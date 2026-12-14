@@ -99,36 +99,24 @@ function DayHours({
     onChange([...ranges, { start, end: start + 2 }]);
   }
 
+  const closed = ranges.length === 0;
+
   return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="w-28 font-semibold">{name}</p>
-        <div className="flex flex-wrap gap-1">
-          <Button
-            variant="ghost"
-            className={cn("min-h-9 px-3 text-xs", is24 && "bg-primary-light")}
-            aria-pressed={is24}
-            onClick={() => onChange([{ start: 0, end: 24 }])}
-          >
-            Open 24 hours
-          </Button>
-          <Button
-            variant="ghost"
-            className={cn("min-h-9 px-3 text-xs", ranges.length === 0 && "bg-primary-light")}
-            aria-pressed={ranges.length === 0}
-            onClick={() => onChange([])}
-          >
-            Closed
-          </Button>
-          <Button variant="ghost" className="min-h-9 px-3 text-xs" onClick={onCopyToAll}>
-            Copy to all days
-          </Button>
-        </div>
-      </div>
-      {ranges.length === 0 ? (
-        <p className="mt-1 text-sm text-muted">Closed</p>
+    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 py-2">
+      <label className="flex min-h-11 w-36 cursor-pointer items-center gap-3 font-semibold">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-primary"
+          checked={!closed}
+          aria-label={`${name} open`}
+          onChange={(e) => onChange(e.target.checked ? [{ start: 6, end: 22 }] : [])}
+        />
+        {name}
+      </label>
+      {closed ? (
+        <p className="flex min-h-11 flex-1 items-center text-sm text-muted">Closed</p>
       ) : (
-        <ul className="mt-2 space-y-2">
+        <ul className="min-w-0 flex-1 space-y-2">
           {ranges.map((r, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
               <HourSelect
@@ -138,7 +126,7 @@ function DayHours({
                 format={hour12}
                 onChange={(start) => update(i, { start })}
               />
-              <span className="text-sm text-muted">to</span>
+              <span className="text-sm text-muted">–</span>
               <HourSelect
                 label={`${name} range ${i + 1} closes`}
                 value={r.end}
@@ -158,9 +146,25 @@ function DayHours({
           ))}
         </ul>
       )}
-      <Button variant="ghost" className="mt-1 min-h-9 px-3 text-xs" onClick={addRange}>
-        + Add hours
-      </Button>
+      <div className="flex flex-wrap gap-1">
+        {!closed && (
+          <Button variant="ghost" className="px-3 text-xs" aria-label={`Add more hours on ${name}`} onClick={addRange}>
+            + Hours
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          className={cn("px-3 text-xs", is24 && "bg-primary-light")}
+          aria-label={`Open ${name} 24 hours`}
+          aria-pressed={is24}
+          onClick={() => onChange([{ start: 0, end: 24 }])}
+        >
+          24 hrs
+        </Button>
+        <Button variant="ghost" className="px-3 text-xs" aria-label={`Copy ${name} to all days`} onClick={onCopyToAll}>
+          Copy to all
+        </Button>
+      </div>
     </li>
   );
 }
@@ -206,7 +210,7 @@ function RuleRow({
                 aria-label={`${WEEKDAY_LONG[d]} for rate ${n}`}
                 onClick={() => toggleDay(d)}
                 className={cn(
-                  "min-h-10 min-w-11 rounded-full px-2 text-xs font-semibold transition-colors",
+                  "min-h-10 min-w-11 rounded-xl px-2 text-xs font-semibold transition-colors",
                   on ? "bg-primary text-on-primary" : "border border-border bg-surface text-muted hover:text-text",
                 )}
               >
@@ -430,7 +434,7 @@ export function ScheduleEditor({
       </div>
 
       <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface/95 p-3 shadow-lg backdrop-blur md:bottom-4">
-        <Button onClick={save} disabled={pending || blocked || !dirty}>
+        <Button data-schedule-save="" onClick={save} disabled={pending || blocked || !dirty}>
           {pending ? "Saving…" : "Save hours & rates"}
         </Button>
         <span className="text-sm" role="status">

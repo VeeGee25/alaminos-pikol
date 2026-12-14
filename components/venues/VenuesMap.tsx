@@ -1,10 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/layout/Icon";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/schedule";
 import { directionsUrl } from "@/lib/venues/constants";
@@ -71,21 +70,21 @@ export function VenuesMap({ venues }: { venues: MapVenue[] }) {
                   </ul>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Link href={`/venues/${selected.slug}`} className={buttonClasses({ className: "flex-1" })}>
+                  <LinkButton href={`/venues/${selected.slug}`} className="flex-1">
                     View venue
-                  </Link>
-                  <Link href={`/search?venue=${selected.id}`} className={buttonClasses({ variant: "secondary", className: "flex-1" })}>
+                  </LinkButton>
+                  <LinkButton href={`/search?venue=${selected.id}`} variant="secondary" className="flex-1">
                     Find a time
-                  </Link>
-                  <a
+                  </LinkButton>
+                  <LinkButton external
                     href={directionsUrl(selected.lat, selected.lng)}
                     target="_blank"
                     rel="noreferrer"
-                    className={buttonClasses({ variant: "secondary", className: "w-full" })}
+                    variant="secondary" className="w-full"
                   >
                     <Icon name="pin" className="h-4 w-4" />
                     Directions ↗
-                  </a>
+                  </LinkButton>
                 </div>
               </div>
             </article>

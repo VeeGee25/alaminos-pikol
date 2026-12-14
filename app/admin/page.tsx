@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { BookingTrend } from "@/components/dashboard/BookingTrend";
 import { MoreLink, PanelHeader, QuickActions, Stat, WeekToggle } from "@/components/dashboard/DashboardBits";
@@ -15,11 +14,13 @@ import { effectiveStatus, statusLabel, statusTone } from "@/lib/bookings/status"
 import { cn } from "@/lib/cn";
 import { APP_NAME } from "@/lib/config";
 import { formatManila, manilaDateString } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { LinkTabs } from "@/components/booking/BookingBits";
 
 export const metadata: Metadata = { title: "Dashboard · Admin" };
 
-const TABS: Array<{ href: string; label: string; icon: IconName | null }> = [
-  { href: "/admin", label: "Overview", icon: null },
+const TABS: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: "/admin", label: "Overview", icon: "home" },
   { href: "/admin/bookings", label: "Bookings", icon: "calendar" },
   { href: "/admin/venues", label: "Courts", icon: "court" },
   { href: "/admin/applications", label: "Court Owners", icon: "users" },
@@ -56,30 +57,15 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight text-primary-deep">Dashboard</h1>
-        <p className="text-muted">Monitor bookings, users, and court activity in {APP_NAME}.</p>
-      </div>
+      <PageHeader title="Dashboard" description={`Monitor bookings, users, and court activity in ${APP_NAME}.`} />
 
-      <nav aria-label="Dashboard sections" className="overflow-x-auto border-b border-border pb-3">
-        <ul className="flex gap-2">
-          {TABS.map((t) => (
-            <li key={t.href}>
-              <Link
-                href={t.href}
-                aria-current={t.icon ? undefined : "page"}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold",
-                  t.icon ? "hover:bg-primary-light/60" : "bg-primary px-8 text-on-primary",
-                )}
-              >
-                {t.icon && <Icon name={t.icon} />}
-                {t.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="border-b border-border pb-3">
+        <LinkTabs
+          variant="underline"
+          label="Dashboard sections"
+          items={TABS.map((t) => ({ ...t, active: t.href === "/admin" }))}
+        />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
@@ -120,14 +106,14 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
 
       <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
         <Card>
-          <PanelHeader title="Booking Trend">
+          <PanelHeader title="Booking Trend" icon="chart">
             <WeekToggle base="/admin" last={last} />
           </PanelHeader>
           <BookingTrend values={last ? d.lastWeek : d.thisWeek} />
         </Card>
 
         <Card>
-          <PanelHeader title="Recent Activity">
+          <PanelHeader title="Recent Activity" icon="bell">
             <MoreLink href="/admin/bookings">View All</MoreLink>
           </PanelHeader>
           {d.activity.length === 0 ? (

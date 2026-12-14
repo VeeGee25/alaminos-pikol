@@ -28,7 +28,7 @@ import {
   type WeekCell,
   type WeekRow,
 } from "@/lib/bookings/week";
-import { Button } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { BookingSheet } from "./BookingSheet";
 
@@ -289,7 +289,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
             type="date"
             min={today}
             max={bookableUntil ?? undefined}
-            className="min-h-11 rounded-full border border-border bg-surface px-3 text-sm"
+            className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm"
             onChange={(e) => {
               const v = e.target.value;
               if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
@@ -472,12 +472,12 @@ export function CourtCalendar(props: CourtCalendarProps) {
                 Clear
               </Button>
               {signedIn === false ? (
-                <a
+                <LinkButton
+                  external
                   href={`/login?next=${encodeURIComponent(props.returnPath)}`}
-                  className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover"
                 >
                   Log in to book
-                </a>
+                </LinkButton>
               ) : (
                 <Button onClick={() => setSheetOpen(true)}>Review booking</Button>
               )}

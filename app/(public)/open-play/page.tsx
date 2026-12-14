@@ -3,7 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { OpenPlayCard, OpenPlayGridSkeleton } from "@/components/open-play/OpenPlayBits";
-import { Button, buttonClasses } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -83,9 +83,9 @@ function FilterForm({ f, venues, today }: { f: Filters; venues: VenueSummary[]; 
           Show sessions
         </Button>
         {(f.date || f.venue || f.skill) && (
-          <Link href="/open-play" className={buttonClasses({ variant: "ghost" })}>
+          <LinkButton href="/open-play" variant="ghost">
             Clear
-          </Link>
+          </LinkButton>
         )}
       </div>
     </form>

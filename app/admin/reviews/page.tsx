@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminReviews } from "@/lib/reviews/queries";
 import { formatManila } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
 
 export const metadata: Metadata = { title: "Reviews · Admin" };
 
@@ -25,23 +26,21 @@ async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Reviews</h1>
-        <p className="text-muted">
-          Hidden reviews disappear from venue pages and don&apos;t count toward the rating. Deleting removes a review for
-          good.
-        </p>
-      </div>
+      <PageHeader
+        title="Reviews"
+        description="Hidden reviews disappear from venue pages and don't count toward the rating. Deleting removes a review for good."
+      />
       {moderated === "hidden" && <Alert tone="success">Review hidden.</Alert>}
       {moderated === "shown" && <Alert tone="success">Review is public again.</Alert>}
       {moderated === "deleted" && <Alert tone="success">Review deleted.</Alert>}
 
       <LinkTabs
+        variant="underline"
         label="Filter reviews"
         items={[
-          { href: "/admin/reviews", label: "All", active: filter === "all" },
-          { href: "/admin/reviews?filter=low", label: "1–2 stars", active: filter === "low" },
-          { href: "/admin/reviews?filter=hidden", label: "Hidden", active: filter === "hidden" },
+          { href: "/admin/reviews", label: "All", icon: "star", active: filter === "all" },
+          { href: "/admin/reviews?filter=low", label: "1–2 stars", icon: "bell", active: filter === "low" },
+          { href: "/admin/reviews?filter=hidden", label: "Hidden", icon: "eyeOff", active: filter === "hidden" },
         ]}
       />
 

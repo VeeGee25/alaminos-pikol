@@ -6,7 +6,7 @@ import { CourtCalendar } from "@/components/booking/CourtCalendar";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { PhotoViewer } from "@/components/venues/PhotoViewer";
 import { VenueMap } from "@/components/venues/VenueMap";
@@ -79,10 +79,10 @@ function CourtCard({ court, slug, selected }: { court: Court; slug: string; sele
             {isOpen24x7(court.hours) && <Badge tone="accent">Open 24/7</Badge>}
           </div>
         </div>
-        <Link href={`/venues/${slug}/courts/${court.id}`} className={buttonClasses({ className: "relative" })}>
+        <LinkButton href={`/venues/${slug}/courts/${court.id}`} className="relative">
           <Icon name="arrowRight" className="h-4 w-4" />
           View court
-        </Link>
+        </LinkButton>
       </div>
 
       <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2 sm:divide-x sm:divide-border">
@@ -161,16 +161,16 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               {venue.contact_number && (
-                <a href={`tel:${venue.contact_number}`} className={buttonClasses()}>
+                <LinkButton external href={`tel:${venue.contact_number}`}>
                   <Icon name="phone" className="h-4 w-4" />
                   Call {formatPhone(venue.contact_number)}
-                </a>
+                </LinkButton>
               )}
               {venue.lat !== null && venue.lng !== null && (
-                <a href={directionsUrl(venue.lat, venue.lng)} target="_blank" rel="noreferrer" className={buttonClasses({ variant: "secondary" })}>
+                <LinkButton external href={directionsUrl(venue.lat, venue.lng)} target="_blank" rel="noreferrer" variant="secondary">
                   <Icon name="navigate" className="h-4 w-4" />
                   Get directions
-                </a>
+                </LinkButton>
               )}
             </div>
             {venue.description && <p className="whitespace-pre-line">{venue.description}</p>}
@@ -223,10 +223,10 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
                 <p className="text-lg font-semibold">No reviews yet</p>
                 <p className="text-muted">Be the first to share your experience at {venue.name}.</p>
                 {/* Reviews are written from a past booking. */}
-                <Link href="/bookings" className={buttonClasses({ variant: "secondary", className: "mt-2" })}>
+                <LinkButton href="/bookings" variant="secondary" className="mt-2">
                   <Icon name="pencil" className="h-4 w-4" />
                   Write a review
-                </Link>
+                </LinkButton>
                 <p className="text-xs text-muted">You can review after you&apos;ve played here.</p>
               </div>
             ) : (

@@ -11,6 +11,7 @@ import { bookingTimeLabel, PAYMENT_METHOD_LABELS } from "@/lib/bookings/status";
 import { getOwnerPayments, signProofUrls, type PaymentTab } from "@/lib/payments/queries";
 import { peso } from "@/lib/schedule";
 import { formatPhMobile } from "@/lib/validators/profile";
+import { PageHeader } from "@/components/owner/PageHeader";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -36,7 +37,7 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
     <div className="space-y-4">
       <LiveBookings />
       <PaymentBanner value={payment} />
-      <LinkTabs label="Payment lists" items={TABS.map((t) => ({ href: href(t.id), label: t.label, active: t.id === tab.id }))} />
+      <LinkTabs variant="underline" label="Payment lists" items={TABS.map((t) => ({ href: href(t.id), label: t.label, active: t.id === tab.id }))} />
       {bookings.length === 0 ? (
         <Card className="text-center text-sm text-muted">{tab.empty}</Card>
       ) : (
@@ -86,12 +87,10 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
 export default function OwnerPaymentsPage(props: PageProps<"/owner/payments">) {
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Payments</h1>
-        <p className="mt-1 text-sm text-muted">
-          Players pay after their game: by GCash (they send proof here) or in cash at the venue (mark it paid).
-        </p>
-      </div>
+      <PageHeader
+        title="Payments"
+        description="Players pay after their game: by GCash (they send proof here) or in cash at the venue (mark it paid)."
+      />
       <Suspense fallback={<PageSkeleton />}>
         <PaymentsContent {...props} />
       </Suspense>

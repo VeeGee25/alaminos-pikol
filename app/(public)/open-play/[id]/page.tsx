@@ -7,7 +7,7 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { OpenPlayStateBadge, SkillBadge, SpotsMeter } from "@/components/open-play/OpenPlayBits";
 import { JoinOpenPlayForm, LeaveOpenPlayForm } from "@/components/open-play/OpenPlayForms";
 import { Alert } from "@/components/ui/Alert";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { getSessionProfile } from "@/lib/auth/guards";
 import { bookingTimeLabel, hoursLabel } from "@/lib/bookings/status";
@@ -122,9 +122,9 @@ async function SessionDetail({ params, searchParams }: Props) {
           )}
           {action === "login" && (
             <>
-              <Link href={`/login?next=${encodeURIComponent(`/open-play/${s.id}`)}`} className={buttonClasses({ size: "lg", fullWidth: true })}>
+              <LinkButton href={`/login?next=${encodeURIComponent(`/open-play/${s.id}`)}`} size="lg" fullWidth>
                 Log in to join
-              </Link>
+              </LinkButton>
               <p className="text-xs text-muted">An account keeps games safe for everyone.</p>
             </>
           )}

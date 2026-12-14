@@ -6,11 +6,12 @@ import { ClosureForm } from "@/components/owner/ClosureForm";
 import { DeleteClosureButton } from "@/components/owner/DeleteClosureButton";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { CANCEL_REASON_LABELS } from "@/lib/bookings/status";
 import { getOwnerClosures, getOwnerVenueCourts, type ClosureGroup } from "@/lib/closures/queries";
 import { formatManila, manilaDateString } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { EditorSection } from "@/components/owner/EditorSection";
 
 export const metadata: Metadata = { title: "Closures" };
 
@@ -74,14 +75,12 @@ async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
 
       {removed === "1" && <Alert tone="success">Closure removed. Those hours are bookable again.</Alert>}
 
-      <Card className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold">Close courts</h2>
-          <p className="text-sm text-muted">
-            For rain, maintenance or a private event. Players can&apos;t book closed hours, and bookings already in that
-            time are cancelled with your reason.
-          </p>
-        </div>
+      <EditorSection
+        id="close"
+        icon="x"
+        title="Close courts"
+        description="For rain, maintenance or a private event. Players can't book closed hours, and bookings already in that time are cancelled with your reason."
+      >
         {withCourts.length === 0 ? (
           <p className="text-sm text-muted">
             Add a court first.{" "}
@@ -92,14 +91,11 @@ async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
         ) : (
           <ClosureForm venues={withCourts} today={today} />
         )}
-      </Card>
+      </EditorSection>
 
-      <section aria-labelledby="upcoming-closures" className="space-y-3">
-        <h2 id="upcoming-closures" className="text-lg font-semibold">
-          Current and upcoming
-        </h2>
+      <EditorSection id="upcoming-closures" icon="calendar" title="Current and upcoming">
         {closures.upcoming.length === 0 ? (
-          <Card className="p-4 text-sm text-muted">No closures scheduled.</Card>
+          <p className="text-sm text-muted">No closures scheduled.</p>
         ) : (
           <ul className="space-y-3">
             {closures.upcoming.map((g) => (
@@ -107,19 +103,16 @@ async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
             ))}
           </ul>
         )}
-      </section>
+      </EditorSection>
 
       {closures.past.length > 0 && (
-        <section aria-labelledby="past-closures" className="space-y-3">
-          <h2 id="past-closures" className="text-lg font-semibold">
-            Past 30 days
-          </h2>
+        <EditorSection id="past-closures" icon="clock" title="Past 30 days">
           <ul className="space-y-3">
             {closures.past.map((g) => (
               <ClosureItem key={g.key} g={g} removable={false} />
             ))}
           </ul>
-        </section>
+        </EditorSection>
       )}
     </div>
   );
@@ -128,7 +121,7 @@ async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
 export default function ClosuresPage(props: PageProps<"/owner/closures">) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Closures</h1>
+      <PageHeader title="Closures" description="Close courts and see what's already blocked off." />
       <Suspense fallback={<PageSkeleton />}>
         <ClosuresContent {...props} />
       </Suspense>

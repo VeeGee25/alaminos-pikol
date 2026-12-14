@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { createCourt } from "@/lib/owner/actions";
+import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -10,13 +11,31 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export function AddCourtForm({ venueId, suggestedName }: { venueId: string; suggestedName: string }) {
   const [state, action] = useActionState<FormState, FormData>(createCourt, {});
+  const [open, setOpen] = useState(false);
   const v = state.values;
+
+  if (!open) {
+    return (
+      <Button fullWidth onClick={() => setOpen(true)}>
+        + Add court
+      </Button>
+    );
+  }
+
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4 rounded-xl bg-background p-4" noValidate>
+      <p className="text-sm font-semibold">Add a court</p>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field name="name" label="Court name" required defaultValue={v?.name ?? suggestedName} errors={state.fieldErrors?.name} />
+        <Field
+          name="name"
+          label="Court name"
+          required
+          autoFocus
+          defaultValue={v?.name ?? suggestedName}
+          errors={state.fieldErrors?.name}
+        />
         <Field
           name="surface"
           label="Surface (optional)"
@@ -29,9 +48,14 @@ export function AddCourtForm({ venueId, suggestedName }: { venueId: string; sugg
         <Checkbox name="is_indoor" label="Indoor / covered" />
         <Checkbox name="has_lights" label="Has lights for night play" />
       </div>
-      <SubmitButton variant="secondary" pendingText="Adding…">
-        Add court
-      </SubmitButton>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton variant="secondary" pendingText="Adding…">
+          Add court
+        </SubmitButton>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }

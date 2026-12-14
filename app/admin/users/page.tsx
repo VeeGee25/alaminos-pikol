@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { UserControls } from "@/components/admin/ModerationForms";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -13,6 +12,8 @@ import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
 import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { Icon } from "@/components/layout/Icon";
 
 export const metadata: Metadata = { title: "Users · Admin" };
 
@@ -53,18 +54,13 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Users</h1>
-        <p className="text-muted">
-          Suspended users can still browse but can&apos;t book, join Open Play or post reviews. Make someone an owner here
-          only if they skipped the application; an owner with venues can&apos;t be made a player. Deleting an account
-          erases their login and personal details for good; past bookings and reviews stay as &ldquo;Deleted user&rdquo;.
-          Delete an owner&apos;s venues before their account.
-        </p>
-      </div>
+      <PageHeader
+        title="Users"
+        description="Suspended users can still browse but can't book, join Open Play or post reviews. Make someone an owner here only if they skipped the application; an owner with venues can't be made a player. Deleting an account erases their login and personal details for good; past bookings and reviews stay as “Deleted user”. Delete an owner's venues before their account."
+      />
       {one(sp.deleted) === "user" && <Alert tone="success">Account deleted.</Alert>}
 
-      <form method="get" action="/admin/users" className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+      <form method="get" action="/admin/users" className="grid gap-3 rounded-card border border-border bg-surface p-4 shadow-sm sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
         <div>
           <Label htmlFor="q">Search</Label>
           <Input id="q" name="q" type="search" placeholder="Name, email or mobile" defaultValue={filter.search} />
@@ -82,9 +78,9 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
           <input type="checkbox" name="suspended" value="1" defaultChecked={filter.suspended === true} className="h-4 w-4" />
           Suspended only
         </label>
-        <button type="submit" className={buttonClasses()}>
+        <Button type="submit">
           Search
-        </button>
+        </Button>
       </form>
 
       <p className="text-sm text-muted" aria-live="polite">
@@ -100,7 +96,9 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
               <li key={u.id}>
                 <Card className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <Icon name="user" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
+                      <div className="min-w-0">
                       <p className="font-semibold">
                         {u.full_name || <span className="text-muted">No name yet</span>}
                         {u.id === userId && <span className="ml-2 text-sm font-normal text-muted">(you)</span>}
@@ -116,6 +114,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                           </>
                         )}
                       </p>
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={u.role === "admin" ? "accent" : u.role === "owner" ? "success" : "neutral"}>
@@ -163,16 +162,16 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
       {pages > 1 && (
         <nav aria-label="Pages" className="flex items-center justify-between gap-3">
           {filter.page > 1 ? (
-            <Link href={pageHref(filter, filter.page - 1)} className={buttonClasses({ variant: "secondary" })}>
+            <LinkButton href={pageHref(filter, filter.page - 1)} variant="secondary">
               ← Newer
-            </Link>
+            </LinkButton>
           ) : (
             <span />
           )}
           {filter.page < pages && (
-            <Link href={pageHref(filter, filter.page + 1)} className={buttonClasses({ variant: "secondary" })}>
+            <LinkButton href={pageHref(filter, filter.page + 1)} variant="secondary">
               Older →
-            </Link>
+            </LinkButton>
           )}
         </nav>
       )}

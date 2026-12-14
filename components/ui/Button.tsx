@@ -1,11 +1,12 @@
-import type { ButtonHTMLAttributes } from "react";
+import Link from "next/link";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent" | "outline-light";
 type Size = "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
@@ -21,7 +22,7 @@ const sizes: Record<Size, string> = {
   lg: "min-h-12 px-6 text-base",
 };
 
-/** Class string for button-styled elements (use on <Link> too). */
+/** Class string for button-styled elements that are neither a Button nor a LinkButton. */
 export function buttonClasses({
   variant = "primary",
   size = "md",
@@ -39,4 +40,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({ variant, size, fullWidth, className, type = "button", ...props }: ButtonProps) {
   return <button type={type} className={buttonClasses({ variant, size, fullWidth, className })} {...props} />;
+}
+
+export interface LinkButtonProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+  variant?: Variant;
+  size?: Size;
+  fullWidth?: boolean;
+  /** A plain <a>, for downloads, phone numbers and other sites. */
+  external?: boolean;
+}
+
+/** A link that looks like a button. */
+export function LinkButton({ variant, size, fullWidth, className, external, ...props }: LinkButtonProps) {
+  const classes = buttonClasses({ variant, size, fullWidth, className });
+  return external ? <a className={classes} {...props} /> : <Link className={classes} {...props} />;
 }

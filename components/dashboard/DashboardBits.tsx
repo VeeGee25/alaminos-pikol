@@ -62,7 +62,7 @@ export function PanelHeader({
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <h2 id={id} className="flex items-center gap-2 text-lg font-bold">
-        {icon && <Icon name={icon} />}
+        {icon && <Icon name={icon} className="h-6 w-6 text-primary" />}
         {title}
       </h2>
       {children}

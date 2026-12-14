@@ -6,13 +6,14 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { OpenPlayStateBadge, SkillBadge, SpotsMeter } from "@/components/open-play/OpenPlayBits";
 import { OwnerHostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
 import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { bookingTimeLabel } from "@/lib/bookings/status";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
 import { openPlaySessionState, pricePerPersonLabel, spotsLabel } from "@/lib/open-play/display";
 import { getOwnerSessions, getTakenCounts, type OwnerSession } from "@/lib/open-play/queries";
 import { manilaDateString } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { EditorSection } from "@/components/owner/EditorSection";
 
 export const metadata: Metadata = { title: "Open Play" };
 
@@ -74,13 +75,12 @@ async function OpenPlayContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Open Play</h1>
-        <p className="text-muted">Host group sessions on your courts, and see sessions players open on their bookings.</p>
-      </div>
+      <PageHeader
+        title="Open Play"
+        description="Host group sessions on your courts, and see sessions players open on their bookings."
+      />
 
-      <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">Host a session</h2>
+      <EditorSection id="host" icon="plus" title="Host a session">
         {courts.length === 0 ? (
           <p className="text-sm text-muted">
             You need an active court first.{" "}
@@ -91,12 +91,9 @@ async function OpenPlayContent() {
         ) : (
           <OwnerHostOpenPlayForm courts={courts} today={manilaDateString(now)} />
         )}
-      </Card>
+      </EditorSection>
 
-      <section aria-labelledby="upcoming-heading" className="space-y-3">
-        <h2 id="upcoming-heading" className="text-lg font-semibold">
-          Upcoming ({upcoming.length})
-        </h2>
+      <EditorSection id="upcoming" icon="users" title={`Upcoming (${upcoming.length})`}>
         {upcoming.length === 0 ? (
           <p className="text-sm text-muted">No upcoming Open Play on your courts.</p>
         ) : (
@@ -106,7 +103,7 @@ async function OpenPlayContent() {
             ))}
           </ul>
         )}
-      </section>
+      </EditorSection>
 
       {past.length > 0 && (
         <details className="space-y-3">

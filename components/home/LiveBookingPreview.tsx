@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { hoursLabel } from "@/lib/bookings/status";
 import {
@@ -266,9 +266,9 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
             </p>
           )}
         </div>
-        <Link href={bookHref} className={buttonClasses({ variant: "accent", className: "shrink-0 font-semibold" })}>
+        <LinkButton href={bookHref} variant="accent" className="shrink-0 font-semibold">
           {sel ? "Book now" : "Full schedule"}
-        </Link>
+        </LinkButton>
       </div>
       <p className="mt-3 text-[11px] text-white/65">
         The owner replies within 5 minutes, or your booking is accepted automatically.

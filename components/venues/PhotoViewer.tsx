@@ -12,7 +12,7 @@ export function PhotoViewer({ photos, venueName }: { photos: Array<{ id: string;
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-surface/90 px-4 text-sm font-semibold shadow-sm hover:bg-surface sm:right-4 sm:top-4"
+        className="absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface/90 px-4 text-sm font-semibold shadow-sm hover:bg-surface sm:right-4 sm:top-4"
       >
         <Icon name="image" className="h-5 w-5" />
         View photos

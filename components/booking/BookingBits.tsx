@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon, type IconName } from "@/components/layout/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
@@ -18,7 +19,16 @@ export function BookingStatusBadge({ status, audience = "player" }: { status: Bo
 }
 
 /** Link tabs (server-rendered; the active one has aria-current). */
-export function LinkTabs({ items, label }: { items: Array<{ href: string; label: string; active: boolean }>; label: string }) {
+export function LinkTabs({
+  items,
+  label,
+  variant = "pill",
+}: {
+  items: Array<{ href: string; label: string; active: boolean; icon?: IconName; count?: number }>;
+  label: string;
+  /** "underline" matches the owner dashboard's section tabs. */
+  variant?: "pill" | "underline";
+}) {
   return (
     <nav aria-label={label} className="-mx-1 overflow-x-auto">
       <ul className="flex gap-1 px-1">
@@ -28,11 +38,22 @@ export function LinkTabs({ items, label }: { items: Array<{ href: string; label:
               href={t.href}
               aria-current={t.active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold",
-                t.active ? "bg-text text-surface" : "bg-surface text-muted ring-1 ring-border hover:text-text",
+                "inline-flex min-h-11 items-center gap-2 whitespace-nowrap px-4 text-sm font-semibold",
+                variant === "pill"
+                  ? cn("rounded-full", t.active ? "bg-text text-surface" : "bg-surface text-muted ring-1 ring-border hover:text-text")
+                  : cn(
+                      "rounded-xl border-b-2",
+                      t.active
+                        ? "border-primary bg-primary-light text-primary"
+                        : "border-transparent text-muted hover:bg-primary-light hover:text-text",
+                    ),
               )}
             >
+              {t.icon && <Icon name={t.icon} className="h-5 w-5" />}
               {t.label}
+              {t.count !== undefined && (
+                <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs text-primary-dark">{t.count}</span>
+              )}
             </Link>
           </li>
         ))}

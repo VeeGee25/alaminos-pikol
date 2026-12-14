@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { manilaDateHourToUtc } from "../time";
-import { byDate, periodRange, saleStatus, salesCsv, totals, type SaleLine } from "./sales";
+import { byDate, periodRange, saleStatus, totals, type SaleLine } from "./sales";
 
 function line(date: string, extra: Partial<SaleLine> = {}): SaleLine {
   return {
@@ -59,21 +59,5 @@ describe("sales totals", () => {
       ["February 2026", 200],
     ]);
     expect(byDate(lines, "month")).toHaveLength(3);
-  });
-});
-
-describe("salesCsv", () => {
-  it("quotes commas and quotes, and disarms formulas", () => {
-    const range = periodRange("day", "2026-12-14");
-    const csv = salesCsv(
-      [line("2026-12-14", { customer: "=HYPERLINK(1)" }), line("2026-12-14", { customer: 'Cruz, "Jo"' })],
-      "day",
-      range,
-      "All venues",
-    );
-    expect(csv.startsWith("﻿Sales report: day")).toBe(true);
-    expect(csv).toContain(",'=HYPERLINK(1),");
-    expect(csv).toContain(',"Cruz, ""Jo""",');
-    expect(csv).toContain("2,2,400,0,0,0,400");
   });
 });

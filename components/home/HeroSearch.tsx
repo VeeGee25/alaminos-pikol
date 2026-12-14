@@ -2,7 +2,7 @@ import { Icon } from "@/components/layout/Icon";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 
 /** "6:00 PM" style label for a whole hour (0–23). */
 function hour12(hour: number) {
@@ -55,10 +55,10 @@ export function HeroSearch() {
           ))}
         </Select>
       </div>
-      <button type="submit" className={buttonClasses({ className: "min-h-11 whitespace-nowrap" })}>
+      <Button type="submit" className="min-h-11 whitespace-nowrap">
         <Icon name="search" className="h-4 w-4" />
         Find courts
-      </button>
+      </Button>
     </form>
   );
 }

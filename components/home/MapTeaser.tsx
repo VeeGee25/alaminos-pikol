@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { MapArt } from "./art";
 import { Eyebrow } from "./SectionHeading";
 
@@ -18,10 +17,10 @@ export function MapTeaser() {
             <p className="text-muted">
               Every venue in Alaminos City on one map, with directions, amenities and today&apos;s open hours.
             </p>
-            <Link href="/map" className={buttonClasses({ className: "self-start" })}>
+            <LinkButton href="/map" className="self-start">
               <Icon name="map" className="h-4 w-4" />
               Open the map
-            </Link>
+            </LinkButton>
           </div>
           <div className="relative min-h-64 border-t border-border md:border-l md:border-t-0">
             <MapArt className="absolute inset-0" />

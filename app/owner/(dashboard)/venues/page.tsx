@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { requireRole } from "@/lib/auth/guards";
 import { formatManila } from "@/lib/time";
 import { getOwnerVenues } from "@/lib/venues/queries";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { Icon } from "@/components/layout/Icon";
 
 export const metadata: Metadata = { title: "Your venues" };
 
@@ -17,12 +19,16 @@ async function OwnerVenuesPageContent() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Venues & courts</h1>
-        <Link href="/owner/venues/new" className={buttonClasses()}>
-          Add venue
-        </Link>
-      </div>
+      <PageHeader
+        title="Venues & courts"
+        description="Manage venue details, courts, schedule, and policies."
+        actions={
+          <LinkButton href="/owner/venues/new">
+            <Icon name="plus" className="h-4 w-4" />
+            Add venue
+          </LinkButton>
+        }
+      />
       {venues.length === 0 ? (
         <Card>
           <p className="font-medium">No venues yet.</p>
@@ -34,10 +40,13 @@ async function OwnerVenuesPageContent() {
             <li key={v.id}>
               <Link
                 href={`/owner/venues/${v.id}`}
-                className="block h-full rounded-card border border-border bg-surface p-5 hover:border-primary"
+                className="block h-full rounded-card border border-border bg-surface p-5 shadow-sm hover:border-primary"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <p className="font-semibold">{v.name}</p>
+                  <p className="flex items-center gap-3 font-semibold">
+                    <Icon name="store" className="h-6 w-6 shrink-0 text-primary" />
+                    {v.name}
+                  </p>
                   <VenueStatusBadge published={v.is_published} suspended={v.is_suspended} />
                 </div>
                 <p className="mt-1 text-sm text-muted">{v.barangay}</p>

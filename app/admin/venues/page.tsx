@@ -6,19 +6,21 @@ import { VenueDeleteForm, VenueSuspendForm } from "@/components/admin/Moderation
 import { Alert } from "@/components/ui/Alert";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminVenues, type AdminVenueFilter } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { Icon, type IconName } from "@/components/layout/Icon";
 
 export const metadata: Metadata = { title: "Venues · Admin" };
 
-const FILTERS: Array<{ value: AdminVenueFilter; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "live", label: "Live" },
-  { value: "unpublished", label: "Drafts" },
-  { value: "suspended", label: "Suspended" },
+const FILTERS: Array<{ value: AdminVenueFilter; label: string; icon: IconName }> = [
+  { value: "all", label: "All", icon: "list" },
+  { value: "live", label: "Live", icon: "eye" },
+  { value: "unpublished", label: "Drafts", icon: "pencil" },
+  { value: "suspended", label: "Suspended", icon: "xCircle" },
 ];
 
 async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) {
@@ -30,19 +32,16 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
 
   return (
     <div className="space-y-5">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">Venues</h1>
-          <Link href="/admin/venues/new" className={buttonClasses()}>
+      <PageHeader
+        title="Venues"
+        description="Suspending a venue hides it from search, the map and its public page, and stops new bookings. Bookings already made stay, and the owner is notified. Deleting is for good: a venue that was never booked is removed, and one with bookings is hidden for good, its upcoming bookings cancelled and past ones kept for the records."
+        actions={
+          <LinkButton href="/admin/venues/new">
+            <Icon name="plus" className="h-4 w-4" />
             Add venue
-          </Link>
-        </div>
-        <p className="text-muted">
-          Suspending a venue hides it from search, the map and its public page, and stops new bookings. Bookings already
-          made stay, and the owner is notified. Deleting is for good: a venue that was never booked is removed, and one
-          with bookings is hidden for good, its upcoming bookings cancelled and past ones kept for the records.
-        </p>
-      </div>
+          </LinkButton>
+        }
+      />
       {created === "1" && (
         <Alert tone="success">Venue added as a draft. The owner sets up courts, prices and payment, then publishes it.</Alert>
       )}
@@ -55,8 +54,10 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
       )}
 
       <LinkTabs
+        variant="underline"
         label="Filter venues"
         items={FILTERS.map((f) => ({
+          icon: f.icon,
           href: f.value === "all" ? "/admin/venues" : `/admin/venues?filter=${f.value}`,
           label: f.label,
           active: f.value === filter,
@@ -71,7 +72,9 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
             <li key={v.id}>
               <Card className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <Icon name="store" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
+                    <div className="min-w-0">
                     <p className="font-semibold">
                       {v.is_published && !v.is_suspended ? (
                         <Link href={`/venues/${v.slug}`} className="hover:underline">
@@ -85,6 +88,7 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
                       {v.barangay} · {v.active_court_count}/{v.court_count} courts active · added{" "}
                       {formatManila(v.created_at, "MMM d, yyyy")}
                     </p>
+                    </div>
                   </div>
                   <VenueStatusBadge published={v.is_published} suspended={v.is_suspended} />
                 </div>

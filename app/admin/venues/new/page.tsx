@@ -7,6 +7,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { getOwnerChoices } from "@/lib/admin/queries";
 import { requireRole } from "@/lib/auth/guards";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { EditorSection } from "@/components/owner/EditorSection";
 
 export const metadata: Metadata = { title: "Add a venue · Admin" };
 
@@ -19,10 +21,7 @@ async function AddVenueContent({ searchParams }: PageProps<"/admin/venues/new">)
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <Link href="/admin/venues" className="text-sm font-medium text-primary hover:underline">
-        ← Venues
-      </Link>
-      <h1 className="text-2xl font-bold">Add a venue</h1>
+      <PageHeader title="Add a venue" back={{ href: "/admin/venues", label: "Venues" }} />
       {invited === "1" && <Alert tone="success">Invite sent. You can add their venue now or later.</Alert>}
       {owners.length === 0 ? (
         <Card className="text-sm">
@@ -33,9 +32,9 @@ async function AddVenueContent({ searchParams }: PageProps<"/admin/venues/new">)
           .
         </Card>
       ) : (
-        <Card>
+        <EditorSection id="new-venue" icon="store" title="Venue details">
           <AdminVenueForm key={ownerId} owners={owners} ownerId={ownerId} />
-        </Card>
+        </EditorSection>
       )}
     </div>
   );

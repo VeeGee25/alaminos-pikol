@@ -6,17 +6,23 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddCourtForm } from "@/components/owner/AddCourtForm";
 import { BookableUntilForm } from "@/components/owner/CourtForms";
+import { CourtRow } from "@/components/owner/CourtRow";
 import { EditorSection } from "@/components/owner/EditorSection";
 import { PaymentForm } from "@/components/owner/PaymentForm";
 import { PhotoManager } from "@/components/owner/PhotoManager";
 import { PolicyForm } from "@/components/owner/PolicyForm";
 import { PublishCard, type ChecklistItem } from "@/components/owner/PublishCard";
+import { SaveChangesButton } from "@/components/owner/SaveChangesButton";
 import { ScheduleEditor } from "@/components/owner/ScheduleEditor";
 import { SheetSync } from "@/components/owner/SheetSync";
 import { VenueDetailsForm } from "@/components/owner/VenueDetailsForm";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
+import { VenueTabs } from "@/components/owner/VenueTabs";
+import { Icon } from "@/components/layout/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { LinkButton } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { describeGaps, isOpen24x7, pricingGaps, venueSchedule } from "@/lib/schedule";
 import { serviceAccount } from "@/lib/sheets/google";
@@ -55,92 +61,106 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
     { label: "Add at least one photo", done: photos.length > 0, required: false, href: "#photos" },
   ];
 
+  const live = venue.is_published && !venue.is_suspended;
+
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <Link href="/owner/venues" className="text-sm font-medium text-primary hover:underline">
-          ← Venues
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{venue.name}</h1>
-          <VenueStatusBadge published={venue.is_published} suspended={venue.is_suspended} />
-        </div>
-        {venue.is_published && !venue.is_suspended && (
-          <Link href={`/venues/${venue.slug}`} className="text-sm font-medium text-primary hover:underline">
-            View public page →
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted">
+          <Link href="/owner/venues" className="font-medium text-primary hover:underline">
+            ← Venues
           </Link>
-        )}
+          <span aria-hidden="true">›</span>
+          <span>{venue.name}</span>
+        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold">{venue.name}</h1>
+            <VenueStatusBadge published={venue.is_published} suspended={venue.is_suspended} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {live && (
+              <LinkButton href={`/venues/${venue.slug}`} variant="secondary">
+                <Icon name="eye" className="h-4 w-4" />
+                View venue
+              </LinkButton>
+            )}
+            <SaveChangesButton />
+          </div>
+        </div>
+        <p className="text-sm text-muted">Manage venue details, courts, schedule, and policies.</p>
       </div>
 
       {created === "1" && (
         <Alert tone="success">Venue created. Next, add your courts, then set the venue&apos;s hours, rates and booking window.</Alert>
       )}
 
-      <nav aria-label="Venue sections" className="-mx-1 overflow-x-auto">
-        <ul className="flex gap-1 px-1 text-sm">
-          {[
-            ["publish", "Publish"],
-            ["courts", "Courts"],
-            ["schedule", "Hours & rates"],
-            ["window", "Booking window"],
-            ["photos", "Photos"],
-            ["details", "Details & map"],
-            ["payment", "Payment"],
-            ["policy", "Cancellation"],
-            ...(sheetAccount ? [["sheet", "Google Sheet"]] : []),
-          ].map(([href, label]) => (
-            <li key={href}>
-              <a href={`#${href}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 font-medium text-muted hover:bg-primary-light hover:text-text">
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <VenueTabs
+        tabs={[
+          { id: "publish", label: "Overview", icon: "home" },
+          { id: "courts", label: "Courts", icon: "court" },
+          { id: "schedule", label: "Hours & rates", icon: "clock" },
+          { id: "window", label: "Booking window", icon: "calendar" },
+          { id: "photos", label: "Photos", icon: "image" },
+          { id: "details", label: "Details & map", icon: "pin" },
+          { id: "payment", label: "Payment", icon: "wallet" },
+          { id: "policy", label: "Policy", icon: "shield" },
+          ...(sheetAccount ? [{ id: "sheet", label: "Google Sheet", icon: "layers" as const }] : []),
+        ]}
+      />
 
-      <EditorSection id="publish" title="Publish">
-        <PublishCard
-          venueId={venue.id}
-          published={venue.is_published}
-          suspended={venue.is_suspended}
-          checklist={checklist}
-        />
-      </EditorSection>
+      <section id="publish" aria-labelledby="publish-title">
+        <Card className="p-3">
+          <PublishCard
+            venueId={venue.id}
+            published={venue.is_published}
+            suspended={venue.is_suspended}
+            checklist={checklist}
+          />
+        </Card>
+      </section>
 
-      <EditorSection id="courts" title="Courts" description="Every court follows the venue's hours, rates and booking window. A new court copies them and goes live with the others.">
+      <EditorSection
+        id="courts"
+        icon="court"
+        title="Courts"
+        description="Every court follows the venue's hours, rates and booking window. A new court copies them and goes live with the others."
+      >
         {courts.length > 0 && (
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <ul className="space-y-2">
             {courts.map((c) => {
               const gaps = describeGaps(pricingGaps(c.hours, c.rates));
               return (
-                <li key={c.id}>
-                  <Link href={`/owner/courts/${c.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-primary-light/40">
-                    <div className="min-w-0 space-y-1">
-                      <p className="font-semibold">{c.name}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge>{c.is_indoor ? "Indoor" : "Outdoor"}</Badge>
-                        {c.has_lights && <Badge>Lights</Badge>}
-                        {isOpen24x7(c.hours) && <Badge tone="accent">24/7</Badge>}
-                        {c.hours.length === 0 && <Badge tone="warning">No hours yet</Badge>}
-                        {gaps.length > 0 && <Badge tone="warning">Rates missing</Badge>}
-                        {!c.bookable_until && <Badge tone="warning">Not open for booking</Badge>}
-                      </div>
-                    </div>
-                    {c.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
-                  </Link>
-                </li>
+                <CourtRow key={c.id} courtId={c.id} venueId={venue.id} name={c.name} active={c.is_active}>
+                  {c.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
+                  <Badge>{c.is_indoor ? "Indoor" : "Outdoor"}</Badge>
+                  {c.has_lights && <Badge>Lights</Badge>}
+                  {c.surface && <Badge>{c.surface}</Badge>}
+                  {isOpen24x7(c.hours) && <Badge tone="accent">24/7</Badge>}
+                  {c.hours.length === 0 && <Badge tone="warning">No hours yet</Badge>}
+                  {gaps.length > 0 && <Badge tone="warning">Rates missing</Badge>}
+                  {!c.bookable_until && <Badge tone="warning">Not open for booking</Badge>}
+                </CourtRow>
               );
             })}
           </ul>
         )}
-        <div className="rounded-xl bg-background p-4">
-          <p className="mb-3 text-sm font-semibold">Add a court</p>
-          <AddCourtForm venueId={venue.id} suggestedName={`Court ${courts.length + 1}`} />
-        </div>
+        <AddCourtForm venueId={venue.id} suggestedName={`Court ${courts.length + 1}`} />
       </EditorSection>
+
+      <div data-venue-save="">
+        <EditorSection id="window" icon="calendar" title="Booking window" description="Set how far ahead players can book.">
+          {courts.length === 0 ? (
+            <p className="text-sm text-muted">Add a court first, then choose how far ahead players can book.</p>
+          ) : (
+            <BookableUntilForm venueId={venue.id} value={schedule.bookableUntil} mixed={schedule.windowMixed} />
+          )}
+        </EditorSection>
+      </div>
 
       <EditorSection
         id="schedule"
+        icon="clock"
         title="Hours & rates"
         description="Set them once for the whole venue. Saving applies them to every court."
       >
@@ -165,43 +185,53 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
         )}
       </EditorSection>
 
-      <EditorSection id="window" title="Booking window">
-        {courts.length === 0 ? (
-          <p className="text-sm text-muted">Add a court first, then choose how far ahead players can book.</p>
-        ) : (
-          <BookableUntilForm venueId={venue.id} value={schedule.bookableUntil} mixed={schedule.windowMixed} />
-        )}
-      </EditorSection>
-
-      <EditorSection id="photos" title="Photos">
+      <EditorSection
+        id="photos"
+        icon="image"
+        title="Photos"
+        description="Showcase your venue with clear, appealing photos."
+      >
         <PhotoManager venueId={venue.id} photos={photos.map((p) => ({ id: p.id, path: p.path }))} />
       </EditorSection>
 
-      <EditorSection id="details" title="Details & map">
-        <VenueDetailsForm venue={venue} />
-      </EditorSection>
+      <div data-venue-save="">
+        <EditorSection
+          id="details"
+          icon="pin"
+          title="Details & location"
+          description="Update the venue's basic information, map location and amenities."
+        >
+          <VenueDetailsForm venue={venue} />
+        </EditorSection>
+      </div>
 
-      <EditorSection id="payment" title="Payment details">
-        <PaymentForm
-          venueId={venue.id}
-          qrUrl={qrUrl}
-          defaults={{
-            gcash_name: venue.gcash_name ?? "",
-            gcash_number: venue.gcash_number ?? "",
-            qr_image_path: venue.qr_image_path ?? "",
-          }}
-        />
-      </EditorSection>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <div data-venue-save="">
+          <EditorSection id="payment" icon="wallet" title="Payment details" className="h-full">
+            <PaymentForm
+              venueId={venue.id}
+              qrUrl={qrUrl}
+              defaults={{
+                gcash_name: venue.gcash_name ?? "",
+                gcash_number: venue.gcash_number ?? "",
+                qr_image_path: venue.qr_image_path ?? "",
+              }}
+            />
+          </EditorSection>
+        </div>
 
-      <EditorSection id="policy" title="Cancellation policy">
-        <PolicyForm
-          venueId={venue.id}
-          defaults={{ cutoff: venue.cancellation_cutoff_hours, note: venue.cancellation_policy_note ?? "" }}
-        />
-      </EditorSection>
+        <div data-venue-save="">
+          <EditorSection id="policy" icon="shield" title="Cancellation policy" className="h-full">
+            <PolicyForm
+              venueId={venue.id}
+              defaults={{ cutoff: venue.cancellation_cutoff_hours, note: venue.cancellation_policy_note ?? "" }}
+            />
+          </EditorSection>
+        </div>
+      </div>
 
       {sheetAccount && (
-        <EditorSection id="sheet" title="Google Sheet" description="Bring in the reservations you already keep in a spreadsheet.">
+        <EditorSection id="sheet" icon="layers" title="Google Sheet" description="Bring in the reservations you already keep in a spreadsheet.">
           <SheetSync venueId={venue.id} link={sheetLink} serviceEmail={sheetAccount.client_email} />
         </EditorSection>
       )}

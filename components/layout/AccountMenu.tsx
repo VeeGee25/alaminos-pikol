@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { getSessionProfile } from "@/lib/auth/guards";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { getUnreadCount } from "@/lib/notifications/queries";
 import { AccountDropdown } from "./AccountDropdown";
@@ -11,12 +10,12 @@ export async function AccountMenu() {
   if (!session) {
     return (
       <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2">
-        <Link href="/login" className={buttonClasses({ variant: "ghost", className: "max-sm:px-3" })}>
+        <LinkButton href="/login" variant="ghost" className="max-sm:px-3">
           Log in
-        </Link>
-        <Link href="/signup" className={buttonClasses({ className: "max-sm:px-4 max-[359px]:hidden" })}>
+        </LinkButton>
+        <LinkButton href="/signup" className="max-sm:px-4 max-[359px]:hidden">
           Sign up
-        </Link>
+        </LinkButton>
       </div>
     );
   }

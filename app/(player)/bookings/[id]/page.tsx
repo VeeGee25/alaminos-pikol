@@ -14,6 +14,7 @@ import { HostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
 import { ReviewItem } from "@/components/reviews/ReviewBits";
 import { ReviewForm } from "@/components/reviews/ReviewForms";
 import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
 import { getMyBooking } from "@/lib/bookings/queries";
@@ -222,9 +223,9 @@ async function BookingDetail({ params, searchParams }: Props) {
             {cancel.kind === "can_cancel" ? (
               <PlayerCancelForm id={booking.id} />
             ) : cancel.kind === "too_late" || cancel.kind === "no_cancellation" ? (
-              <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center rounded-full border border-border px-5 text-sm font-semibold text-muted opacity-60">
+              <Button variant="secondary" disabled>
                 Cancel booking
-              </button>
+              </Button>
             ) : null}
           </div>
         )}

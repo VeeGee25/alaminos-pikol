@@ -12,6 +12,8 @@ import { requireRole } from "@/lib/auth/guards";
 import { bookingTimeLabel } from "@/lib/bookings/status";
 import { countUnreplied, getOwnerReviews, getVenueRating, type OwnerReviewTab } from "@/lib/reviews/queries";
 import { getOwnerVenues } from "@/lib/venues/queries";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { Icon } from "@/components/layout/Icon";
 
 export const metadata: Metadata = { title: "Reviews" };
 
@@ -29,10 +31,10 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Reviews</h1>
-        <p className="text-muted">Players rate your venue after they play. Your reply is public, under their review.</p>
-      </div>
+      <PageHeader
+        title="Reviews"
+        description="Players rate your venue after they play. Your reply is public, under their review."
+      />
       {replied === "1" && <Alert tone="success">Reply posted. It&apos;s now public on your venue page.</Alert>}
 
       {venues.length > 0 && (
@@ -40,16 +42,19 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
           {venues.map((v) => {
             const r = ratings.get(v.id);
             return (
-              <li key={v.id} className="rounded-card border border-border bg-surface p-4">
+              <li key={v.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-4 shadow-sm">
+                <Icon name="star" className="h-6 w-6 shrink-0 text-primary" />
+                <div className="min-w-0">
                 <p className="truncate font-semibold">{v.name}</p>
                 <RatingSummary avg={r?.avg} count={r?.count} className="mt-1" />
+                </div>
               </li>
             );
           })}
         </ul>
       )}
 
-      <LinkTabs
+      <LinkTabs variant="underline"
         label="Reviews"
         items={[
           { href: "/owner/reviews", label: `Needs reply (${needsReply})`, active: tab === "needs_reply" },

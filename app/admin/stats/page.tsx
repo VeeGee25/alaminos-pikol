@@ -8,6 +8,7 @@ import { getAdminStats, getAdminVenues } from "@/lib/admin/queries";
 import { buildStatsTable, weekStarts, type WeekCell } from "@/lib/admin/stats";
 import { peso } from "@/lib/schedule";
 import { formatManila, manilaDateHourToUtc, startOfManilaWeek } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
 
 export const metadata: Metadata = { title: "Stats · Admin" };
 
@@ -44,17 +45,16 @@ async function AdminStatsContent({ searchParams }: PageProps<"/admin/stats">) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Bookings per venue per week</h1>
-        <p className="text-muted">
-          Weeks start on Monday (Manila time). A booking counts in the week it starts, so the current week includes
-          upcoming bookings.
-        </p>
-      </div>
+      <PageHeader
+        title="Bookings per venue per week"
+        description="Weeks start on Monday (Manila time). A booking counts in the week it starts, so the current week includes upcoming bookings."
+      />
 
       <LinkTabs
+        variant="underline"
         label="Weeks shown"
         items={RANGES.map((r) => ({
+          icon: "calendar" as const,
           href: r === 8 ? "/admin/stats" : `/admin/stats?weeks=${r}`,
           label: `${r} weeks`,
           active: r === count,
@@ -80,14 +80,14 @@ async function AdminStatsContent({ searchParams }: PageProps<"/admin/stats">) {
       {table.venues.length === 0 ? (
         <Card className="text-center text-sm text-muted">No bookings or live venues yet.</Card>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-sm">
           <table className="w-full min-w-max border-collapse text-sm">
             <caption className="sr-only">
               Bookings per venue for the last {count} weeks, with totals. Shading shows how busy each week was.
             </caption>
             <thead>
-              <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="sticky left-0 bg-surface px-3 py-2 font-medium">
+              <tr className="border-b border-border bg-primary-light/60 text-left text-xs text-muted">
+                <th scope="col" className="sticky left-0 bg-primary-light px-3 py-3 font-medium">
                   Venue
                 </th>
                 {weeks.map((w) => (

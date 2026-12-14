@@ -6,7 +6,7 @@ import { Icon } from "@/components/layout/Icon";
 import { RatingSummary } from "@/components/reviews/ReviewBits";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -113,10 +113,10 @@ function SearchForm({ p, venues, today }: { p: SearchParams; venues: VenueSummar
         </div>
       </details>
 
-      <button type="submit" className={buttonClasses({ className: "w-full sm:w-auto" })}>
+      <Button type="submit" className="w-full sm:w-auto">
         <Icon name="search" className="h-4 w-4" />
         Find courts
-      </button>
+      </Button>
     </form>
   );
 }
@@ -187,13 +187,12 @@ function VenueResultCard({ courts }: { courts: CourtSearchResult[] }) {
                   </span>
                 )}
               </p>
-              <Link
+              <LinkButton
                 href={courtHref(r)}
                 aria-label={`Book ${r.court_name} at ${r.venue_name}`}
-                className={buttonClasses()}
-              >
+             >
                 Book
-              </Link>
+              </LinkButton>
             </div>
           </li>
         ))}

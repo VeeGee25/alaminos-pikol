@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { describeGaps, groupedHours, pricingGaps } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
 import { getOwnerCourt } from "@/lib/venues/queries";
+import { PageHeader } from "@/components/owner/PageHeader";
 
 export const metadata: Metadata = { title: "Edit court" };
 
@@ -32,15 +33,11 @@ async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <Link href={`/owner/venues/${venue.id}#courts`} className="text-sm font-medium text-primary hover:underline">
-          ← {venue.name}
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{court.name}</h1>
-          {court.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
-        </div>
-      </div>
+      <PageHeader
+        title={court.name}
+        back={{ href: `/owner/venues/${venue.id}#courts`, label: venue.name }}
+        badge={court.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
+      />
 
       {created === "1" && (
         <Alert tone="success">
@@ -50,7 +47,7 @@ async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner
         </Alert>
       )}
 
-      <EditorSection id="schedule" title="Hours, rates & booking window">
+      <EditorSection id="schedule" icon="clock" title="Hours, rates & booking window">
         <p className="text-sm text-muted">
           These are set for the whole venue, so every court shares them.
         </p>
@@ -76,15 +73,15 @@ async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner
         </div>
       </EditorSection>
 
-      <EditorSection id="status" title="Availability">
+      <EditorSection id="status" icon="bolt" title="Availability">
         <CourtActiveForm courtId={court.id} active={court.is_active} problems={problems} />
       </EditorSection>
 
-      <EditorSection id="court-details" title="Court details">
+      <EditorSection id="court-details" icon="court" title="Court details">
         <CourtDetailsForm court={court} />
       </EditorSection>
 
-      <EditorSection id="delete" title="Delete court">
+      <EditorSection id="delete" icon="trash" title="Delete court">
         <DeleteCourtForm courtId={court.id} venueId={venue.id} active={court.is_active} />
       </EditorSection>
     </div>

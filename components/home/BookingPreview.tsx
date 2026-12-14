@@ -113,7 +113,7 @@ export function BookingPreview({ today }: { today: string }) {
             <p className="text-xs text-muted">{days[0].weekday} · 1 hour selected</p>
             <p className="text-2xl font-bold">{peso(250)}</p>
           </div>
-          <span className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary">
+          <span className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary">
             Request booking
           </span>
         </div>

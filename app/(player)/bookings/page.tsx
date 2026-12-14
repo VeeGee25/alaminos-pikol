@@ -6,7 +6,7 @@ import { BookingStatusBadge, LinkTabs } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Card } from "@/components/ui/Card";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { requireUser } from "@/lib/auth/guards";
 import { getMyBookings, type PlayerTab } from "@/lib/bookings/queries";
 import { bookingTimeLabel, effectiveStatus, hoursLabel, playerPaymentStep } from "@/lib/bookings/status";
@@ -42,9 +42,9 @@ async function BookingsContent({ searchParams }: PageProps<"/bookings">) {
           {tab.id === "upcoming" && (
             <>
               <p className="text-sm text-muted">Pick a venue, choose your hours, and book in a few taps.</p>
-              <Link href="/venues" className={buttonClasses({ className: "mx-auto" })}>
+              <LinkButton href="/venues" className="mx-auto">
                 Find a court
-              </Link>
+              </LinkButton>
             </>
           )}
         </Card>

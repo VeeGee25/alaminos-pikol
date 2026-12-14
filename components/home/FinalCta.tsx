@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { Container } from "@/components/layout/Container";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { PHOTOS } from "@/lib/photos";
 
@@ -18,9 +17,9 @@ export function FinalCta() {
             Dink by the Hundred Islands.
           </h2>
           <p className="mt-3 text-on-primary/80">Made for players in Alaminos City. Find your court tonight.</p>
-          <Link href="/search" className={buttonClasses({ variant: "accent", size: "lg", className: "mt-6" })}>
+          <LinkButton href="/search" variant="accent" size="lg" className="mt-6">
             Find a court
-          </Link>
+          </LinkButton>
         </div>
       </Container>
     </section>

@@ -27,6 +27,8 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venue.id} />
 
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="min-w-0 space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field name="name" label="Venue name" required defaultValue={v?.name ?? venue.name} errors={state.fieldErrors?.name} />
         <BarangayInput defaultValue={v?.barangay ?? venue.barangay} errors={state.fieldErrors?.barangay} />
@@ -55,9 +57,19 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
         errors={state.fieldErrors?.description}
       />
 
+        </div>
+        <div className="min-w-0">
+      <LocationPicker
+        defaultLat={v ? v.lat : venue.lat}
+        defaultLng={v ? v.lng : venue.lng}
+        error={state.fieldErrors?.lat?.[0] ?? state.fieldErrors?.lng?.[0]}
+      />
+        </div>
+      </div>
+
       <fieldset>
         <legend className="mb-1 text-sm font-medium">Amenities</legend>
-        <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
           {AMENITIES.map((a) => (
             <Checkbox
               key={a.key}
@@ -69,12 +81,6 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
           ))}
         </div>
       </fieldset>
-
-      <LocationPicker
-        defaultLat={v ? v.lat : venue.lat}
-        defaultLng={v ? v.lng : venue.lng}
-        error={state.fieldErrors?.lat?.[0] ?? state.fieldErrors?.lng?.[0]}
-      />
 
       <SubmitButton pendingText="Saving…">Save details</SubmitButton>
     </form>

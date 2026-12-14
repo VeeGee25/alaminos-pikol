@@ -1,7 +1,7 @@
 /**
  * The owner's sales report: which dates a period covers, how each booking
- * counts towards sales, the totals, and the CSV file. Pure, shared by the
- * Sales page, the download and tests.
+ * counts towards sales, and the totals. Pure, shared by the Sales page, the
+ * download and tests.
  *
  * A booking counts on the Manila date it starts.
  */
@@ -161,50 +161,4 @@ export function byDate(lines: SaleLine[], period: Period): Group[] {
         (l) => manilaDateString(l.startsAt),
         (d) => dateLabel(d, "EEE, MMM d"),
       );
-}
-
-function csvCell(value: string | number): string {
-  if (typeof value === "number") return String(value);
-  // Names come from players and sheets: keep a spreadsheet from running them as formulas.
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
-
-/** The whole report as one CSV: totals, breakdowns, then every booking. */
-export function salesCsv(lines: SaleLine[], period: Period, range: PeriodRange, venueLabel: string): string {
-  const t = totals(lines);
-  const header = ["Bookings", "Hours", "Paid (PHP)", "Unpaid (PHP)", "Upcoming (PHP)", "Google Sheets (PHP)", "Total sales (PHP)"];
-  const figures = (g: Totals) => [g.bookings, g.hours, g.paid, g.unpaid, g.upcoming, g.sheet, g.total];
-  const rows: Array<Array<string | number>> = [
-    [`Sales report: ${PERIOD_LABELS[period].toLowerCase()}`],
-    ["Period", range.label],
-    ["Venue", venueLabel],
-    [],
-    ["Summary"],
-    header,
-    figures(t),
-    [],
-    [period === "year" ? "By month" : "By date", ...header],
-    ...byDate(lines, period).map((g) => [g.label, ...figures(g)]),
-    [],
-    ["By court", ...header],
-    ...byCourt(lines).map((g) => [g.label, ...figures(g)]),
-    [],
-    ["Bookings"],
-    ["Date", "Start", "End", "Venue", "Court", "Name", "Hours", "Amount (PHP)", "Status", "Payment method"],
-    ...lines.map((l) => [
-      manilaDateString(l.startsAt),
-      formatManila(l.startsAt, "h:mm a"),
-      formatManila(l.endsAt, "h:mm a"),
-      l.venueName,
-      l.courtName,
-      l.customer,
-      l.hours,
-      l.amount ?? "",
-      SALE_STATUS_LABELS[l.status],
-      l.paymentMethod,
-    ]),
-  ];
-  // The byte order mark makes Excel read "·", "–" and "ñ" correctly.
-  return `﻿${rows.map((r) => r.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }

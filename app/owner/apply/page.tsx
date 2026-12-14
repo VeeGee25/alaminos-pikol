@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { ApplicationForm } from "@/components/owner/ApplicationForm";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { requireCompletedProfile } from "@/lib/auth/guards";
 import { formatManila } from "@/lib/time";
 import { getMyLatestApplication } from "@/lib/venues/queries";
@@ -20,9 +19,9 @@ async function ApplyContent() {
       <Card className="space-y-3">
         <p className="font-medium">You have owner access.</p>
         <p className="text-sm text-muted">Add your venue, courts, hours and rates from the owner dashboard.</p>
-        <Link href="/owner" className={buttonClasses()}>
+        <LinkButton href="/owner">
           Go to owner dashboard
-        </Link>
+        </LinkButton>
       </Card>
     );
   }

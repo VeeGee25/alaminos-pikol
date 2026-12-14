@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { OpenPlayCard } from "@/components/open-play/OpenPlayBits";
 import { Container } from "@/components/layout/Container";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { listOpenPlay } from "@/lib/open-play/queries";
 import { PHOTOS } from "@/lib/photos";
@@ -49,12 +48,12 @@ export function OpenPlaySection() {
             tone="inverse"
           />
           <div className="flex flex-wrap gap-3">
-            <Link href="/open-play" className={buttonClasses({ variant: "accent" })}>
+            <LinkButton href="/open-play" variant="accent">
               Browse Open Play
-            </Link>
-            <Link href="/bookings" className={buttonClasses({ variant: "outline-light" })}>
+            </LinkButton>
+            <LinkButton href="/bookings" variant="outline-light">
               Host a session
-            </Link>
+            </LinkButton>
           </div>
           <div className="relative hidden aspect-[16/9] overflow-hidden rounded-card shadow-sm lg:block">
             <Photo photo={PHOTOS.openPlay} sizes="45vw" />

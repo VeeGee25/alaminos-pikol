@@ -73,7 +73,7 @@ export function FileUpload({
       <label
         htmlFor={id}
         aria-label={label}
-        className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-primary-light focus-within:outline focus-within:outline-3 focus-within:outline-primary"
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-primary-light focus-within:outline focus-within:outline-3 focus-within:outline-primary"
       >
         {busy ? "Uploading…" : buttonText}
         <input

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
-import { buttonClasses } from "@/components/ui/Button";
+import { LiveBookings } from "@/components/booking/LiveBookings";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -13,6 +14,8 @@ import { byCourt, parseDate, parsePeriod, PERIOD_LABELS, periodRange, PERIODS, t
 import { getSaleLines } from "@/lib/owner/sales-queries";
 import { peso } from "@/lib/schedule";
 import { manilaDateString } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
+import { EditorSection } from "@/components/owner/EditorSection";
 
 export const metadata: Metadata = { title: "Sales" };
 
@@ -38,12 +41,17 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
 
   return (
     <div className="space-y-4">
-      <LinkTabs
+      <LiveBookings />
+      <LinkTabs variant="underline"
         label="Report period"
         items={PERIODS.map((p) => ({ href: `/owner/sales?${query(p)}`, label: PERIOD_LABELS[p], active: p === period }))}
       />
 
-      <form method="get" action="/owner/sales" className="flex flex-wrap items-end gap-3">
+      <form
+        method="get"
+        action="/owner/sales"
+        className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-surface p-4 shadow-sm"
+      >
         <input type="hidden" name="period" value={period} />
         {venues.length > 1 && (
           <div className="min-w-48 flex-1 sm:flex-none">
@@ -62,9 +70,9 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
           <Label htmlFor="sales-date">{period === "day" ? "Date" : `Any date in the ${period}`}</Label>
           <Input id="sales-date" name="date" type="date" defaultValue={date} className="w-auto" />
         </div>
-        <button type="submit" className={buttonClasses({ variant: "secondary" })}>
+        <Button type="submit" variant="secondary">
           Show
-        </button>
+        </Button>
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -76,14 +84,9 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
           </p>
         </div>
         {/* A plain link: the route sends a file, not a page. */}
-        <div className="flex flex-wrap gap-2">
-          <a href={`/owner/sales/export?${query(period)}`} download className={buttonClasses()}>
-            Download Excel report
-          </a>
-          <a href={`/owner/sales/export?${query(period)}&format=csv`} download className={buttonClasses({ variant: "secondary" })}>
-            CSV data
-          </a>
-        </div>
+        <LinkButton external href={`/owner/sales/export?${query(period)}`} download>
+          Download Excel report
+        </LinkButton>
       </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -98,7 +101,8 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
       {lines.length === 0 ? (
         <Card className="text-center text-sm text-muted">No bookings in this period.</Card>
       ) : (
-        <Card className="overflow-x-auto">
+        <EditorSection id="by-court" icon="court" title="Sales by court">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">Sales by court</caption>
             <thead className="text-left text-xs text-muted">
@@ -130,7 +134,8 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
               ))}
             </tbody>
           </table>
-        </Card>
+          </div>
+        </EditorSection>
       )}
 
       <p className="text-xs text-muted">
@@ -145,7 +150,7 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
 export default function OwnerSalesPage(props: PageProps<"/owner/sales">) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Sales</h1>
+      <PageHeader title="Sales" description="Track your earnings and download a report." />
       <Suspense fallback={<PageSkeleton />}>
         <SalesContent {...props} />
       </Suspense>

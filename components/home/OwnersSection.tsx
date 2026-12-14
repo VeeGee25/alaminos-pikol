@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { PHOTOS } from "@/lib/photos";
 import { Countdown } from "./Countdown";
@@ -43,12 +42,12 @@ export function OwnersSection() {
             ))}
           </ul>
           <div className="flex flex-wrap gap-3">
-            <Link href="/owner/apply" className={buttonClasses({ variant: "accent" })}>
+            <LinkButton href="/owner/apply" variant="accent">
               Apply as a court owner
-            </Link>
-            <Link href="/owner/apply" className={buttonClasses({ variant: "outline-light" })}>
+            </LinkButton>
+            <LinkButton href="/owner/apply" variant="outline-light">
               How it works for owners
-            </Link>
+            </LinkButton>
           </div>
         </div>
 
@@ -88,10 +87,10 @@ export function OwnersSection() {
               </div>
             </dl>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <span className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-primary">
+              <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-on-primary">
                 Accept
               </span>
-              <span className="inline-flex min-h-11 items-center justify-center rounded-full border border-border text-sm font-semibold">
+              <span className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border text-sm font-semibold">
                 Reject
               </span>
             </div>

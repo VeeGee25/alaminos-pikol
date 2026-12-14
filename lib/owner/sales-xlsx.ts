@@ -1,7 +1,6 @@
 /**
  * The sales report as a formatted Excel workbook: a printable summary sheet
- * and a sheet listing every booking. A CSV can't carry any formatting, so
- * that stays plain data (salesCsv).
+ * and a sheet listing every booking.
  */
 
 import ExcelJS from "exceljs";
@@ -226,7 +225,7 @@ function bookingsSheet(book: ExcelJS.Workbook, lines: SaleLine[], d: ReportDetai
 
   lines.forEach((l, i) => {
     const counted = l.status === "no_show" || l.status === "open_play" ? 0 : (l.amount ?? 0);
-    // Text cells are never read as formulas, so names need no escaping here.
+    // Text cells are never read as formulas, so names need no escaping.
     const row = sheet.addRow([
       excelDate(manilaDateString(l.startsAt)),
       formatManila(l.startsAt, "h:mm a"),

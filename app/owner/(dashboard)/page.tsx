@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { buttonClasses } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
 import { BookingTrend } from "@/components/dashboard/BookingTrend";
 import { MoreLink, PanelHeader, QuickActions, Stat, WeekToggle } from "@/components/dashboard/DashboardBits";
 import { Icon } from "@/components/layout/Icon";
@@ -20,6 +20,7 @@ import { OwnerPushPrompt } from "@/components/notifications/PushControls";
 import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
 import { BookingStatusBadge, DecidedBanner } from "@/components/booking/BookingBits";
 import { bookingTimeLabel, effectiveStatus } from "@/lib/bookings/status";
+import { PageHeader } from "@/components/owner/PageHeader";
 
 export const metadata: Metadata = { title: "Owner dashboard" };
 
@@ -45,13 +46,10 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight text-primary-deep">Dashboard</h1>
-        <p className="text-muted">
-          Hi{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}. Booking requests show up here live. Keep
-          this page open to hear a chime when one arrives.
-        </p>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        description={`Hi${profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}. Booking requests show up here live. Keep this page open to hear a chime when one arrives.`}
+      />
 
       <OwnerPushPrompt />
 
@@ -96,6 +94,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
         <Card>
           <PanelHeader
             id="requests-heading"
+            icon="bell"
             title={
               <>
                 Booking requests {requests.length > 0 && <span className="text-pending">({requests.length})</span>}
@@ -123,7 +122,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
 
       <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
         <Card>
-          <PanelHeader title="Booking Trend">
+          <PanelHeader title="Booking Trend" icon="chart">
             <WeekToggle base="/owner" last={lastWeek} />
           </PanelHeader>
           <BookingTrend values={lastWeek ? lastCounts : thisCounts} />
@@ -131,29 +130,46 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
 
         <section aria-labelledby="today-heading">
           <Card className="h-full">
-            <PanelHeader id="today-heading" title="Today">
+            <PanelHeader id="today-heading" title="Today" icon="clock">
               <MoreLink href="/owner/calendar">Calendar</MoreLink>
             </PanelHeader>
             {today.length === 0 ? (
               <p className="text-sm text-muted">No bookings today.</p>
             ) : (
               <ul className="max-h-64 divide-y divide-border overflow-y-auto">
-                {today.map((b) => (
-                  <li key={b.id}>
-                    <Link
-                      href={`/owner/bookings/${b.id}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-primary-light/40"
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-medium">{bookingTimeLabel(b.starts_at, b.ends_at)}</span>
-                        <span className="block text-sm text-muted">
-                          {b.court.venue.name} · {b.court.name} · {b.player?.full_name ?? "Player"}
+                {today.map((item) => {
+                  const rowClass = "flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3";
+                  if (item.source === "sheet") {
+                    const r = item.reservation;
+                    return (
+                      <li key={item.id} className={rowClass}>
+                        <span className="min-w-0">
+                          <span className="block font-medium">{bookingTimeLabel(r.starts_at, r.ends_at)}</span>
+                          <span className="block text-sm text-muted">
+                            {r.court.venue.name} · {r.court.name} · {r.name}
+                          </span>
                         </span>
-                      </span>
-                      <BookingStatusBadge status={effectiveStatus(b.status, b.respond_by, now)} audience="owner" />
-                    </Link>
-                  </li>
-                ))}
+                        <span className="rounded-full bg-booked-soft px-2.5 py-1 text-xs font-semibold text-booked">
+                          ■ Google Sheets
+                        </span>
+                      </li>
+                    );
+                  }
+                  const b = item.booking;
+                  return (
+                    <li key={item.id}>
+                      <Link href={`/owner/bookings/${b.id}`} className={`${rowClass} hover:bg-primary-light/40`}>
+                        <span className="min-w-0">
+                          <span className="block font-medium">{bookingTimeLabel(b.starts_at, b.ends_at)}</span>
+                          <span className="block text-sm text-muted">
+                            {b.court.venue.name} · {b.court.name} · {b.player?.full_name ?? "Player"}
+                          </span>
+                        </span>
+                        <BookingStatusBadge status={effectiveStatus(b.status, b.respond_by, now)} audience="owner" />
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>
@@ -207,9 +223,9 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
               Start with the name and address. Then add courts, opening hours, rates and payment details, and publish
               when you&apos;re ready.
             </p>
-            <Link href="/owner/venues/new" className={buttonClasses({ className: "mx-auto" })}>
+            <LinkButton href="/owner/venues/new" className="mx-auto">
               Add a venue
-            </Link>
+            </LinkButton>
           </Card>
         ) : (
           <Card>
@@ -241,6 +257,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
           <Card className="h-full">
             <PanelHeader
               id="reviews-heading"
+              icon="star"
               title={
                 <>
                   Recent reviews {unreplied > 0 && <span className="text-pending">({unreplied} to reply)</span>}

@@ -13,6 +13,8 @@ const PLAYER_SELECT =
 const OWNER_SELECT =
   "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, owner_id)), player:profiles!bookings_booked_by_fkey(full_name, mobile_number)" as const;
 
+const SHEET_SELECT = "id, court_id, starts_at, ends_at, name, notes, total_amount, court:courts!inner(name, venue:venues!inner(id, name, owner_id))" as const;
+
 export type PlayerBooking = BookingRow & {
   court: {
     id: string;
@@ -41,13 +43,14 @@ export type OwnerBooking = BookingRow & {
 /** A reservation imported from the venue's Google Sheet: no player account or status. */
 export interface OwnerSheetReservation {
   id: string;
+  court_id: string;
   starts_at: string;
   ends_at: string;
   name: string;
   notes: string | null;
   /** From the court's rates; null when an hour has none. */
   total_amount: number | null;
-  court: { name: string; venue: { name: string; owner_id: string } };
+  court: { name: string; venue: { id: string; name: string; owner_id: string } };
 }
 
 export type OwnerListItem =
@@ -89,7 +92,8 @@ export async function getMyBooking(id: string, userId: string): Promise<PlayerBo
 // Owner
 // ---------------------------------------------------------------------------
 
-const OWNER_LIST_LIMIT = 200;
+/** The most rows Supabase returns in one request; the Bookings page searches and pages within these. */
+const OWNER_LIST_LIMIT = 1000;
 
 export async function getOwnerBookings(ownerId: string, tab: OwnerTab): Promise<OwnerBooking[]> {
   const supabase = await createClient();
@@ -109,7 +113,7 @@ async function getOwnerSheetReservations(ownerId: string, tab: "upcoming" | "pas
   const now = new Date().toISOString();
   let query = supabase
     .from("external_reservations")
-    .select("id, starts_at, ends_at, name, notes, total_amount, court:courts!inner(name, venue:venues!inner(name, owner_id))")
+    .select(SHEET_SELECT)
     .eq("court.venue.owner_id", ownerId)
     .limit(OWNER_LIST_LIMIT);
   if (tab === "upcoming") query = query.gt("ends_at", now).order("starts_at");
@@ -117,6 +121,13 @@ async function getOwnerSheetReservations(ownerId: string, tab: "upcoming" | "pas
   const { data, error } = await query;
   if (error) throw error;
   return data as OwnerSheetReservation[];
+}
+
+function toListItems(bookings: OwnerBooking[], reservations: OwnerSheetReservation[]): OwnerListItem[] {
+  return [
+    ...bookings.map((b) => ({ source: "app" as const, id: b.id, starts_at: b.starts_at, booking: b })),
+    ...reservations.map((r) => ({ source: "sheet" as const, id: r.id, starts_at: r.starts_at, reservation: r })),
+  ];
 }
 
 /**
@@ -128,10 +139,7 @@ export async function getOwnerBookingList(ownerId: string, tab: OwnerTab): Promi
     getOwnerBookings(ownerId, tab),
     tab === "upcoming" || tab === "past" ? getOwnerSheetReservations(ownerId, tab) : [],
   ]);
-  const items: OwnerListItem[] = [
-    ...bookings.map((b) => ({ source: "app" as const, id: b.id, starts_at: b.starts_at, booking: b })),
-    ...reservations.map((r) => ({ source: "sheet" as const, id: r.id, starts_at: r.starts_at, reservation: r })),
-  ];
+  const items = toListItems(bookings, reservations);
   if (tab === "upcoming" || tab === "past") {
     const direction = tab === "upcoming" ? 1 : -1;
     items.sort((a, b) => direction * (Date.parse(a.starts_at) - Date.parse(b.starts_at)));
@@ -152,39 +160,61 @@ export async function getOwnerBooking(id: string, ownerId: string): Promise<Owne
   return data as OwnerBooking | null;
 }
 
-/** Live bookings per day of the week starting `weekStart`, Monday first, across the owner's courts. */
+/** Live bookings and sheet reservations per day of the week starting `weekStart`, Monday first, across the owner's courts. */
 export async function getOwnerWeekCounts(ownerId: string, weekStart: string): Promise<number[]> {
   const supabase = await createClient();
   return Promise.all(
     weekDates(weekStart).map(async (d) => {
-      const { count, error } = await supabase
-        .from("bookings")
-        .select("id, court:courts!inner(venue:venues!inner(owner_id))", { count: "exact", head: true })
-        .eq("court.venue.owner_id", ownerId)
-        .in("status", LIVE_STATUSES)
-        .gte("starts_at", manilaDateHourToUtc(d, 0).toISOString())
-        .lt("starts_at", manilaDateHourToUtc(d, 24).toISOString());
-      if (error) throw error;
-      return count ?? 0;
+      const from = manilaDateHourToUtc(d, 0).toISOString();
+      const to = manilaDateHourToUtc(d, 24).toISOString();
+      const [app, sheet] = await Promise.all([
+        supabase
+          .from("bookings")
+          .select("id, court:courts!inner(venue:venues!inner(owner_id))", { count: "exact", head: true })
+          .eq("court.venue.owner_id", ownerId)
+          .in("status", LIVE_STATUSES)
+          .gte("starts_at", from)
+          .lt("starts_at", to),
+        supabase
+          .from("external_reservations")
+          .select("id, court:courts!inner(venue:venues!inner(owner_id))", { count: "exact", head: true })
+          .eq("court.venue.owner_id", ownerId)
+          .gte("starts_at", from)
+          .lt("starts_at", to),
+      ]);
+      if (app.error) throw app.error;
+      if (sheet.error) throw sheet.error;
+      return (app.count ?? 0) + (sheet.count ?? 0);
     }),
   );
 }
 
-/** Live bookings that overlap today (Manila), across all the owner's courts. */
-export async function getOwnerToday(ownerId: string): Promise<OwnerBooking[]> {
+/** Live bookings and sheet reservations that overlap today (Manila), across all the owner's courts, earliest first. */
+export async function getOwnerToday(ownerId: string): Promise<OwnerListItem[]> {
   const supabase = await createClient();
   const today = manilaDateString(new Date());
   const from = manilaDateHourToUtc(today, 0).toISOString();
   const to = manilaDateHourToUtc(addDaysToDateString(today, 1), 0).toISOString();
-  const { data, error } = await supabase
-    .from("bookings")
-    .select(OWNER_SELECT)
-    .eq("court.venue.owner_id", ownerId)
-    .in("status", LIVE_STATUSES)
-    .lt("starts_at", to)
-    .gt("ends_at", from)
-    .order("starts_at")
-    .limit(100);
-  if (error) throw error;
-  return data as OwnerBooking[];
+  const [app, sheet] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(OWNER_SELECT)
+      .eq("court.venue.owner_id", ownerId)
+      .in("status", LIVE_STATUSES)
+      .lt("starts_at", to)
+      .gt("ends_at", from)
+      .limit(100),
+    supabase
+      .from("external_reservations")
+      .select(SHEET_SELECT)
+      .eq("court.venue.owner_id", ownerId)
+      .lt("starts_at", to)
+      .gt("ends_at", from)
+      .limit(100),
+  ]);
+  if (app.error) throw app.error;
+  if (sheet.error) throw sheet.error;
+  return toListItems(app.data as OwnerBooking[], sheet.data as OwnerSheetReservation[]).sort(
+    (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
+  );
 }

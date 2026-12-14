@@ -33,6 +33,13 @@ const paths = {
   pencil: "m4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z",
   chat: "M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 0-1zm13 5h3v12l-4-3h-6v-1M8 9h.01M11 9h.01M14 9h.01",
   layers: "m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5",
+  dots: "M12 5h.01M12 12h.01M12 19h.01",
+  list: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 5h6m-6 4h6m-6 4h3",
+  xCircle: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9l6 6m0-6-6 6",
+  chevronLeft: "m15 6-6 6 6 6",
+  chevronRight: "m9 6 6 6-6 6",
+  sheet: "M6 3h8l5 5v13H6zm8 0v5h5M9 12h7v6H9zm0 3h7m-4-3v6",
+  trash: "M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5",
 } as const;
 
 export type IconName = keyof typeof paths;

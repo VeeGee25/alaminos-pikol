@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerCalendarGrid, OwnerCalendarLegend } from "@/components/owner/OwnerCalendarGrid";
 import { OwnerMonthGrid } from "@/components/owner/OwnerMonthGrid";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -23,6 +22,7 @@ import {
   startOfManilaWeek,
   weekDates,
 } from "@/lib/time";
+import { PageHeader } from "@/components/owner/PageHeader";
 
 export const metadata: Metadata = { title: "Calendar" };
 
@@ -60,9 +60,9 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
       <Card className="space-y-3 text-center">
         <p className="font-semibold">No courts yet</p>
         <p className="text-sm text-muted">Add a venue and its courts to see their schedule here.</p>
-        <Link href="/owner/venues" className={buttonClasses({ className: "mx-auto" })}>
+        <LinkButton href="/owner/venues" className="mx-auto">
           Venues & courts
-        </Link>
+        </LinkButton>
       </Card>
     );
   }
@@ -126,14 +126,12 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
   return (
     <div className="space-y-4">
       <LiveBookings />
-      <div>
-        <h1 className="text-2xl font-bold">Calendar</h1>
-        <p className="text-sm text-muted">
-          Every booking with the player&apos;s name. Tap a booking to accept, cancel or record payment.
-        </p>
-      </div>
+      <PageHeader
+        title="Calendar"
+        description="Every booking with the player's name. Tap a booking to accept, cancel or record payment."
+      />
 
-      <LinkTabs
+      <LinkTabs variant="underline"
         label="Calendar view"
         items={(["day", "week", "month"] as const).map((v) => ({
           href: href({ venue: venue.id, date, view: v, court: courtParam }),
@@ -143,7 +141,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
       />
 
       {venue.courts.length > 1 && (
-        <LinkTabs
+        <LinkTabs variant="underline"
           label="Court"
           items={[
             ...venue.courts.map((c) => ({
@@ -158,7 +156,11 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         />
       )}
 
-      <form method="get" action="/owner/calendar" className="flex flex-wrap items-end gap-3">
+      <form
+        method="get"
+        action="/owner/calendar"
+        className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-surface p-4 shadow-sm"
+      >
         <input type="hidden" name="view" value={view} />
         <input type="hidden" name="court" value={courtParam} />
         {venues.length > 1 && (
@@ -180,9 +182,9 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
           <Label htmlFor="cal-date">Date</Label>
           <Input id="cal-date" name="date" type="date" defaultValue={date} className="w-auto" />
         </div>
-        <button type="submit" className={buttonClasses({ variant: "secondary" })}>
+        <Button type="submit" variant="secondary">
           Show
-        </button>
+        </Button>
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -196,23 +198,23 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
           </p>
         </div>
         <nav aria-label={`Change ${view}`} className="flex gap-2">
-          <Link
+          <LinkButton
             href={href({ venue: venue.id, date: step(-1), view, court: courtParam })}
-            className={buttonClasses({ variant: "secondary" })}
+            variant="secondary"
           >
             ← Previous {view}
-          </Link>
+          </LinkButton>
           {!atToday && (
-            <Link href={href({ venue: venue.id, date: today, view, court: courtParam })} className={buttonClasses({ variant: "ghost" })}>
+            <LinkButton href={href({ venue: venue.id, date: today, view, court: courtParam })} variant="ghost">
               Today
-            </Link>
+            </LinkButton>
           )}
-          <Link
+          <LinkButton
             href={href({ venue: venue.id, date: step(1), view, court: courtParam })}
-            className={buttonClasses({ variant: "secondary" })}
+            variant="secondary"
           >
             Next {view} →
-          </Link>
+          </LinkButton>
         </nav>
       </div>
 
