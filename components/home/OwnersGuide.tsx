@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Button, buttonClasses, LinkButton } from "@/components/ui/Button";
+import { useLiquidGlass } from "@/components/ui/useLiquidGlass";
 
 const BENEFITS: Array<{ icon: IconName; title: string; body: string }> = [
   {
@@ -44,6 +45,7 @@ const STEPS = [
 export function OwnersGuide() {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
+  const filter = useLiquidGlass(dialog);
 
   return (
     <>
@@ -60,9 +62,10 @@ export function OwnersGuide() {
         aria-labelledby="owners-guide-title"
         // A click on the backdrop lands on the dialog element itself.
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-card bg-surface p-0 text-text shadow-2xl backdrop:bg-black/60"
+        className="liquid-glass m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-hidden rounded-[2rem] p-0 text-text backdrop:bg-black/30 open:flex open:flex-col"
       >
-        <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-border bg-surface py-2 pl-5 pr-2">
+        {filter}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border py-2 pl-5 pr-2">
           <h2 id="owners-guide-title" className="text-lg font-bold">
             Alaminos Pikol for court owners
           </h2>
@@ -70,13 +73,13 @@ export function OwnersGuide() {
             type="button"
             onClick={close}
             aria-label="Close"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-primary-light"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-border/50"
           >
             <Icon name="x" />
           </button>
         </div>
 
-        <div className="space-y-6 p-5">
+        <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-5">
           <p className="text-muted">
             Alaminos Pikol is where players in Alaminos City find and book pickleball courts. Listing your venue is free,
             and you manage it from your phone.
