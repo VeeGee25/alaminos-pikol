@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { damp, pageProgress, pathAt } from "./motion";
+import { damp, pageProgress, pathAt, randomRoute, seededRandom } from "./motion";
 
 describe("pageProgress", () => {
   it("runs from 0 to 1 and clamps outside", () => {
@@ -37,5 +37,33 @@ describe("damp", () => {
     let value = 0;
     for (let i = 0; i < 300; i++) value = damp(value, 1, 0.1, 16);
     expect(value).toBe(1);
+  });
+});
+
+describe("randomRoute", () => {
+  const options = { startY: 500, endY: 5000, minX: 50, maxX: 950, gap: 450, minSwing: 0.25, edgeChance: 0.5, depth: 0.35 };
+  const route = (seed: number) => randomRoute(seededRandom(seed), options);
+
+  it("covers the whole flight inside the bounds, always moving sideways", () => {
+    const points = route(1);
+    expect(points[0].y).toBe(500);
+    expect(points.at(-1)!.y).toBeGreaterThanOrEqual(5000);
+    points.forEach((p, i) => {
+      expect(p.x).toBeGreaterThanOrEqual(50);
+      expect(p.x).toBeLessThanOrEqual(950);
+      expect(Math.abs(p.z)).toBeLessThanOrEqual(0.35);
+      if (i) expect(Math.abs(p.x - points[i - 1].x)).toBeGreaterThanOrEqual(224.9);
+    });
+  });
+
+  it("reaches both edges", () => {
+    const xs = route(1).map((p) => p.x);
+    expect(xs).toContain(50);
+    expect(xs).toContain(950);
+  });
+
+  it("repeats for the same seed and differs for another", () => {
+    expect(route(1)).toEqual(route(1));
+    expect(route(2)).not.toEqual(route(1));
   });
 });

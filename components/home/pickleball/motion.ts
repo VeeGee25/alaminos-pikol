@@ -13,6 +13,38 @@ export interface Waypoint {
   z: number;
 }
 
+/** Repeatable random numbers in [0, 1) (mulberry32), so a resize keeps the same route. */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Random waypoints from `startY` down to at least `endY`. Each one is at least
+ * `minSwing` of the x range away from the last, after an uneven drop.
+ */
+export function randomRoute(
+  random: () => number,
+  { startY, endY, minX, maxX, gap, minSwing, edgeChance, depth }: Record<
+    "startY" | "endY" | "minX" | "maxX" | "gap" | "minSwing" | "edgeChance" | "depth",
+    number
+  >,
+): Waypoint[] {
+  const points: Waypoint[] = [];
+  let across = random();
+  for (let y = startY; ; y += gap * (0.6 + random() * 0.8)) {
+    points.push({ y, x: minX + across * (maxX - minX), z: (random() * 2 - 1) * depth });
+    if (y >= endY) return points;
+    // Half the turns run right to the far edge; random spots alone rarely reach one.
+    across = random() < edgeChance ? (across < 0.5 ? 1 : 0) : (across + minSwing + random() * (1 - 2 * minSwing)) % 1;
+  }
+}
+
 /**
  * x and depth of the path at height `y`, eased between waypoints (sorted by y).
  * The easing is flat at each waypoint, so the ball lingers at the sides.

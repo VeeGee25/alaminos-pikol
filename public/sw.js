@@ -6,9 +6,9 @@
  *
  * Only the offline page and its icon are cached. App pages, data and scripts
  * always come from the network, so nothing goes stale and nothing private is
- * kept on the device. Bump CACHE when offline.html changes. */
+ * kept on the device. Bump CACHE when offline.html or its icon changes. */
 
-const CACHE = "pikol-offline-v1";
+const CACHE = "pikol-offline-v2";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png"];
 

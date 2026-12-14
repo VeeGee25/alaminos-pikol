@@ -1,20 +1,22 @@
 /** All tunable settings for the scroll-driven pickleball. */
 
-/** By page width, widest first: ball radius in CSS px, and where the flight starts (share of the viewport height). */
+/** By page width, widest first: ball radius in CSS px, and the screen height the ball flies from (share of the viewport). */
 export const LAYOUTS = [
   { minWidth: 1024, radius: 52, startHeight: 0.2 },
   { minWidth: 640, radius: 40, startHeight: 0.2 },
   { minWidth: 0, radius: 22, startHeight: 0.5 },
 ] as const;
 
-// --- Path: down the side margins, changing side between sections ---
-/** The landing page container: max width and side padding in px (Tailwind max-w-6xl, px-6). */
-export const CONTENT = { maxWidth: 1152, padding: 24 };
-/** How far into each section the ball has finished crossing to its side (px). */
-export const SECTION_INSET = 150;
+// --- Path: a random route, different on every visit ---
+/** Average scroll distance between changes of direction (px). */
+export const TURN_GAP = 450;
+/** The least the ball moves sideways between turns (share of the page width, under 0.5). */
+export const MIN_SWING = 0.25;
+/** Share of turns that go all the way to the edge of the screen. */
+export const EDGE_CHANCE = 0.5;
 /** How far above the bottom of the page the flight ends (px). */
 export const END_GAP = 150;
-/** Depth (ball radii, + = nearer) alternates by this much between sections. */
+/** Depth (ball radii, + = nearer) varies randomly up to this much either way. */
 export const DEPTH = 0.35;
 
 // --- Ball ---

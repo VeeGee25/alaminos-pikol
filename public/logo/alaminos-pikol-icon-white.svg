@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<rect x="10" y="10" width="236" height="236" rx="48" fill="#FFFFFF" stroke="#075B3A" stroke-width="10"/>
+<g>
+  <!-- Stylized A / court -->
+  <path d="M66 183 L109 75 Q114 63 128 63 Q142 63 147 75 L190 183 H158 L145 150 H111 L98 183 Z" fill="#075B3A"/>
+  <path d="M123 99 L108 137 H148 L133 99 Q131 94 128 94 Q125 94 123 99 Z" fill="#FFFFFF"/>
+  <rect x="113" y="157" width="30" height="5" rx="2.5" fill="#FFFFFF"/>
+  <rect x="126" y="157" width="4" height="26" fill="#FFFFFF"/>
+  <!-- Motion swoosh -->
+  <path d="M46 162 C78 124 112 112 166 109 C127 116 91 130 57 170 Z" fill="#9BE600"/>
+  <!-- Pickleball -->
+  <circle cx="169" cy="91" r="30" fill="#9BE600"/>
+  <g fill="#FFFFFF">
+    <circle cx="157" cy="78" r="4.3"/>
+    <circle cx="173" cy="73" r="4.1"/>
+    <circle cx="184" cy="84" r="4.2"/>
+    <circle cx="154" cy="95" r="4.2"/>
+    <circle cx="171" cy="94" r="4.4"/>
+    <circle cx="185" cy="102" r="4.1"/>
+    <circle cx="164" cy="110" r="4.1"/>
+  </g>
+</g>
+</svg>

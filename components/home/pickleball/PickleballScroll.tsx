@@ -1,20 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  CONTENT,
-  DAMPING,
-  DEPTH,
-  END_GAP,
-  LAYOUTS,
-  REDUCED_MOTION_PROGRESS,
-  SECTION_INSET,
-} from "./config";
-import { damp, pageProgress, pathAt, type Waypoint } from "./motion";
+import { DAMPING, DEPTH, EDGE_CHANCE, END_GAP, LAYOUTS, MIN_SWING, REDUCED_MOTION_PROGRESS, TURN_GAP } from "./config";
+import { damp, pageProgress, pathAt, randomRoute, seededRandom, type Waypoint } from "./motion";
 import type { PickleballScene } from "./scene";
 
 /**
- * A 3D pickleball that flies down the whole of its parent as the page scrolls.
+ * A 3D pickleball that flies down its parent as the page scrolls, starting in
+ * the second section (below the hero).
  * Place it first inside a positioned wrapper of <section>s; content raised with
  * z-[2] paints over it. Purely decorative.
  *
@@ -39,11 +32,13 @@ export function PickleballScroll() {
     let waypoints: Waypoint[] = [];
     let startY = 0;
     let endY = 0;
+    let startScroll = 0; // scroll position where the flight begins
+    const seed = Math.floor(Math.random() * 2 ** 32); // a new route each visit
 
     const readTarget = () => {
       if (reducedMotion.matches) return REDUCED_MOTION_PROGRESS;
       const bottom = page.getBoundingClientRect().bottom + window.scrollY;
-      return pageProgress(window.scrollY, bottom - window.innerHeight);
+      return pageProgress(window.scrollY - startScroll, bottom - window.innerHeight - startScroll);
     };
 
     // Height follows scroll evenly, so the ball stays on screen; x comes from the path.
@@ -70,27 +65,28 @@ export function PickleballScroll() {
       rafId = requestAnimationFrame(frame);
     };
 
-    /** Lay out the path from the sections' real positions and jump to the right place. */
+    /** Lay out the path from the page's real size and jump to the right place. */
     const snap = () => {
       if (!scene) return;
       const { clientWidth: width, clientHeight: height } = page;
       if (!width || !height) return;
       const { radius, startHeight } = LAYOUTS.find((l) => width >= l.minWidth) ?? LAYOUTS[LAYOUTS.length - 1];
-      // Centre of the side margin, or hugging the edge when the margin is too narrow.
-      const margin = Math.max(0, (width - CONTENT.maxWidth) / 2) + CONTENT.padding;
-      const side = Math.max(radius + 6, margin / 2);
-      waypoints = Array.from(page.querySelectorAll<HTMLElement>(":scope > section")).flatMap((section, i) => {
-        const x = i % 2 === 0 ? width - side : side;
-        const z = i % 2 === 0 ? DEPTH : -DEPTH;
-        const inset = Math.min(SECTION_INSET, section.offsetHeight / 4);
-        return [
-          { y: section.offsetTop + inset, x, z },
-          { y: section.offsetTop + section.offsetHeight - inset, x, z },
-        ];
-      });
-      if (!waypoints.length) return;
-      startY = window.innerHeight * startHeight;
+      const first = page.querySelectorAll<HTMLElement>(":scope > section")[1]; // the hero has no ball
+      if (!first) return;
+      // Until scrolled this far, the ball waits at the top of that section.
+      startY = first.offsetTop + radius * 2;
       endY = height - Math.max(END_GAP, radius * 2);
+      waypoints = randomRoute(seededRandom(seed), {
+        startY,
+        endY,
+        minX: radius,
+        maxX: width - radius,
+        gap: TURN_GAP,
+        minSwing: MIN_SWING,
+        edgeChance: EDGE_CHANCE,
+        depth: DEPTH,
+      });
+      startScroll = Math.max(0, page.getBoundingClientRect().top + window.scrollY + startY - window.innerHeight * startHeight);
       scene.resize(radius);
       current = target = readTarget();
       draw();
