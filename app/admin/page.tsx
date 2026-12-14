@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
-import { BookingTrend } from "@/components/admin/BookingTrend";
+import { Suspense } from "react";
+import { BookingTrend } from "@/components/dashboard/BookingTrend";
+import { MoreLink, PanelHeader, QuickActions, Stat, WeekToggle } from "@/components/dashboard/DashboardBits";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Badge } from "@/components/ui/Badge";
@@ -37,72 +38,6 @@ function Sparkline({ values }: { values: number[] }) {
       <path d={`M${points} L80,36 L0,36 Z`} className="fill-primary-light/70" />
       <path d={`M${points}`} fill="none" strokeWidth={2} strokeLinejoin="round" className="stroke-leaf" />
     </svg>
-  );
-}
-
-function Stat({
-  href,
-  icon,
-  label,
-  value,
-  note,
-  noteClassName = "text-muted",
-  attention = false,
-  children,
-}: {
-  href: string;
-  icon: IconName;
-  label: string;
-  value: number;
-  note: string;
-  noteClassName?: string;
-  attention?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "flex gap-4 rounded-card border p-4 shadow-sm transition-colors hover:border-primary",
-        attention ? "border-pending/30 bg-pending-soft/50" : "border-border bg-surface",
-      )}
-    >
-      <span
-        className={cn(
-          "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
-          attention ? "bg-pending-soft text-pending" : "bg-primary-light/60 text-primary-dark",
-        )}
-      >
-        <Icon name={icon} className="h-6 w-6" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-3xl font-bold tabular-nums">{value}</span>
-        <span className={cn("block text-xs", noteClassName)}>{note}</span>
-      </span>
-      {children}
-    </Link>
-  );
-}
-
-function PanelHeader({ title, icon, children }: { title: string; icon?: IconName; children?: ReactNode }) {
-  return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        {icon && <Icon name={icon} />}
-        {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
-
-function MoreLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-      {children}
-      <Icon name="arrowRight" className="h-4 w-4" />
-    </Link>
   );
 }
 
@@ -186,22 +121,7 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
       <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
         <Card>
           <PanelHeader title="Booking Trend">
-            <div className="flex rounded-xl border border-border p-1 text-xs font-semibold">
-              {[
-                { href: "/admin", label: "This Week", on: !last },
-                { href: "/admin?week=last", label: "Last Week", on: last },
-              ].map((r) => (
-                <Link
-                  key={r.href}
-                  href={r.href}
-                  scroll={false}
-                  aria-current={r.on ? "true" : undefined}
-                  className={cn("rounded-lg px-3 py-1.5", r.on ? "bg-primary-light text-primary-dark" : "text-muted")}
-                >
-                  {r.label}
-                </Link>
-              ))}
-            </div>
+            <WeekToggle base="/admin" last={last} />
           </PanelHeader>
           <BookingTrend values={last ? d.lastWeek : d.thisWeek} />
         </Card>
@@ -258,27 +178,13 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
 
         <Card>
           <PanelHeader title="Quick Actions" icon="bolt" />
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              { href: "/admin/venues/new", label: "Add Venue", icon: "plus" as const },
-              { href: "/admin/owners/new", label: "Add Court Owner", icon: "users" as const },
-              { href: "/admin/bookings", label: "View Bookings", icon: "calendar" as const },
-            ].map((a, i) => (
-              <Link
-                key={a.href}
-                href={a.href}
-                className={cn(
-                  "flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl px-2 text-center text-sm font-semibold",
-                  i === 0
-                    ? "bg-primary text-on-primary hover:bg-primary-hover"
-                    : "bg-primary-light/60 text-primary-dark hover:bg-primary-light",
-                )}
-              >
-                <Icon name={a.icon} className="h-6 w-6" />
-                {a.label}
-              </Link>
-            ))}
-          </div>
+          <QuickActions
+            actions={[
+              { href: "/admin/venues/new", label: "Add Venue", icon: "plus" },
+              { href: "/admin/owners/new", label: "Add Court Owner", icon: "users" },
+              { href: "/admin/bookings", label: "View Bookings", icon: "calendar" },
+            ]}
+          />
         </Card>
       </div>
     </div>

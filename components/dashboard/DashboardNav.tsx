@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { NavLink } from "@/components/layout/NavLink";
 
-interface Item {
+export interface NavItem {
   href: string;
   label: string;
   icon: IconName;
@@ -9,35 +9,24 @@ interface Item {
   also?: string[];
 }
 
-const GROUPS: Array<{ title: string | null; items: Item[] }> = [
-  { title: null, items: [{ href: "/admin", label: "Dashboard", icon: "home", exact: true }] },
-  {
-    title: "Manage",
-    items: [
-      { href: "/admin/applications", label: "Court Owners", icon: "users", also: ["/admin/owners"] },
-      { href: "/admin/venues", label: "Courts", icon: "court" },
-      { href: "/admin/bookings", label: "Bookings", icon: "calendar" },
-      { href: "/admin/users", label: "Users", icon: "user" },
-    ],
-  },
-  {
-    title: "Operations",
-    items: [
-      { href: "/admin/reviews", label: "Reviews", icon: "star" },
-      { href: "/admin/stats", label: "Reports", icon: "chart" },
-    ],
-  },
-  { title: "System", items: [{ href: "/settings", label: "Settings", icon: "settings" }] },
-];
+export interface NavGroup {
+  title: string | null;
+  items: NavItem[];
+}
+
+interface NavProps {
+  label: string;
+  groups: NavGroup[];
+}
 
 const active = "bg-primary text-on-primary shadow-sm";
 const inactive = "text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary";
 
 /** Grouped links in the desktop sidebar. */
-export function AdminSidebarNav() {
+export function SidebarNav({ label, groups }: NavProps) {
   return (
-    <nav aria-label="Admin" className="space-y-5 [@media(max-height:720px)]:space-y-2">
-      {GROUPS.map((group) => (
+    <nav aria-label={label} className="space-y-5 [@media(max-height:720px)]:space-y-2">
+      {groups.map((group) => (
         <div key={group.title ?? "top"}>
           {group.title && (
             <p className="mb-1 px-4 text-xs font-semibold uppercase tracking-wide text-on-primary/60">{group.title}</p>
@@ -66,11 +55,11 @@ export function AdminSidebarNav() {
 }
 
 /** The same links as one scrolling row, for phones and small tablets. */
-export function AdminMobileNav() {
+export function MobileDashboardNav({ label, groups }: NavProps) {
   return (
-    <nav aria-label="Admin" className="overflow-x-auto px-3 pb-2">
+    <nav aria-label={label} className="overflow-x-auto px-3 pb-2">
       <ul className="flex gap-1">
-        {GROUPS.flatMap((g) => g.items).map((item) => (
+        {groups.flatMap((g) => g.items).map((item) => (
           <li key={item.href}>
             <NavLink
               href={item.href}

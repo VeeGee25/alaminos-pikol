@@ -1,5 +1,5 @@
 import { PageContainer } from "@/components/layout/Container";
 
-export default function GroupLayout({ children }: { children: React.ReactNode }) {
+export default function ApplyLayout({ children }: { children: React.ReactNode }) {
   return <PageContainer>{children}</PageContainer>;
 }

@@ -1,16 +1,21 @@
 "use client";
 
-import { useSelectedLayoutSegment } from "next/navigation";
+import { useSelectedLayoutSegments } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 function Outside({ children }: { children: ReactNode }) {
-  return useSelectedLayoutSegment() === "admin" ? null : children;
+  const [area, group] = useSelectedLayoutSegments();
+  return area === "admin" || (area === "owner" && group === "(dashboard)") ? null : children;
 }
 
-/** Public-site header, footer and tab bar. The admin area has its own shell, so they're left out there. */
+/**
+ * Public-site header, footer and tab bar, left out of the admin and owner
+ * dashboards. On pages with a URL parameter the path isn't known while
+ * prerendering, so the fallback is hidden by CSS when a dashboard is showing.
+ */
 export function SiteChrome({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={children}>
+    <Suspense fallback={<div className="site-chrome contents">{children}</div>}>
       <Outside>{children}</Outside>
     </Suspense>
   );

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
-import { addDaysToDateString, manilaDateHourToUtc, manilaDateString } from "@/lib/time";
+import { addDaysToDateString, manilaDateHourToUtc, manilaDateString, weekDates } from "@/lib/time";
 import { ENDED_STATUSES, LIVE_STATUSES } from "./status";
 
 export type BookingRow = Database["public"]["Tables"]["bookings"]["Row"];
@@ -96,6 +96,24 @@ export async function getOwnerBooking(id: string, ownerId: string): Promise<Owne
     .maybeSingle();
   if (error) throw error;
   return data as OwnerBooking | null;
+}
+
+/** Live bookings per day of the week starting `weekStart`, Monday first, across the owner's courts. */
+export async function getOwnerWeekCounts(ownerId: string, weekStart: string): Promise<number[]> {
+  const supabase = await createClient();
+  return Promise.all(
+    weekDates(weekStart).map(async (d) => {
+      const { count, error } = await supabase
+        .from("bookings")
+        .select("id, court:courts!inner(venue:venues!inner(owner_id))", { count: "exact", head: true })
+        .eq("court.venue.owner_id", ownerId)
+        .in("status", LIVE_STATUSES)
+        .gte("starts_at", manilaDateHourToUtc(d, 0).toISOString())
+        .lt("starts_at", manilaDateHourToUtc(d, 24).toISOString());
+      if (error) throw error;
+      return count ?? 0;
+    }),
+  );
 }
 
 /** Live bookings that overlap today (Manila), across all the owner's courts. */

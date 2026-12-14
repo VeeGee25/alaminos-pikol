@@ -47,8 +47,12 @@
   --radius-card: 1.25rem;
 }
 
-/* The admin dashboard sits on a cooler, near-white ground than the public site. */
-.admin-theme {
+/* The admin and owner dashboards sit on a cooler, near-white ground than the public site. */
+body:has(.dashboard-shell) .site-chrome {
+  display: none;
+}
+
+.dashboard-shell {
   --color-background: #f8faf8;
   --color-surface: #ffffff;
   --color-border: #e5ebe6;

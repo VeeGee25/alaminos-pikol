@@ -1,17 +1,33 @@
-import { Suspense } from "react";
-import { PageSkeleton, RoleGate } from "@/components/auth/RoleGate";
-import { OwnerNav } from "@/components/owner/OwnerNav";
+import type { NavGroup } from "@/components/dashboard/DashboardNav";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
+
+const NAV: NavGroup[] = [
+  { title: null, items: [{ href: "/owner", label: "Dashboard", icon: "home", exact: true }] },
+  {
+    title: "Schedule",
+    items: [
+      { href: "/owner/calendar", label: "Calendar", icon: "clock" },
+      { href: "/owner/bookings", label: "Bookings", icon: "calendar" },
+      { href: "/owner/closures", label: "Closures", icon: "x" },
+      { href: "/owner/open-play", label: "Open Play", icon: "users" },
+    ],
+  },
+  {
+    title: "Manage",
+    items: [
+      { href: "/owner/venues", label: "Venues & courts", icon: "court", also: ["/owner/courts"] },
+      { href: "/owner/payments", label: "Payments", icon: "wallet" },
+      { href: "/owner/reviews", label: "Reviews", icon: "star" },
+    ],
+  },
+  { title: "System", items: [{ href: "/settings", label: "Settings", icon: "settings" }] },
+];
 
 /** Every /owner page except /owner/apply requires the owner (or admin) role. */
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <OwnerNav />
-      <Suspense fallback={<PageSkeleton />}>
-        <RoleGate role="owner" next="/owner">
-          {children}
-        </RoleGate>
-      </Suspense>
-    </>
+    <DashboardShell role="owner" label="Owner" home="/owner" groups={NAV}>
+      {children}
+    </DashboardShell>
   );
 }
