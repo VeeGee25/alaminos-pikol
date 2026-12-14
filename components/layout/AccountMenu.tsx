@@ -15,7 +15,7 @@ export async function AccountMenu() {
           Log in
         </Link>
         <Link href="/signup" className={buttonClasses({ className: "hidden sm:inline-flex" })}>
-          Sign up free
+          Sign up
         </Link>
       </div>
     );
