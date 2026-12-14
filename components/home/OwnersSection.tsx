@@ -4,6 +4,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { PHOTOS } from "@/lib/photos";
 import { Countdown } from "./Countdown";
+import { OwnersGuide } from "./OwnersGuide";
 import { SectionHeading } from "./SectionHeading";
 
 const POINTS = [
@@ -45,9 +46,7 @@ export function OwnersSection() {
             <LinkButton href="/owner/apply" variant="accent">
               Apply as a court owner
             </LinkButton>
-            <LinkButton href="/owner/apply" variant="outline-light">
-              How it works for owners
-            </LinkButton>
+            <OwnersGuide />
           </div>
         </div>
 
