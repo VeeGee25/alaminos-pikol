@@ -4,6 +4,9 @@ import { buttonClasses } from "@/components/ui/Button";
 
 const LABELS: Record<OAuthProvider, string> = { google: "Google", facebook: "Facebook" };
 
+/** Hidden until the Meta app can go live. Empty this list to show them again. */
+const HIDDEN: OAuthProvider[] = ["facebook"];
+
 /** Providers with real credentials, from NEXT_PUBLIC_OAUTH_PROVIDERS (comma list). */
 function enabledProviders(): Set<string> {
   return new Set(
@@ -18,7 +21,7 @@ export function OAuthButtons({ next }: { next: string }) {
   const enabled = enabledProviders();
   return (
     <div className="space-y-2">
-      {OAUTH_PROVIDERS.map((provider) => {
+      {OAUTH_PROVIDERS.filter((provider) => !HIDDEN.includes(provider)).map((provider) => {
         const isEnabled = enabled.has(provider);
         return (
           <form key={provider} action={signInWithOAuth}>
