@@ -4,8 +4,8 @@
  * Every layer except the background was cut from the same 1536×1024 source
  * photo and keeps that full canvas (mostly transparent), so they all share one
  * coordinate space: stacked at the same size, they rebuild the original shot.
- * The originals live in /public/assets; these are WebP copies of them
- * (same pixels and canvas, re-encoded for size).
+ * The files are WebP copies of the originals (same pixels and canvas,
+ * re-encoded for size).
  *
  * Motion is modelled on a camera orbiting the net (the focal plane):
  * - `depthX`/`depthY`: max offset in px at full intensity. The sign is the

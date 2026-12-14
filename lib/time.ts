@@ -13,7 +13,7 @@
  *   end boundary and rolls over to 00:00 of the next day.
  */
 import { addDays, addHours, parseISO } from "date-fns";
-import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { TIMEZONE } from "./config";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,19 +37,6 @@ function assertDateString(dateStr: string): void {
   if (!DATE_RE.test(dateStr) || Number.isNaN(parseISO(dateStr).getTime())) {
     throw new Error(`Invalid date string: ${dateStr}`);
   }
-}
-
-/** Current instant (a plain Date; format it with formatManila). */
-export function nowInManila(): Date {
-  return new Date();
-}
-
-/**
- * A Date whose local fields (getHours etc.) show the Manila wall clock.
- * Use only for display math with date-fns; never send it to the DB.
- */
-export function toManila(date: Date): Date {
-  return toZonedTime(date, TIMEZONE);
 }
 
 /** Format an instant in Asia/Manila, e.g. formatManila(d, "EEE, MMM d · h:mm a"). */

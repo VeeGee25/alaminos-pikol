@@ -6,7 +6,6 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { SkillLevel } from "./display";
 
 type Functions = Database["public"]["Functions"];
-export type OpenPlayListItem = Functions["list_open_play"]["Returns"][number];
 export type OpenPlayDetail = Functions["get_open_play"]["Returns"][number];
 export type RosterEntry = Functions["open_play_roster"]["Returns"][number];
 

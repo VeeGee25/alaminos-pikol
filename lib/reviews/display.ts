@@ -46,8 +46,3 @@ export function reviewEligibility(
   if (b.isNoShow) return "no_show";
   return "can_review";
 }
-
-/** Sort key for search: rated venues first (highest first), unrated last. */
-export function ratingSortValue(avg: number | null | undefined): number {
-  return avg === null || avg === undefined ? -1 : Number(avg);
-}

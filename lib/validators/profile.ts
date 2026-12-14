@@ -46,8 +46,5 @@ export const profileSchema = z.object({
     .transform((v) => (v ? v : null)),
 });
 
-export type ProfileInput = z.input<typeof profileSchema>;
-export type ProfileValues = z.output<typeof profileSchema>;
-
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

@@ -8,9 +8,6 @@ export const BUCKETS = {
   paymentProofs: "payment-proofs",
 } as const;
 
-export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-export const IMAGE_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-
 /**
  * Public URL for a venue photo. Paths starting with "/" are static site assets
  * (used by the local seed); everything else lives in the venue-photos bucket.
