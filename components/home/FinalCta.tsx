@@ -7,17 +7,19 @@ export function FinalCta() {
   return (
     <section aria-labelledby="cta-title" className="relative overflow-hidden bg-primary-dark">
       <div className="absolute inset-0 z-0">
-        <Photo photo={PHOTOS.hundredIslands} sizes="100vw" className="object-[center_60%]" />
-        {/* Darken the left side so the card text stays readable. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-deep/70 via-primary-deep/25 to-transparent" />
+        <Photo photo={PHOTOS.hundredIslands} sizes="100vw" className="object-[center_62%]" />
+        {/* Darken the photo so the centred text stays readable. */}
+        <div className="absolute inset-0 bg-primary-deep/55" />
       </div>
-      <Container className="relative z-[2] py-24 md:py-32">
-        <div className="max-w-lg rounded-[2rem] border border-on-primary/10 bg-primary-dark/85 p-8 text-on-primary shadow-2xl backdrop-blur-md md:p-10">
-          <h2 id="cta-title" className="text-3xl font-extrabold tracking-tight md:text-4xl">
-            Dink by the Hundred Islands.
+      <Container className="relative z-[2] py-16 text-center text-on-primary md:py-20">
+        <div className="mx-auto max-w-xl [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
+          <h2 id="cta-title" className="text-3xl font-extrabold leading-[1.08] tracking-tight md:text-5xl">
+            Play, explore, and enjoy Alaminos.
           </h2>
-          <p className="mt-3 text-on-primary/80">Made for players in Alaminos City. Find your court tonight.</p>
-          <LinkButton href="/search" variant="accent" size="lg" className="mt-6">
+          <p className="mt-4 text-base text-on-primary/90 md:text-lg">
+            Book a court, gather your crew, and make every game part of your Alaminos experience.
+          </p>
+          <LinkButton href="/search" variant="accent" size="lg" className="mt-6 [text-shadow:none]">
             Find a court
           </LinkButton>
         </div>

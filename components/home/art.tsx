@@ -2,55 +2,69 @@
  * Landing-page illustrations (photos live in lib/photos.ts). Colors come from
  * theme tokens via CSS variables. Decorative (aria-hidden).
  */
+import { Icon } from "@/components/layout/Icon";
 import { cn } from "@/lib/cn";
 
 const v = (name: string) => `var(--color-${name})`;
 
-/** Stylized city map with streets, water and venue pins. */
+/** Where the pins' tips sit, as percentages of the map. */
+const MAP_PINS = [
+  { left: "16%", top: "34%" },
+  { left: "37%", top: "60%" },
+  { left: "66%", top: "29%" },
+  { left: "48%", top: "91%" },
+];
+
+/** Stylized street map with pickleball pins and a city label. */
 export function MapArt({ className }: { className?: string }) {
-  const pins = [
-    { x: 118, y: 72 },
-    { x: 236, y: 118 },
-    { x: 330, y: 58 },
-    { x: 176, y: 176 },
-  ];
   return (
-    <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={cn("h-full w-full", className)}>
-      <rect width="400" height="260" fill={v("surface")} />
-      {/* Blocks */}
-      <g fill={v("sand")}>
-        <rect x="20" y="20" width="70" height="60" rx="6" />
-        <rect x="150" y="20" width="60" height="70" rx="6" />
-        <rect x="260" y="140" width="70" height="40" rx="6" />
-        <rect x="30" y="140" width="80" height="50" rx="6" />
-      </g>
-      <rect x="150" y="130" width="70" height="30" rx="6" fill={v("primary-light")} />
-      {/* Water */}
-      <path d="M210 260 C 260 200, 330 220, 400 180 L 400 260 Z" fill={v("sea")} />
-      <path d="M240 250 C 290 215, 340 225, 400 200" fill="none" stroke={v("surface")} strokeWidth="2" opacity="0.6" />
-      <ellipse cx="350" cy="236" rx="14" ry="6" fill={v("sea-deep")} />
-      {/* Streets */}
-      <g stroke={v("border")} strokeWidth="14" strokeLinecap="round" fill="none">
-        <path d="M0 110 L 400 95" />
-        <path d="M120 0 L 140 260" />
-        <path d="M250 0 L 225 260" />
-        <path d="M0 205 C 120 200, 170 210, 230 230" />
-      </g>
-      <g stroke={v("surface")} strokeWidth="2" strokeDasharray="6 6" fill="none">
-        <path d="M0 110 L 400 95" />
-        <path d="M120 0 L 140 260" />
-      </g>
-      {/* Pins */}
-      {pins.map((p) => (
-        <g key={`${p.x}-${p.y}`} transform={`translate(${p.x - 14} ${p.y - 36})`}>
-          <ellipse cx="14" cy="37" rx="7" ry="2.5" fill={v("primary-deep")} opacity="0.25" />
-          <path d="M14 36s-12-11-12-20a12 12 0 1 1 24 0c0 9-12 20-12 20z" fill={v("primary")} />
-          <circle cx="14" cy="16" r="5" fill={v("accent")} />
+    <div aria-hidden="true" className={cn("relative overflow-hidden rounded-2xl", className)}>
+      <svg viewBox="0 0 600 280" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+        <rect width="600" height="280" fill={v("background")} />
+        {/* Parks and water */}
+        <g fill={v("primary-light")} opacity="0.6">
+          <path d="M20 190 L 96 182 L 104 250 L 30 262 Z" />
+          <path d="M330 18 L 398 14 L 392 70 L 336 76 Z" />
+          <path d="M470 196 L 570 184 L 580 244 L 486 256 Z" />
         </g>
+        <path d="M108 232 C 140 214, 158 244, 190 228 S 232 218, 246 232" fill="none" stroke={v("sea")} strokeWidth="8" strokeLinecap="round" />
+        {/* Side streets */}
+        <g stroke={v("surface")} strokeWidth="5" fill="none">
+          <path d="M0 40 L 190 70 L 330 52" />
+          <path d="M60 0 L 82 130 L 40 280" />
+          <path d="M0 150 L 150 136 L 300 160" />
+          <path d="M210 0 L 232 110 L 300 160 L 320 280" />
+          <path d="M300 96 L 440 110 L 600 74" />
+          <path d="M440 110 L 452 280" />
+          <path d="M520 0 L 534 92" />
+          <path d="M320 228 L 600 150" />
+        </g>
+        {/* Main roads */}
+        <g stroke={v("surface")} strokeWidth="13" fill="none">
+          <path d="M0 108 C 140 92, 260 140, 600 130" />
+          <path d="M160 0 C 150 90, 186 170, 176 280" />
+          <path d="M420 0 C 400 90, 372 180, 380 280" />
+        </g>
+      </svg>
+      {MAP_PINS.map((p) => (
+        <svg key={p.left} viewBox="0 0 28 36" style={p} className="absolute h-11 w-9 -translate-x-1/2 -translate-y-full drop-shadow-md">
+          <path d="M14 36S1 24 1 14a13 13 0 1 1 26 0c0 10-13 22-13 22z" fill={v("primary-deep")} />
+          <circle cx="14" cy="14" r="8.5" fill={v("accent")} />
+          <g fill={v("primary-deep")}>
+            {[[14, 14], [14, 9], [14, 19], [9.5, 12], [18.5, 12], [10.5, 17.5], [17.5, 17.5]].map(([cx, cy]) => (
+              <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.3" />
+            ))}
+          </g>
+        </svg>
       ))}
-      {/* You are here */}
-      <circle cx="300" cy="104" r="14" fill={v("primary")} opacity="0.15" className="motion-safe:animate-ping [transform-box:fill-box] [transform-origin:center]" />
-      <circle cx="300" cy="104" r="6" fill={v("primary")} stroke={v("surface")} strokeWidth="2.5" />
-    </svg>
+      <p className="absolute bottom-[14%] right-[4%] flex items-center gap-2 rounded-xl bg-primary-dark px-4 py-3 text-sm font-semibold leading-tight text-on-primary shadow-md">
+        <Icon name="pin" className="h-6 w-6 shrink-0 text-accent" />
+        <span>
+          Alaminos,
+          <br />
+          Pangasinan
+        </span>
+      </p>
+    </div>
   );
 }
