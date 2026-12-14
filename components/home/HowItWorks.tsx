@@ -16,6 +16,15 @@ export function HowItWorks() {
       aria-labelledby="how-title"
       className="relative overflow-hidden border-y border-border/70 bg-surface py-20 md:py-24"
     >
+      {/* The soft green sweep behind the phone. */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute bottom-0 right-0 z-0 h-2/5 w-full fill-accent/45 lg:h-3/5 lg:w-1/2"
+      >
+        <path d="M0 100C30 94 38 66 58 46S86 24 100 0V100Z" />
+      </svg>
       <Container className="relative z-[2] grid items-center gap-14 lg:grid-cols-2 lg:gap-12">
         <div className="space-y-8">
           <div className="space-y-3">
