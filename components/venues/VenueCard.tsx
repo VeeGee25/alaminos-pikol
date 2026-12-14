@@ -42,8 +42,7 @@ export function VenueCard({ venue: v, headingLevel = "h3" }: { venue: VenueSumma
               {v.name}
             </Link>
           </Heading>
-          <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
-            <Icon name="pin" className="h-3.5 w-3.5" />
+          <p className="mt-0.5 text-sm text-muted">
             {v.barangay}, Alaminos City · {courts} {courts === 1 ? "court" : "courts"}
           </p>
         </div>
@@ -67,9 +66,16 @@ export function VenueCard({ venue: v, headingLevel = "h3" }: { venue: VenueSumma
   );
 }
 
-export function VenueGridSkeleton({ count = 3 }: { count?: number }) {
+export function VenueGridSkeleton({
+  count = 3,
+  className = "sm:grid-cols-2 lg:grid-cols-3",
+}: {
+  count?: number;
+  /** Column classes for the grid. */
+  className?: string;
+}) {
   return (
-    <ul aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <ul aria-hidden="true" className={`grid gap-5 ${className}`}>
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className="overflow-hidden rounded-card border border-border bg-surface">
           <div className="aspect-[16/10] animate-pulse bg-border/50" />

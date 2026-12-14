@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { saveCourtSchedule } from "@/lib/owner/actions";
+import { saveVenueSchedule } from "@/lib/owner/actions";
 import {
   ALL_DAYS,
   WEEKDAY_LONG,
@@ -272,12 +272,13 @@ function RuleRow({
 // ---------------------------------------------------------------------------
 
 export function ScheduleEditor({
-  courtId,
+  venueId,
   isActive,
   initialHours,
   initialRates,
 }: {
-  courtId: string;
+  venueId: string;
+  /** At least one court is active, so every open hour needs a rate. */
   isActive: boolean;
   initialHours: StoredRange[];
   initialRates: StoredRate[];
@@ -288,8 +289,8 @@ export function ScheduleEditor({
   const [result, setResult] = useState<{ error?: string; message?: string }>({});
   const [pending, startTransition] = useTransition();
 
-  // When the saved schedule changes on the server (after a save or a copy from
-  // another court) and there are no unsaved edits, load it into the editor.
+  // When the saved schedule changes on the server (after a save) and there are
+  // no unsaved edits, load it into the editor.
   const savedKey = JSON.stringify([initialHours, initialRates]);
   const [loadedKey, setLoadedKey] = useState(savedKey);
   if (savedKey !== loadedKey) {
@@ -339,7 +340,7 @@ export function ScheduleEditor({
   function save() {
     if (hourErrors.length || ruleErrors.length) return;
     startTransition(async () => {
-      const res = await saveCourtSchedule(courtId, stored);
+      const res = await saveVenueSchedule(venueId, stored);
       setResult(res);
       if (!res.error) setDirty(false);
     });
@@ -421,8 +422,8 @@ export function ScheduleEditor({
             <p className="mt-1">{gaps.slice(0, 8).join(" · ")}{gaps.length > 8 ? ` and ${gaps.length - 8} more` : ""}</p>
             <p className="mt-1">
               {isActive
-                ? "An active court must have a rate for every open hour. Add a rate or close those hours."
-                : "You can save, but the court can't be activated until every open hour has a rate."}
+                ? "Active courts must have a rate for every open hour. Add a rate or close those hours."
+                : "You can save, but courts can't be activated until every open hour has a rate."}
             </p>
           </Alert>
         )}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  venueSchedule,
   groupedHours,
   daysLabel,
   describeGaps,
@@ -176,5 +177,42 @@ describe("groupedHours", () => {
       { days: "Mon–Fri", label: "4 PM–12 AM" },
       { days: "Sat–Sun", label: "8 AM–12 AM" },
     ]);
+  });
+});
+
+describe("venueSchedule", () => {
+  const hours = [{ weekday: 1, start: 6, end: 22 }];
+  const rates = [{ weekday: 1, start: 6, end: 22, rate: 200, label: null }];
+  const court = (over: Partial<{ is_active: boolean; bookable_until: string | null; hours: typeof hours; rates: typeof rates }> = {}) => ({
+    is_active: true,
+    bookable_until: "2027-01-31",
+    hours,
+    rates,
+    ...over,
+  });
+
+  it("uses the shared schedule when every court matches", () => {
+    const v = venueSchedule([court(), court({ hours: [...hours], rates: [{ ...rates[0], rate: "200" as unknown as number }] })]);
+    expect(v.hours).toEqual(hours);
+    expect(v.scheduleMixed).toBe(false);
+    expect(v.windowMixed).toBe(false);
+    expect(v.bookableUntil).toBe("2027-01-31");
+  });
+
+  it("prefers an active court with hours and flags differences", () => {
+    const other = [{ weekday: 2, start: 8, end: 20 }];
+    const v = venueSchedule([court({ is_active: false, hours: other }), court()]);
+    expect(v.hours).toEqual(hours);
+    expect(v.scheduleMixed).toBe(true);
+  });
+
+  it("takes the latest booking window and flags mixed windows", () => {
+    const v = venueSchedule([court({ bookable_until: null }), court({ bookable_until: "2027-03-31" })]);
+    expect(v.bookableUntil).toBe("2027-03-31");
+    expect(v.windowMixed).toBe(true);
+  });
+
+  it("handles a venue without courts", () => {
+    expect(venueSchedule([])).toMatchObject({ hours: [], rates: [], bookableUntil: null, scheduleMixed: false });
   });
 });

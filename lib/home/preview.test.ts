@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CellState, WeekCell } from "../bookings/week";
-import { dayTab, dayTabs, defaultDay, previewSlots, rateBands } from "./preview";
+import { cellStatusLabel, dayCells, dayTab, dayTabs, defaultDay, rateBands } from "./preview";
 
 function cell(day: string, hour: number, state: CellState, rate: number | null = 200): WeekCell {
   return {
@@ -29,17 +29,27 @@ describe("dayTabs", () => {
   });
 });
 
-describe("previewSlots", () => {
-  it("skips past and closed-for-the-day hours and caps the count", () => {
+describe("dayCells", () => {
+  it("returns every hour of the day with its index in the week", () => {
     const cells = [
-      cell("2027-01-04", 5, "outside", null),
-      cell("2027-01-04", 6, "past"),
-      cell("2027-01-04", 7, "available"),
-      cell("2027-01-04", 8, "booked"),
-      cell("2027-01-04", 9, "pending"),
-      cell("2027-01-05", 7, "available"),
+      cell("2027-01-04", 0, "past"),
+      cell("2027-01-04", 1, "outside", null),
+      cell("2027-01-04", 2, "available"),
+      cell("2027-01-05", 0, "available"),
     ];
-    expect(previewSlots(cells, "2027-01-04", 2).map((c) => c.hour)).toEqual([7, 8]);
+    expect(dayCells(cells, "2027-01-04").map((c) => [c.cell.hour, c.index])).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ]);
+  });
+});
+
+describe("cellStatusLabel", () => {
+  it("names the states players see", () => {
+    expect(cellStatusLabel("booked")).toBe("Booked");
+    expect(cellStatusLabel("outside")).toBe("Not open");
+    expect(cellStatusLabel("unavailable")).toBe("Unavailable");
   });
 });
 

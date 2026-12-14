@@ -1,10 +1,10 @@
 /**
  * Home page booking card: shapes one court's week (get_court_week cells) into
- * day tabs, the next open hours of a day and that day's price bands. Pure,
- * shared by the card and tests.
+ * day tabs, a day's 24 hours and that day's price bands. Pure, shared by the
+ * card and tests.
  */
 import { hour12, peso } from "../schedule";
-import type { WeekCell } from "../bookings/week";
+import type { CellState, WeekCell } from "../bookings/week";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -26,19 +26,38 @@ export function dayTabs(cells: WeekCell[]): DayTab[] {
   return [...new Set(cells.map((c) => c.day))].map(dayTab);
 }
 
-/** Hours the court is open (anything but outside hours, unavailable or already past). */
-function isShown(c: WeekCell): boolean {
-  return c.state !== "outside" && c.state !== "unavailable" && c.state !== "past";
-}
-
-/** The next `max` open hours of a day, in order. */
-export function previewSlots(cells: WeekCell[], day: string, max = 9): WeekCell[] {
-  return cells.filter((c) => c.day === day && isShown(c)).slice(0, max);
+/** One day's hours (12 AM–11 PM) with each cell's index in the week, for selection. */
+export function dayCells(cells: WeekCell[], day: string): Array<{ cell: WeekCell; index: number }> {
+  const out: Array<{ cell: WeekCell; index: number }> = [];
+  cells.forEach((cell, index) => {
+    if (cell.day === day) out.push({ cell, index });
+  });
+  return out;
 }
 
 /** The first day with a free hour, else the first day. */
 export function defaultDay(cells: WeekCell[]): string | null {
   return cells.find((c) => c.state === "available")?.day ?? cells[0]?.day ?? null;
+}
+
+/** Short status under the hour for anything that isn't free. */
+export function cellStatusLabel(state: CellState): string {
+  switch (state) {
+    case "pending":
+      return "Pending";
+    case "booked":
+      return "Booked";
+    case "open_play":
+      return "Open Play";
+    case "closed":
+      return "Closed";
+    case "past":
+      return "Past";
+    case "outside":
+      return "Not open";
+    default:
+      return "Unavailable";
+  }
 }
 
 /** "6 AM–5 PM ₱200/hr" bands for a day's priced hours (past hours included, so the day reads whole). */

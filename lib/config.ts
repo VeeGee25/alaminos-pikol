@@ -33,7 +33,6 @@ export const HEADER_NAV = [
   { href: "/search", label: "Find courts" },
   { href: "/open-play", label: "Open Play" },
   { href: "/map", label: "Map" },
-  { href: "/#owners", label: "For court owners" },
 ] as const;
 
 export const TAGLINE = "Pickleball court booking for Alaminos City, Pangasinan.";

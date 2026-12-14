@@ -23,7 +23,7 @@ export function HeroSearch() {
       action="/search"
       method="get"
       aria-label="Find a court"
-      className="grid gap-3 rounded-card border border-border bg-surface p-4 shadow-lg shadow-primary/5 sm:grid-cols-[minmax(9.5rem,1.3fr)_minmax(6.75rem,1fr)_minmax(5.75rem,0.9fr)_auto] sm:items-end"
+      className="grid gap-3 rounded-md border border-border bg-surface p-4 shadow-lg shadow-primary/5 sm:grid-cols-[minmax(9.5rem,1.3fr)_minmax(6.75rem,1fr)_minmax(5.75rem,0.9fr)_auto] sm:items-end"
     >
       <div>
         <Label htmlFor="search-date" className="text-xs">

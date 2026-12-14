@@ -1,4 +1,4 @@
-
+﻿
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -675,6 +675,9 @@ isOneToOne: false
                            },
 "set_court_schedule":
 { Args: { "p_court_id": string,"p_hours": Json,"p_rates": Json }; Returns: undefined
+                           },
+"set_venue_schedule":
+{ Args: { "p_hours": Json,"p_rates": Json,"p_venue_id": string }; Returns: number
                            },
 "skill_level_label":
 { Args: { "p_level": Database["public"]['Enums']["skill_level"] }; Returns: string

@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { Container } from "@/components/layout/Container";
 import { Icon, type IconName } from "@/components/layout/Icon";
-import { getFeaturedCourt } from "@/lib/home/queries";
+import { getFeaturedCourts } from "@/lib/home/queries";
 import { manilaDateString } from "@/lib/time";
 import { BookingPreview } from "./BookingPreview";
 import { LiveBookingPreview } from "./LiveBookingPreview";
@@ -31,7 +31,7 @@ async function BookingCard() {
   // Availability depends on the current time: render at request time.
   await io();
   const now = new Date();
-  const featured = await getFeaturedCourt(now);
+  const featured = await getFeaturedCourts(now);
   return featured ? <LiveBookingPreview data={featured} /> : <BookingPreview today={manilaDateString(now)} />;
 }
 

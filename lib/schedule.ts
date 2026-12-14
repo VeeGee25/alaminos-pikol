@@ -343,3 +343,55 @@ export function isOpen24x7(stored: StoredRange[]): boolean {
   const grid = weekGrid(stored, []);
   return grid.every((cells) => cells.every((c) => c.open));
 }
+
+// ---------------------------------------------------------------------------
+// Venue-wide schedule
+// ---------------------------------------------------------------------------
+
+interface CourtScheduleLike {
+  is_active: boolean;
+  bookable_until: string | null;
+  hours: StoredRange[];
+  rates: StoredRate[];
+}
+
+function scheduleKey(c: Pick<CourtScheduleLike, "hours" | "rates">): string {
+  const byTime = (a: StoredRange, b: StoredRange) => a.weekday - b.weekday || a.start - b.start;
+  return JSON.stringify([
+    [...c.hours].sort(byTime).map((h) => [h.weekday, h.start, h.end]),
+    [...c.rates].sort(byTime).map((r) => [r.weekday, r.start, r.end, Number(r.rate), r.label ?? null]),
+  ]);
+}
+
+export interface VenueSchedule {
+  hours: StoredRange[];
+  rates: StoredRate[];
+  /** The latest booking window among the courts. */
+  bookableUntil: string | null;
+  /** Some courts have different hours/rates than the venue schedule. */
+  scheduleMixed: boolean;
+  /** The courts have different booking windows. */
+  windowMixed: boolean;
+}
+
+/**
+ * Hours and rates are set once per venue and stored on every court. The
+ * venue's schedule is its first court with hours (an active one first), the
+ * same court a new court copies from.
+ */
+export function venueSchedule(courts: CourtScheduleLike[]): VenueSchedule {
+  const source =
+    courts.find((c) => c.is_active && c.hours.length > 0) ?? courts.find((c) => c.hours.length > 0) ?? courts[0];
+  const key = source ? scheduleKey(source) : "";
+  const windows = new Set(courts.map((c) => c.bookable_until));
+  return {
+    hours: source?.hours ?? [],
+    rates: source?.rates ?? [],
+    bookableUntil: courts.reduce<string | null>(
+      (max, c) => (c.bookable_until && (!max || c.bookable_until > max) ? c.bookable_until : max),
+      null,
+    ),
+    scheduleMixed: courts.some((c) => scheduleKey(c) !== key),
+    windowMixed: windows.size > 1,
+  };
+}

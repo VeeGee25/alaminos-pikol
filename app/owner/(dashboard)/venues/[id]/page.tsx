@@ -5,17 +5,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddCourtForm } from "@/components/owner/AddCourtForm";
+import { BookableUntilForm } from "@/components/owner/CourtForms";
 import { EditorSection } from "@/components/owner/EditorSection";
 import { PaymentForm } from "@/components/owner/PaymentForm";
 import { PhotoManager } from "@/components/owner/PhotoManager";
 import { PolicyForm } from "@/components/owner/PolicyForm";
 import { PublishCard, type ChecklistItem } from "@/components/owner/PublishCard";
+import { ScheduleEditor } from "@/components/owner/ScheduleEditor";
 import { VenueDetailsForm } from "@/components/owner/VenueDetailsForm";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { requireRole } from "@/lib/auth/guards";
-import { describeGaps, isOpen24x7, pricingGaps } from "@/lib/schedule";
+import { describeGaps, isOpen24x7, pricingGaps, venueSchedule } from "@/lib/schedule";
 import { getOwnerVenue } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Edit venue" };
@@ -30,9 +32,19 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
   const { venue, photos, courts, qrUrl } = detail;
 
   const activeCourts = courts.filter((c) => c.is_active);
+  const schedule = venueSchedule(courts);
+  const scheduleGaps = describeGaps(pricingGaps(schedule.hours, schedule.rates));
   const checklist: ChecklistItem[] = [
     { label: "Pin the venue on the map", done: venue.lat !== null && venue.lng !== null, required: true, href: "#details" },
-    { label: "Activate at least one court with hours and rates", done: activeCourts.length > 0, required: true, href: "#courts" },
+    { label: "Add a court", done: courts.length > 0, required: true, href: "#courts" },
+    {
+      label: "Set opening hours and rates",
+      done: schedule.hours.length > 0 && scheduleGaps.length === 0,
+      required: true,
+      href: "#schedule",
+    },
+    { label: "Open bookings (booking window)", done: !!schedule.bookableUntil, required: false, href: "#window" },
+    { label: "Activate at least one court", done: activeCourts.length > 0, required: true, href: "#courts" },
     { label: "Add GCash payment details", done: !!(venue.gcash_number || venue.qr_image_path), required: false, href: "#payment" },
     { label: "Add at least one photo", done: photos.length > 0, required: false, href: "#photos" },
   ];
@@ -55,7 +67,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
       </div>
 
       {created === "1" && (
-        <Alert tone="success">Venue created. Next, add your courts and set their hours and rates.</Alert>
+        <Alert tone="success">Venue created. Next, add your courts, then set the venue&apos;s hours, rates and booking window.</Alert>
       )}
 
       <nav aria-label="Venue sections" className="-mx-1 overflow-x-auto">
@@ -63,6 +75,8 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
           {[
             ["publish", "Publish"],
             ["courts", "Courts"],
+            ["schedule", "Hours & rates"],
+            ["window", "Booking window"],
             ["photos", "Photos"],
             ["details", "Details & map"],
             ["payment", "Payment"],
@@ -86,7 +100,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
         />
       </EditorSection>
 
-      <EditorSection id="courts" title="Courts" description="Each court has its own hours, rates and booking window.">
+      <EditorSection id="courts" title="Courts" description="Every court follows the venue's hours, rates and booking window. A new court copies them and goes live with the others.">
         {courts.length > 0 && (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {courts.map((c) => {
@@ -102,6 +116,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
                         {isOpen24x7(c.hours) && <Badge tone="accent">24/7</Badge>}
                         {c.hours.length === 0 && <Badge tone="warning">No hours yet</Badge>}
                         {gaps.length > 0 && <Badge tone="warning">Rates missing</Badge>}
+                        {!c.bookable_until && <Badge tone="warning">Not open for booking</Badge>}
                       </div>
                     </div>
                     {c.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
@@ -115,6 +130,40 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
           <p className="mb-3 text-sm font-semibold">Add a court</p>
           <AddCourtForm venueId={venue.id} suggestedName={`Court ${courts.length + 1}`} />
         </div>
+      </EditorSection>
+
+      <EditorSection
+        id="schedule"
+        title="Hours & rates"
+        description="Set them once for the whole venue. Saving applies them to every court."
+      >
+        {courts.length === 0 ? (
+          <p className="text-sm text-muted">Add a court first, then set your hours and rates here.</p>
+        ) : (
+          <>
+            {schedule.scheduleMixed && (
+              <Alert tone="warning">
+                Your courts currently have different hours or rates. Below are{" "}
+                {courts.find((c) => c.hours === schedule.hours)?.name ?? "the first court"}&apos;s. Saving gives every
+                court the same hours and rates.
+              </Alert>
+            )}
+            <ScheduleEditor
+              venueId={venue.id}
+              isActive={activeCourts.length > 0}
+              initialHours={schedule.hours}
+              initialRates={schedule.rates}
+            />
+          </>
+        )}
+      </EditorSection>
+
+      <EditorSection id="window" title="Booking window">
+        {courts.length === 0 ? (
+          <p className="text-sm text-muted">Add a court first, then choose how far ahead players can book.</p>
+        ) : (
+          <BookableUntilForm venueId={venue.id} value={schedule.bookableUntil} mixed={schedule.windowMixed} />
+        )}
       </EditorSection>
 
       <EditorSection id="photos" title="Photos">

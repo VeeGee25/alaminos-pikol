@@ -4,19 +4,13 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import {
-  BookableUntilForm,
-  CopyScheduleForm,
-  CourtActiveForm,
-  CourtDetailsForm,
-  DeleteCourtForm,
-} from "@/components/owner/CourtForms";
+import { CourtActiveForm, CourtDetailsForm, DeleteCourtForm } from "@/components/owner/CourtForms";
 import { EditorSection } from "@/components/owner/EditorSection";
-import { ScheduleEditor } from "@/components/owner/ScheduleEditor";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { requireRole } from "@/lib/auth/guards";
-import { describeGaps, pricingGaps } from "@/lib/schedule";
+import { describeGaps, groupedHours, pricingGaps } from "@/lib/schedule";
+import { formatManila } from "@/lib/time";
 import { getOwnerCourt } from "@/lib/venues/queries";
 
 export const metadata: Metadata = { title: "Edit court" };
@@ -28,12 +22,12 @@ async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner
   const { userId } = await requireRole("owner", `/owner/courts/${id}`);
   const detail = await getOwnerCourt(id, userId);
   if (!detail) notFound();
-  const { court, venue, siblings } = detail;
+  const { court, venue } = detail;
 
   const gaps = describeGaps(pricingGaps(court.hours, court.rates));
   const problems = [
-    ...(court.hours.length === 0 ? ["Set opening hours."] : []),
-    ...(gaps.length > 0 ? [`Add rates for every open hour (missing: ${gaps.slice(0, 3).join(", ")}${gaps.length > 3 ? "…" : ""}).`] : []),
+    ...(court.hours.length === 0 ? ["Set the venue's opening hours."] : []),
+    ...(gaps.length > 0 ? [`Add venue rates for every open hour (missing: ${gaps.slice(0, 3).join(", ")}${gaps.length > 3 ? "…" : ""}).`] : []),
   ];
 
   return (
@@ -49,35 +43,41 @@ async function OwnerCourtPageContent({ params, searchParams }: PageProps<"/owner
       </div>
 
       {created === "1" && (
-        <Alert tone="success">Court added. Set its opening hours and rates below, then activate it.</Alert>
+        <Alert tone="success">
+          {court.hours.length > 0
+            ? `Court added with ${venue.name}'s hours, rates and booking window.${court.is_active ? " It's live." : ""}`
+            : `Court added. Set ${venue.name}'s hours and rates, then activate the court.`}
+        </Alert>
       )}
 
-      <EditorSection id="schedule" title="Hours & rates">
-        <ScheduleEditor
-          key={court.id}
-          courtId={court.id}
-          isActive={court.is_active}
-          initialHours={court.hours}
-          initialRates={court.rates}
-        />
+      <EditorSection id="schedule" title="Hours, rates & booking window">
+        <p className="text-sm text-muted">
+          These are set for the whole venue, so every court shares them.
+        </p>
+        <ul className="space-y-1 text-sm">
+          <li>
+            <span className="font-medium">Hours:</span>{" "}
+            {court.hours.length > 0
+              ? groupedHours(court.hours).map((g) => `${g.days} ${g.label}`).join(" · ")
+              : "Not set yet"}
+          </li>
+          <li>
+            <span className="font-medium">Bookable until:</span>{" "}
+            {court.bookable_until ? formatManila(`${court.bookable_until}T12:00:00+08:00`, "EEE, MMM d, yyyy") : "Not open yet"}
+          </li>
+        </ul>
+        <div className="flex flex-wrap gap-4 text-sm font-medium">
+          <Link href={`/owner/venues/${venue.id}#schedule`} className="text-primary hover:underline">
+            Edit venue hours & rates →
+          </Link>
+          <Link href={`/owner/venues/${venue.id}#window`} className="text-primary hover:underline">
+            Edit booking window →
+          </Link>
+        </div>
       </EditorSection>
-
-      {siblings.length > 0 && (
-        <EditorSection
-          id="copy"
-          title="Copy from another court"
-          description="Same hours and prices as another court at this venue? Copy them in one step."
-        >
-          <CopyScheduleForm courtId={court.id} siblings={siblings} />
-        </EditorSection>
-      )}
 
       <EditorSection id="status" title="Availability">
         <CourtActiveForm courtId={court.id} active={court.is_active} problems={problems} />
-      </EditorSection>
-
-      <EditorSection id="window" title="Booking window">
-        <BookableUntilForm courtId={court.id} value={court.bookable_until} otherCourts={siblings.length} />
       </EditorSection>
 
       <EditorSection id="court-details" title="Court details">

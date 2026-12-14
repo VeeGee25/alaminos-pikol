@@ -55,7 +55,7 @@ These accounts exist only in the local database. Never run the seed against a cl
 
 1. A signed-in player applies at `/owner/apply`. Attaching a document is optional.
 2. An admin approves or rejects the application at `/admin/applications`. Approval switches the user to the owner role.
-3. The owner adds a venue at `/owner/venues/new`, then adds courts and sets each court's hours, rates and booking window.
+3. The owner adds a venue at `/owner/venues/new`, then adds courts and sets the venue's hours, rates and booking window once on the venue page. Every court shares them, and a new court copies them.
 4. The owner activates a court once every open hour has a rate. The database enforces this too.
 5. The owner pins the venue on the map and publishes it. Publishing requires a map pin and at least one active court.
 

@@ -6,7 +6,6 @@ import { LogoMark } from "./Logo";
 const LINKS = [
   { href: "/search", label: "Find courts" },
   { href: "/open-play", label: "Open Play" },
-  { href: "/#owners", label: "For court owners" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/credits", label: "Photo credits" },

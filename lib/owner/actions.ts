@@ -291,62 +291,45 @@ export async function setCourtActive(_prev: FormState, fd: FormData): Promise<Fo
 
 export async function setBookableUntil(_prev: FormState, fd: FormData): Promise<FormState> {
   await ownerSession();
-  const courtId = uuid.safeParse(str(fd, "court_id"));
-  if (!courtId.success) return { error: "Court not found." };
+  const venueId = uuid.safeParse(str(fd, "venue_id"));
+  if (!venueId.success) return { error: "Venue not found." };
   const parsed = bookableUntilSchema.safeParse(str(fd, "bookable_until"));
   if (!parsed.success) return { fieldErrors: { bookable_until: parsed.error.issues.map((i) => i.message) } };
 
-  const allCourts = str(fd, "all_courts") === "1";
-
   const supabase = await createClient();
-  // One statement for every court at the venue, so players get a single notice (RLS limits it to the owner's courts).
-  let query = supabase.from("courts").update({ bookable_until: parsed.data });
-  if (allCourts) {
-    const { data: court } = await supabase.from("courts").select("venue_id").eq("id", courtId.data).maybeSingle();
-    if (!court) return { error: "Court not found." };
-    query = query.eq("venue_id", court.venue_id);
-  } else {
-    query = query.eq("id", courtId.data);
-  }
-  const { data, error } = await query.select("id");
-  if (error || !data?.length) return { error: dbMessage(error) };
+  // The window is venue-wide: one statement for every court, so players get a single notice
+  // (RLS limits it to the owner's courts).
+  const { data, error } = await supabase
+    .from("courts")
+    .update({ bookable_until: parsed.data })
+    .eq("venue_id", venueId.data)
+    .select("id");
+  if (error) return { error: dbMessage(error) };
+  if (!data?.length) return { error: "Add a court before opening bookings." };
   refresh();
-  const which = allCourts ? `all ${data.length} courts` : "this court";
   return {
     message: parsed.data
-      ? `Booking window saved for ${which}. If this opened a new month, players were notified.`
-      : `Booking window cleared for ${which}. Players can't book ${allCourts ? "them" : "it"}.`,
+      ? "Booking window saved for every court. If this opened a new month, players were notified."
+      : "Booking window cleared. Players can't book this venue.",
   };
 }
 
-export async function saveCourtSchedule(courtId: string, input: ScheduleInput): Promise<{ error?: string; message?: string }> {
+/** Hours and rates are venue-wide: they're written to every court at the venue. */
+export async function saveVenueSchedule(venueId: string, input: ScheduleInput): Promise<{ error?: string; message?: string }> {
   await ownerSession();
-  if (!uuid.safeParse(courtId).success) return { error: "Court not found." };
+  if (!uuid.safeParse(venueId).success) return { error: "Venue not found." };
   const parsed = scheduleSchema.safeParse(input);
   if (!parsed.success) return { error: "Some hours or rates are invalid. Check the highlighted rows." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_court_schedule", {
-    p_court_id: courtId,
+  const { error } = await supabase.rpc("set_venue_schedule", {
+    p_venue_id: venueId,
     p_hours: parsed.data.hours,
     p_rates: parsed.data.rates,
   });
   if (error) return { error: dbMessage(error) };
   refresh();
-  return { message: "Hours and rates saved." };
-}
-
-export async function copyCourtSchedule(_prev: FormState, fd: FormData): Promise<FormState> {
-  await ownerSession();
-  const from = uuid.safeParse(str(fd, "from_court_id"));
-  const to = uuid.safeParse(str(fd, "court_id"));
-  if (!from.success || !to.success) return { error: "Pick a court to copy from." };
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("copy_court_schedule", { p_from_court_id: from.data, p_to_court_id: to.data });
-  if (error) return { error: dbMessage(error) };
-  refresh();
-  return { message: "Hours and rates copied." };
+  return { message: "Hours and rates saved for every court." };
 }
 
 export async function deleteCourt(_prev: FormState, fd: FormData): Promise<FormState> {

@@ -2,13 +2,7 @@
 
 import { useActionState, useId, useRef } from "react";
 import type { FormState } from "@/lib/auth/actions";
-import {
-  copyCourtSchedule,
-  deleteCourt,
-  setBookableUntil,
-  setCourtActive,
-  updateCourtDetails,
-} from "@/lib/owner/actions";
+import { deleteCourt, setBookableUntil, setCourtActive, updateCourtDetails } from "@/lib/owner/actions";
 import { bookingWindowPresets, formatManila, manilaDateString } from "@/lib/time";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
@@ -46,19 +40,19 @@ function dateLabel(day: string, pattern = "EEE, MMM d, yyyy"): string {
 
 /**
  * How far ahead players can book: a quick choice (weeks or months from today)
- * or any date, for this court or every court at the venue. Opening a month
- * that wasn't open before notifies every player (see the
- * courts_notify_window_opened trigger).
+ * or any date, for every court at the venue. Opening a month that wasn't
+ * open before notifies every player (see the courts_notify_window_opened
+ * trigger).
  */
 export function BookableUntilForm({
-  courtId,
+  venueId,
   value,
-  otherCourts,
+  mixed,
 }: {
-  courtId: string;
+  venueId: string;
   value: string | null;
-  /** Other courts at the venue; when there are any, "apply to all" is offered. */
-  otherCourts: number;
+  /** The courts currently have different windows; saving lines them up. */
+  mixed: boolean;
 }) {
   const [state, action] = useActionState<FormState, FormData>(setBookableUntil, {});
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,14 +62,19 @@ export function BookableUntilForm({
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
-      <input type="hidden" name="court_id" value={courtId} />
+      <input type="hidden" name="venue_id" value={venueId} />
       <p className="text-sm text-muted">
         {value
           ? `Players can book up to ${dateLabel(value, "EEEE, MMMM d, yyyy")}.`
-          : "No booking window yet. Players can't book this court until you set one."}{" "}
-        Open more dates whenever you&apos;re ready. When you open a new month, players get a notification with a Book now
-        button.
+          : "No booking window yet. Players can't book this venue until you set one."}{" "}
+        It applies to every court here. Open more dates whenever you&apos;re ready. When you open a new month, players
+        get a notification with a Book now button.
       </p>
+      {mixed && (
+        <p className="text-sm text-pending">
+          Your courts currently have different booking windows. Saving gives them all the date below.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor={presetId}>Open bookings for</Label>
@@ -106,14 +105,6 @@ export function BookableUntilForm({
           />
         </div>
       </div>
-      {otherCourts > 0 && (
-        <Checkbox
-          name="all_courts"
-          value="1"
-          defaultChecked
-          label={`Apply to all ${otherCourts + 1} courts at this venue`}
-        />
-      )}
       <SubmitButton pendingText="Saving…">Save booking window</SubmitButton>
       {state.fieldErrors?.bookable_until && <p className="text-sm text-error">{state.fieldErrors.bookable_until[0]}</p>}
     </form>
@@ -148,37 +139,6 @@ export function CourtActiveForm({ courtId, active, problems }: { courtId: string
           Activate court
         </SubmitButton>
       )}
-    </form>
-  );
-}
-
-export function CopyScheduleForm({ courtId, siblings }: { courtId: string; siblings: Array<{ id: string; name: string }> }) {
-  const [state, action] = useActionState<FormState, FormData>(copyCourtSchedule, {});
-  return (
-    <form
-      action={action}
-      className="space-y-3"
-      onSubmit={(e) => {
-        if (!confirm("Replace this court's hours and rates with the other court's?")) e.preventDefault();
-      }}
-    >
-      <FormMessages state={state} />
-      <input type="hidden" name="court_id" value={courtId} />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-48">
-          <Label htmlFor="from_court_id">Copy hours and rates from</Label>
-          <Select id="from_court_id" name="from_court_id" defaultValue={siblings[0]?.id}>
-            {siblings.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <SubmitButton variant="secondary" pendingText="Copying…">
-          Copy
-        </SubmitButton>
-      </div>
     </form>
   );
 }

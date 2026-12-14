@@ -6,8 +6,11 @@ import { VenueCard, VenueGridSkeleton } from "@/components/venues/VenueCard";
 import { getVenueSummaries } from "@/lib/venues/queries";
 import { SectionHeading } from "./SectionHeading";
 
+/** Four cards a row on wide screens; two full rows at most. */
+const GRID = "sm:grid-cols-2 lg:grid-cols-4";
+
 async function FeaturedVenues() {
-  const venues = await getVenueSummaries(6);
+  const venues = await getVenueSummaries(8);
   if (venues.length === 0) {
     return (
       <p className="rounded-card border border-dashed border-border p-8 text-center text-muted">
@@ -20,7 +23,7 @@ async function FeaturedVenues() {
     );
   }
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className={`grid gap-5 ${GRID}`}>
       {venues.map((v) => (
         <li key={v.id}>
           <VenueCard venue={v} />
@@ -49,7 +52,7 @@ export function CourtsShowcase() {
             </Link>
           }
         />
-        <Suspense fallback={<VenueGridSkeleton />}>
+        <Suspense fallback={<VenueGridSkeleton count={4} className={GRID} />}>
           <FeaturedVenues />
         </Suspense>
       </Container>

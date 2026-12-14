@@ -205,7 +205,6 @@ export async function getOwnerVenue(venueId: string, ownerId: string): Promise<O
 export interface OwnerCourtDetail {
   court: CourtRow & CourtSchedule;
   venue: Pick<VenueRow, "id" | "name" | "slug" | "is_published">;
-  siblings: Array<Pick<CourtRow, "id" | "name">>;
 }
 
 export async function getOwnerCourt(courtId: string, ownerId: string): Promise<OwnerCourtDetail | null> {
@@ -220,16 +219,11 @@ export async function getOwnerCourt(courtId: string, ownerId: string): Promise<O
   if (!court) return null;
 
   const { venues: venue, ...courtRow } = court;
-  const [schedules, siblings] = await Promise.all([
-    loadSchedules(supabase, [court.id]),
-    supabase.from("courts").select("id, name").eq("venue_id", venue.id).neq("id", court.id).order("name"),
-  ]);
-  if (siblings.error) throw siblings.error;
+  const schedules = await loadSchedules(supabase, [court.id]);
 
   return {
     court: { ...courtRow, ...(schedules.get(court.id) ?? { hours: [], rates: [] }) },
     venue: { id: venue.id, name: venue.name, slug: venue.slug, is_published: venue.is_published },
-    siblings: siblings.data,
   };
 }
 
