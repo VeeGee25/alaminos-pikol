@@ -74,6 +74,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Venue owners see the details of bookings at their venues, including your name, contact and payment proof.</li>
           <li>Other players may see your name and photo on Open Play sessions and reviews.</li>
+          <li>Signed-in users can see your first name on a court&apos;s calendar, on the hours you booked. For a reservation a venue recorded outside the app, they see the name as the venue wrote it.</li>
           <li>Venue details that owners publish are visible to everyone.</li>
           <li>Our administrators can access account information to support users and moderate the service.</li>
           <li>

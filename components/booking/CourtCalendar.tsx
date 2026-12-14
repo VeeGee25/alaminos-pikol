@@ -70,7 +70,7 @@ const STATE_TEXT: Record<CellState, string> = {
   past: "Past",
 };
 
-function cellText(cell: WeekCell, selected: boolean): string {
+function cellText(cell: WeekCell, selected: boolean, name?: string): string {
   if (selected) return `✓ ${peso(cell.rate ?? 0)}`;
   switch (cell.state) {
     case "available":
@@ -82,7 +82,7 @@ function cellText(cell: WeekCell, selected: boolean): string {
     case "open_play":
       return cell.spotsLeft ? `Join · ${cell.spotsLeft}` : "Open Play";
     case "booked":
-      return cell.isMine ? "Yours" : "Booked";
+      return cell.isMine ? "Yours" : (name ?? "Booked");
     case "outside":
       return "—";
     case "unavailable":
@@ -116,6 +116,8 @@ export function CourtCalendar(props: CourtCalendarProps) {
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  // Names by slot start; only signed-in users can fetch them.
+  const [names, setNames] = useState<Map<string, string>>(new Map());
   const [notice, setNotice] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -147,6 +149,19 @@ export function CourtCalendar(props: CourtCalendarProps) {
       ignore = true;
     };
   }, [supabase, courtId, weekStart, reloadKey]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let ignore = false;
+    supabase.rpc("get_court_week_names", { p_court_id: courtId, p_week_start: weekStart }).then(({ data }) => {
+      // On an error the cells simply keep saying "Booked".
+      if (ignore) return;
+      setNames(new Map((data ?? []).map((r) => [new Date(r.slot_start).toISOString(), r.name])));
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [supabase, courtId, weekStart, reloadKey, signedIn]);
 
   // Live updates: the court's public topic carries only "something changed".
   // The minute timer moves "past" along and catches expired holds.
@@ -389,9 +404,10 @@ export function CourtCalendar(props: CourtCalendarProps) {
                   );
                 }
                 const selected = isSelected(sel, index);
+                const name = cell.state === "booked" && !cell.isMine ? names.get(new Date(cell.slotStart).toISOString()) : undefined;
                 const label = `${WEEKDAY_LONG[weekdayOfDateString(d)]}, ${formatManila(cell.slotStart, "MMMM d")}, ${hour12(
                   hour,
-                )} to ${hour12(hour + 1)}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${cell.closedReason ? ` (${cell.closedReason})` : ""}${
+                )} to ${hour12(hour + 1)}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${name ? ` by ${name}` : ""}${cell.closedReason ? ` (${cell.closedReason})` : ""}${
                   cell.state === "open_play" ? `, ${cell.spotsLeft ? `${cell.spotsLeft} spots left, open to join` : "full"}` : ""
                 }${
                   cell.state === "available" && cell.rate !== null ? `, ${peso(cell.rate)}` : ""
@@ -415,7 +431,9 @@ export function CourtCalendar(props: CourtCalendarProps) {
                         cell.isMine && !selected && "ring-2 ring-inset ring-primary/50",
                       )}
                     >
-                      {cellText(cell, selected)}
+                      <span className={cn("px-1", name && "line-clamp-2 break-words text-[11px] leading-tight")} title={name}>
+                        {cellText(cell, selected, name)}
+                      </span>
                     </button>
                   </span>
                 );

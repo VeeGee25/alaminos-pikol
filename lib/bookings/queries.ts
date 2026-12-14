@@ -38,6 +38,22 @@ export type OwnerBooking = BookingRow & {
   player: { full_name: string | null; mobile_number: string | null } | null;
 };
 
+/** A reservation imported from the venue's Google Sheet: no player account or status. */
+export interface OwnerSheetReservation {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  name: string;
+  notes: string | null;
+  /** From the court's rates; null when an hour has none. */
+  total_amount: number | null;
+  court: { name: string; venue: { name: string; owner_id: string } };
+}
+
+export type OwnerListItem =
+  | { source: "app"; id: string; starts_at: string; booking: OwnerBooking }
+  | { source: "sheet"; id: string; starts_at: string; reservation: OwnerSheetReservation };
+
 export type PlayerTab = "upcoming" | "past" | "cancelled";
 export type OwnerTab = "requests" | "upcoming" | "past" | "cancelled";
 
@@ -73,10 +89,12 @@ export async function getMyBooking(id: string, userId: string): Promise<PlayerBo
 // Owner
 // ---------------------------------------------------------------------------
 
+const OWNER_LIST_LIMIT = 200;
+
 export async function getOwnerBookings(ownerId: string, tab: OwnerTab): Promise<OwnerBooking[]> {
   const supabase = await createClient();
   const now = new Date().toISOString();
-  let query = supabase.from("bookings").select(OWNER_SELECT).eq("court.venue.owner_id", ownerId).limit(200);
+  let query = supabase.from("bookings").select(OWNER_SELECT).eq("court.venue.owner_id", ownerId).limit(OWNER_LIST_LIMIT);
   if (tab === "requests") query = query.eq("status", "pending").gt("respond_by", now).order("respond_by");
   else if (tab === "upcoming") query = query.in("status", LIVE_STATUSES).gt("ends_at", now).order("starts_at");
   else if (tab === "past") query = query.in("status", LIVE_STATUSES).lte("ends_at", now).order("starts_at", { ascending: false });
@@ -84,6 +102,42 @@ export async function getOwnerBookings(ownerId: string, tab: OwnerTab): Promise<
   const { data, error } = await query;
   if (error) throw error;
   return data as OwnerBooking[];
+}
+
+async function getOwnerSheetReservations(ownerId: string, tab: "upcoming" | "past"): Promise<OwnerSheetReservation[]> {
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+  let query = supabase
+    .from("external_reservations")
+    .select("id, starts_at, ends_at, name, notes, total_amount, court:courts!inner(name, venue:venues!inner(name, owner_id))")
+    .eq("court.venue.owner_id", ownerId)
+    .limit(OWNER_LIST_LIMIT);
+  if (tab === "upcoming") query = query.gt("ends_at", now).order("starts_at");
+  else query = query.lte("ends_at", now).order("starts_at", { ascending: false });
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as OwnerSheetReservation[];
+}
+
+/**
+ * One owner tab: app bookings, plus sheet reservations under Upcoming and Past
+ * (they are never requests and can't be rejected or cancelled).
+ */
+export async function getOwnerBookingList(ownerId: string, tab: OwnerTab): Promise<OwnerListItem[]> {
+  const [bookings, reservations] = await Promise.all([
+    getOwnerBookings(ownerId, tab),
+    tab === "upcoming" || tab === "past" ? getOwnerSheetReservations(ownerId, tab) : [],
+  ]);
+  const items: OwnerListItem[] = [
+    ...bookings.map((b) => ({ source: "app" as const, id: b.id, starts_at: b.starts_at, booking: b })),
+    ...reservations.map((r) => ({ source: "sheet" as const, id: r.id, starts_at: r.starts_at, reservation: r })),
+  ];
+  if (tab === "upcoming" || tab === "past") {
+    const direction = tab === "upcoming" ? 1 : -1;
+    items.sort((a, b) => direction * (Date.parse(a.starts_at) - Date.parse(b.starts_at)));
+  }
+  // Each source is capped, so anything past the cap could have gaps.
+  return items.slice(0, OWNER_LIST_LIMIT);
 }
 
 export async function getOwnerBooking(id: string, ownerId: string): Promise<OwnerBooking | null> {

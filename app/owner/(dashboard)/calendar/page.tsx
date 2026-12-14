@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerCalendarGrid, OwnerCalendarLegend } from "@/components/owner/OwnerCalendarGrid";
+import { OwnerMonthGrid } from "@/components/owner/OwnerMonthGrid";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
-import { buildColumnCells, countBookings, type GridColumn } from "@/lib/owner/calendar";
+import { buildColumnCells, countBookings, monthRange, shiftMonth, type GridColumn } from "@/lib/owner/calendar";
 import { getCalendarBookings, getCourtWeeks } from "@/lib/owner/calendar-queries";
 import {
   addDaysToDateString,
@@ -25,7 +26,10 @@ import {
 
 export const metadata: Metadata = { title: "Calendar" };
 
-type View = "day" | "week";
+type View = "day" | "week" | "month";
+
+/** `court` value for the day view's side-by-side overview. */
+const ALL_COURTS = "all";
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
@@ -37,12 +41,8 @@ function validDate(s: string): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : s;
 }
 
-function href(p: { venue: string; date: string; view: View; court?: string }): string {
-  const q = new URLSearchParams({ venue: p.venue, date: p.date });
-  if (p.view === "week") {
-    q.set("view", "week");
-    if (p.court) q.set("court", p.court);
-  }
+function href(p: { venue: string; date: string; view: View; court: string }): string {
+  const q = new URLSearchParams({ venue: p.venue, date: p.date, view: p.view, court: p.court });
   return `/owner/calendar?${q}`;
 }
 
@@ -69,14 +69,17 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
 
   const today = manilaDateString(new Date());
   const venue = venues.find((v) => v.id === one(sp.venue) && v.courts.length > 0) ?? venues.find((v) => v.courts.length > 0)!;
-  const view: View = one(sp.view) === "week" ? "week" : "day";
+  const view: View = one(sp.view) === "week" ? "week" : one(sp.view) === "month" ? "month" : "day";
+  const allCourts = view === "day" && one(sp.court) === ALL_COURTS && venue.courts.length > 1;
   const court = venue.courts.find((c) => c.id === one(sp.court)) ?? venue.courts[0];
+  const courtParam = allCourts ? ALL_COURTS : court.id;
   const date = validDate(one(sp.date)) ?? today;
   const weekStart = startOfManilaWeek(manilaDateHourToUtc(date, 12));
-  const step = view === "week" ? 7 : 1;
+  const month = monthRange(date);
 
+  // One column per court (all-courts day) or per date of the chosen court.
   let columns: GridColumn[];
-  if (view === "day") {
+  if (allCourts) {
     const ids = venue.courts.map((c) => c.id);
     const [weeks, bookings] = await Promise.all([
       getCourtWeeks(ids, weekStart),
@@ -89,19 +92,26 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
       cells: buildColumnCells(weeks.get(c.id) ?? [], date, c.id, bookings),
     }));
   } else {
-    const days = weekDates(weekStart);
+    const weekStarts = view === "month" ? month.weekStarts : [weekStart];
+    const days = view === "day" ? [date] : weekStarts.flatMap(weekDates);
     const [weeks, bookings] = await Promise.all([
-      getCourtWeeks([court.id], weekStart),
-      getCalendarBookings([court.id], weekStart, addDaysToDateString(weekStart, 7)),
+      Promise.all(weekStarts.map((w) => getCourtWeeks([court.id], w))),
+      getCalendarBookings([court.id], days[0], addDaysToDateString(days[days.length - 1], 1)),
     ]);
-    const cells = weeks.get(court.id) ?? [];
-    columns = days.map((d) => ({
+    const cells = weeks.flatMap((w) => w.get(court.id) ?? []);
+    // The month grid shows neighbouring days to fill its rows; they stay out of the totals.
+    const shown = view === "month" ? days.filter((d) => d >= month.first && d <= month.last) : days;
+    columns = shown.map((d) => ({
       key: d,
-      label: dateLabel(d, "EEE"),
-      sublabel: `${dateLabel(d, "MMM d")}${d === today ? " · Today" : ""}`,
+      label: view === "day" ? court.name : dateLabel(d, "EEE"),
+      sublabel: view === "day" ? undefined : `${dateLabel(d, "MMM d")}${d === today ? " · Today" : ""}`,
       cells: buildColumnCells(cells, d, court.id, bookings),
     }));
   }
+
+  const step = (n: 1 | -1) =>
+    view === "month" ? shiftMonth(date, n) : addDaysToDateString(date, view === "week" ? 7 * n : n);
+  const atToday = view === "month" ? date.slice(0, 7) === today.slice(0, 7) : date === today;
 
   const counts = countBookings(columns);
   const now = new Date();
@@ -109,7 +119,9 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
   const title =
     view === "day"
       ? `${dateLabel(date, "EEEE, MMM d")}${date === today ? " (today)" : ""}`
-      : `Week of ${dateLabel(weekStart, "MMM d")} – ${dateLabel(addDaysToDateString(weekStart, 6), "MMM d")}`;
+      : view === "week"
+        ? `Week of ${dateLabel(weekStart, "MMM d")} – ${dateLabel(addDaysToDateString(weekStart, 6), "MMM d")}`
+        : dateLabel(date, "MMMM yyyy");
 
   return (
     <div className="space-y-4">
@@ -123,18 +135,32 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
 
       <LinkTabs
         label="Calendar view"
-        items={[
-          { href: href({ venue: venue.id, date, view: "day" }), label: "Day · all courts", active: view === "day" },
-          {
-            href: href({ venue: venue.id, date, view: "week", court: court.id }),
-            label: "Week · one court",
-            active: view === "week",
-          },
-        ]}
+        items={(["day", "week", "month"] as const).map((v) => ({
+          href: href({ venue: venue.id, date, view: v, court: courtParam }),
+          label: v === "day" ? "Day" : v === "week" ? "Week" : "Month",
+          active: view === v,
+        }))}
       />
 
+      {venue.courts.length > 1 && (
+        <LinkTabs
+          label="Court"
+          items={[
+            ...venue.courts.map((c) => ({
+              href: href({ venue: venue.id, date, view, court: c.id }),
+              label: c.is_active ? c.name : `${c.name} (inactive)`,
+              active: !allCourts && c.id === court.id,
+            })),
+            ...(view === "day"
+              ? [{ href: href({ venue: venue.id, date, view, court: ALL_COURTS }), label: "All courts", active: allCourts }]
+              : []),
+          ]}
+        />
+      )}
+
       <form method="get" action="/owner/calendar" className="flex flex-wrap items-end gap-3">
-        {view === "week" && <input type="hidden" name="view" value="week" />}
+        <input type="hidden" name="view" value={view} />
+        <input type="hidden" name="court" value={courtParam} />
         {venues.length > 1 && (
           <div className="min-w-48 flex-1 sm:flex-none">
             <Label htmlFor="cal-venue">Venue</Label>
@@ -150,19 +176,6 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
           </div>
         )}
         {venues.length === 1 && <input type="hidden" name="venue" value={venue.id} />}
-        {view === "week" && (
-          <div className="min-w-40 flex-1 sm:flex-none">
-            <Label htmlFor="cal-court">Court</Label>
-            <Select id="cal-court" name="court" defaultValue={court.id}>
-              {venue.courts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.is_active ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
         <div>
           <Label htmlFor="cal-date">Date</Label>
           <Input id="cal-date" name="date" type="date" defaultValue={date} className="w-auto" />
@@ -177,34 +190,44 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
           <h2 className="text-lg font-semibold">{title}</h2>
           <p className="text-sm text-muted">
             {venue.name}
-            {view === "week" && ` · ${court.name}`} · {counts.confirmed} booked
+            {!allCourts && ` · ${court.name}`} · {counts.confirmed} booked
             {counts.pending > 0 && <span className="font-semibold text-pending"> · {counts.pending} waiting for you</span>}
             {counts.openPlay > 0 && ` · ${counts.openPlay} Open Play`}
           </p>
         </div>
-        <nav aria-label={view === "week" ? "Change week" : "Change day"} className="flex gap-2">
+        <nav aria-label={`Change ${view}`} className="flex gap-2">
           <Link
-            href={href({ venue: venue.id, date: addDaysToDateString(date, -step), view, court: court.id })}
+            href={href({ venue: venue.id, date: step(-1), view, court: courtParam })}
             className={buttonClasses({ variant: "secondary" })}
           >
-            ← {view === "week" ? "Previous week" : "Previous day"}
+            ← Previous {view}
           </Link>
-          {date !== today && (
-            <Link href={href({ venue: venue.id, date: today, view, court: court.id })} className={buttonClasses({ variant: "ghost" })}>
+          {!atToday && (
+            <Link href={href({ venue: venue.id, date: today, view, court: courtParam })} className={buttonClasses({ variant: "ghost" })}>
               Today
             </Link>
           )}
           <Link
-            href={href({ venue: venue.id, date: addDaysToDateString(date, step), view, court: court.id })}
+            href={href({ venue: venue.id, date: step(1), view, court: courtParam })}
             className={buttonClasses({ variant: "secondary" })}
           >
-            {view === "week" ? "Next week" : "Next day"} →
+            Next {view} →
           </Link>
         </nav>
       </div>
 
-      <OwnerCalendarLegend />
-      <OwnerCalendarGrid columns={columns} nowSlot={nowSlot} />
+      {view === "month" ? (
+        <OwnerMonthGrid
+          days={columns.map((c) => ({ date: c.key, cells: c.cells }))}
+          today={today}
+          dayHref={(d) => href({ venue: venue.id, date: d, view: "day", court: court.id })}
+        />
+      ) : (
+        <>
+          <OwnerCalendarLegend />
+          <OwnerCalendarGrid columns={columns} nowSlot={nowSlot} />
+        </>
+      )}
     </div>
   );
 }

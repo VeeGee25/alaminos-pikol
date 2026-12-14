@@ -1,12 +1,13 @@
 /**
- * Owner calendar model: one column per court (day view) or per day (week
- * view), one row per hour. Hour states come from get_court_week; the owner's
+ * Owner calendar model: one column per court (day view) or per day (week and
+ * month views), one row per hour. Hour states come from get_court_week; the owner's
  * own booking rows are laid over them so each booked hour carries the player
  * and a link. Pure, shared by the page and tests.
  */
 
 import type { BookingStatus, PaymentStatus } from "../bookings/status";
 import type { CellState, WeekCell } from "../bookings/week";
+import { addDaysToDateString, endOfMonthAhead, manilaDateHourToUtc, startOfManilaWeek } from "../time";
 
 export interface CalBooking {
   id: string;
@@ -131,4 +132,45 @@ export function countBookings(columns: GridColumn[]): { confirmed: number; pendi
     }
   }
   return out;
+}
+
+export interface MonthRange {
+  /** First and last Manila date of the month. */
+  first: string;
+  last: string;
+  /** The Monday of every week row the month touches. */
+  weekStarts: string[];
+}
+
+/** The month containing `date`, padded out to whole Monday–Sunday weeks. */
+export function monthRange(date: string): MonthRange {
+  const first = `${date.slice(0, 7)}-01`;
+  const last = endOfMonthAhead(date, 0);
+  const weekStarts: string[] = [];
+  for (let d = startOfManilaWeek(manilaDateHourToUtc(first, 12)); d <= last; d = addDaysToDateString(d, 7)) {
+    weekStarts.push(d);
+  }
+  return { first, last, weekStarts };
+}
+
+/** The 1st of the month `months` away from the date's month. */
+export function shiftMonth(date: string, months: number): string {
+  return `${endOfMonthAhead(date, months).slice(0, 7)}-01`;
+}
+
+export interface DaySummary {
+  /** The first cell of each booking on this day, in time order. */
+  entries: GridCell[];
+  bookedHours: number;
+  /** Closed for every hour it would otherwise open. */
+  closed: boolean;
+}
+
+/** One month-view day, from that day's 24 cells. */
+export function summarizeDay(cells: GridCell[]): DaySummary {
+  const entries = cells.filter((c) => c.booking && c.isBookingStart);
+  const bookedHours = cells.filter((c) => c.booking).length;
+  const closed =
+    bookedHours === 0 && cells.some((c) => c.state === "closed") && !cells.some((c) => c.state === "available");
+  return { entries, bookedHours, closed };
 }

@@ -27,6 +27,12 @@ const paths = {
   chart: "M5 20v-7m7 7V4m7 16V9",
   plus: "M12 5v14M5 12h14",
   bolt: "M13 3 5 13h6l-1 8 8-10h-6z",
+  phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z",
+  navigate: "M21 3 3 10.5l7.5 3L13.5 21z",
+  image: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm-.5 12L9 12l4 4 3-3 4.5 4.5M15.5 9.5h.01",
+  pencil: "m4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z",
+  chat: "M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 0-1zm13 5h3v12l-4-3h-6v-1M8 9h.01M11 9h.01M14 9h.01",
+  layers: "m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5",
 } as const;
 
 export type IconName = keyof typeof paths;

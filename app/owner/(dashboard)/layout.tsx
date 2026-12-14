@@ -17,6 +17,7 @@ const NAV: NavGroup[] = [
     items: [
       { href: "/owner/venues", label: "Venues & courts", icon: "court", also: ["/owner/courts"] },
       { href: "/owner/payments", label: "Payments", icon: "wallet" },
+      { href: "/owner/sales", label: "Sales", icon: "chart" },
       { href: "/owner/reviews", label: "Reviews", icon: "star" },
     ],
   },

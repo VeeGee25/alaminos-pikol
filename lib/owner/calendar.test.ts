@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { WeekCell } from "../bookings/week";
 import { manilaDateHourToUtc } from "../time";
-import { buildColumnCells, cellKind, countBookings, visibleHours, type CalBooking, type GridColumn } from "./calendar";
+import {
+  buildColumnCells,
+  cellKind,
+  countBookings,
+  monthRange,
+  shiftMonth,
+  summarizeDay,
+  visibleHours,
+  type CalBooking,
+  type GridColumn,
+} from "./calendar";
 
 const MON = "2026-12-14";
 const TUE = "2026-12-15";
@@ -134,5 +144,34 @@ describe("countBookings", () => {
       cells: buildColumnCells(week, d, "c1", [late, booking("p", TUE, 9, 1, { status: "pending" })]),
     }));
     expect(countBookings(columns)).toEqual({ confirmed: 1, pending: 1, openPlay: 0 });
+  });
+});
+
+describe("month view", () => {
+  it("covers every week the month touches", () => {
+    expect(monthRange("2026-12-14")).toEqual({
+      first: "2026-12-01",
+      last: "2026-12-31",
+      weekStarts: ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"],
+    });
+  });
+
+  it("steps to the 1st of the neighbouring month, across years", () => {
+    expect(shiftMonth("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftMonth("2026-03-31", -1)).toBe("2026-02-01");
+  });
+
+  it("summarizes a day's bookings and hours", () => {
+    const cells = buildColumnCells(day(MON), MON, "c1", [booking("b1", MON, 17, 2), booking("b2", MON, 9, 1)]);
+    const summary = summarizeDay(cells);
+    expect(summary.entries.map((c) => c.booking?.id)).toEqual(["b2", "b1"]);
+    expect(summary.bookedHours).toBe(3);
+    expect(summary.closed).toBe(false);
+  });
+
+  it("marks a day closed only when no open hour is left", () => {
+    const closed = day(MON).map((c) => (c.state === "available" ? { ...c, state: "closed" as const } : c));
+    expect(summarizeDay(buildColumnCells(closed, MON, "c1", [])).closed).toBe(true);
+    expect(summarizeDay(buildColumnCells(day(MON), MON, "c1", [])).closed).toBe(false);
   });
 });

@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"external_reservations": {
                   Row: {
-                    "court_id": string,"created_at": string,"during": unknown,"ends_at": string,"id": string,"name": string,"notes": string | null,"starts_at": string,"updated_at": string
+                    "court_id": string,"created_at": string,"during": unknown,"ends_at": string,"id": string,"name": string,"notes": string | null,"starts_at": string,"total_amount": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "court_id": string,"created_at"?: string,"during"?: never,"ends_at": string,"id"?: string,"name": string,"notes"?: string | null,"starts_at": string,"updated_at"?: string
+                    "court_id": string,"created_at"?: string,"during"?: never,"ends_at": string,"id"?: string,"name": string,"notes"?: string | null,"starts_at": string,"total_amount"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "court_id"?: string,"created_at"?: string,"during"?: never,"ends_at"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"starts_at"?: string,"updated_at"?: string
+                    "court_id"?: string,"created_at"?: string,"during"?: never,"ends_at"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"starts_at"?: string,"total_amount"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -576,6 +576,11 @@ isOneToOne: false
 "get_court_week":
 { Args: { "p_court_id": string,"p_week_start": string }; Returns: {
               "closed_reason": string,"day": string,"hour": number,"is_mine": boolean,"open_play_id": string,"rate": number,"slot_start": string,"spots_left": number,"state": string
+            }[]
+                           },
+"get_court_week_names":
+{ Args: { "p_court_id": string,"p_week_start": string }; Returns: {
+              "name": string,"slot_start": string
             }[]
                            },
 "get_open_play":

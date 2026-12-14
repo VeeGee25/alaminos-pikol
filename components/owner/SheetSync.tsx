@@ -150,7 +150,7 @@ export function SheetSync({ venueId, link, serviceEmail }: { venueId: string; li
           <p className="text-sm text-muted">
             Put your reservations in the <b>Reservations</b> tab, one per row: Date, Start, End, Court, Name and Notes. Import
             again to add new rows. Edits and deletions to imported rows aren&apos;t picked up yet, and app bookings aren&apos;t written
-            to the sheet yet.
+            to the sheet yet. Signed-in players see each name on the court calendar as you wrote it.
           </p>
           <ImportPanel venueId={venueId} />
         </>
