@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { useLiquidGlass } from "./useLiquidGlass";
+import { useLiquidGlass } from "@/components/ui/useLiquidGlass";
 
 interface Props {
   label: string;

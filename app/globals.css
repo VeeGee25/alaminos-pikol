@@ -144,7 +144,7 @@
   }
 }
 
-/* Login and sign-up modal: tinted, refracting glass with a lit rim. */
+/* Tinted, refracting glass with a lit rim. Used by <LiquidGlass> and the auth modal. */
 .liquid-glass {
   /* Darker secondary text and lines, so they stay readable on glass. */
   --color-muted: #2e3a34;
@@ -164,8 +164,7 @@
     inset 1px 0 1px rgb(255 255 255 / 0.6),
     inset 0 -1px 1px rgb(255 255 255 / 0.7),
     inset 0 0 22px rgb(255 255 255 / 0.45),
-    0 30px 70px rgb(0 0 0 / 0.35),
-    0 4px 16px rgb(0 0 0 / 0.18);
+    var(--glass-shadow, 0 10px 30px rgb(20 63 42 / 0.14));
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -174,6 +173,10 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none !important;
   }
+}
+
+dialog.liquid-glass {
+  --glass-shadow: 0 30px 70px rgb(0 0 0 / 0.35), 0 4px 16px rgb(0 0 0 / 0.18);
 }
 
 /* The modal's underlined fields show focus on the line, not as a box. */

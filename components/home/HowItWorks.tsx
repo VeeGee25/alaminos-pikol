@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { Container } from "@/components/layout/Container";
 import { Icon, type IconName } from "@/components/layout/Icon";
+import { LiquidGlass } from "@/components/ui/LiquidGlass";
 import { getFeaturedCourts } from "@/lib/home/queries";
 import { manilaDateString } from "@/lib/time";
 import { BookingPreview } from "./BookingPreview";
@@ -37,15 +38,21 @@ async function BookingCard() {
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="border-y border-border/70 bg-surface py-20 md:py-24">
+    <section id="how-it-works" aria-labelledby="how-title" className="relative overflow-hidden border-y border-border/70 bg-surface py-20 md:py-24">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <div className="absolute -left-20 top-40 h-80 w-80 rounded-full bg-leaf/35 blur-3xl" />
+        <div className="absolute left-1/4 top-1/2 h-72 w-72 rounded-full bg-accent/45 blur-3xl" />
+        <div className="absolute -bottom-20 left-10 h-80 w-80 rounded-full bg-sea-deep/45 blur-3xl" />
+      </div>
       <Container className="relative z-[2] space-y-12">
         <SectionHeading id="how-title" eyebrow="How it works" title="From search to serve in three steps" />
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,26rem)] lg:gap-12">
           <ol className="grid gap-5 md:grid-cols-3 lg:grid-cols-1">
             {STEPS.map((step, i) => (
-              <li
+              <LiquidGlass
+                as="li"
                 key={step.title}
-                className="group relative overflow-hidden rounded-card border border-border bg-background p-6 transition-shadow motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:shadow-lg"
+                className="group relative overflow-hidden rounded-card p-6 motion-safe:transition-transform motion-safe:hover:-translate-y-1"
               >
                 <span
                   aria-hidden="true"
@@ -60,7 +67,7 @@ export function HowItWorks() {
                   <span className="text-primary">{i + 1}.</span> {step.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
-              </li>
+              </LiquidGlass>
             ))}
           </ol>
           <Suspense

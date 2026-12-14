@@ -50,3 +50,13 @@ export const LIGHT = {
   fillPosition: [-4, -1, 2] as const,
   shadowOpacity: 0.42,
 };
+
+// --- Telling the rest of the page where the ball is ---
+/** Window event sent each time the ball is drawn, for effects such as the grass. */
+export const BALL_MOVE_EVENT = "pickleball:move";
+/** Ball centre in viewport px, and its radius. */
+export interface BallPosition {
+  x: number;
+  y: number;
+  radius: number;
+}

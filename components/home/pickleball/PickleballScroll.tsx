@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { DAMPING, DEPTH, EDGE_CHANCE, END_GAP, LAYOUTS, MIN_SWING, REDUCED_MOTION_PROGRESS, TURN_GAP } from "./config";
+import { BALL_MOVE_EVENT, DAMPING, DEPTH, EDGE_CHANCE, END_GAP, LAYOUTS, MIN_SWING, REDUCED_MOTION_PROGRESS, TURN_GAP, type BallPosition } from "./config";
 import { damp, pageProgress, pathAt, randomRoute, seededRandom, type Waypoint } from "./motion";
 import type { PickleballScene } from "./scene";
 
@@ -33,6 +33,7 @@ export function PickleballScroll() {
     let startY = 0;
     let endY = 0;
     let startScroll = 0; // scroll position where the flight begins
+    let ballRadius = 0;
     const seed = Math.floor(Math.random() * 2 ** 32); // a new route each visit
 
     const readTarget = () => {
@@ -45,7 +46,11 @@ export function PickleballScroll() {
     const draw = () => {
       const y = startY + (endY - startY) * current;
       const { x, z } = pathAt(waypoints, y);
-      scene?.render(current, x, y, z);
+      if (!scene) return;
+      scene.render(current, x, y, z);
+      const box = page.getBoundingClientRect();
+      const detail: BallPosition = { x: box.left + x, y: box.top + y, radius: ballRadius };
+      window.dispatchEvent(new CustomEvent(BALL_MOVE_EVENT, { detail }));
     };
 
     const frame = (now: number) => {
@@ -87,6 +92,7 @@ export function PickleballScroll() {
         depth: DEPTH,
       });
       startScroll = Math.max(0, page.getBoundingClientRect().top + window.scrollY + startY - window.innerHeight * startHeight);
+      ballRadius = radius;
       scene.resize(radius);
       current = target = readTarget();
       draw();

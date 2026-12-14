@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useId, useState, type RefObject } from "react";
 
 /** Width of the curved rim that bends what is behind the glass, in pixels. */
 const RIM = 28;
@@ -27,6 +27,7 @@ function lensMap(w: number, h: number) {
  * the blurred glass from the stylesheet. Returns the filter to render.
  */
 export function useLiquidGlass(ref: RefObject<HTMLElement | null>) {
+  const id = useId();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
@@ -51,13 +52,13 @@ export function useLiquidGlass(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 
   useEffect(() => {
-    if (size) ref.current?.style.setProperty("backdrop-filter", "url(#liquid-glass) blur(10px) saturate(1.8) brightness(1.15)");
-  }, [ref, size]);
+    if (size) ref.current?.style.setProperty("backdrop-filter", `url("#${id}") blur(10px) saturate(1.8) brightness(1.15)`);
+  }, [ref, size, id]);
 
   if (!size) return null;
   return (
     <svg aria-hidden="true" width="0" height="0" className="absolute">
-      <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
         <feImage href={lensMap(size.w, size.h)} x="0" y="0" width={size.w} height={size.h} result="map" />
         <feDisplacementMap in="SourceGraphic" in2="map" scale="60" xChannelSelector="R" yChannelSelector="G" />
       </filter>

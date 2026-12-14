@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { listOpenPlay } from "@/lib/open-play/queries";
 import { PHOTOS } from "@/lib/photos";
+import { GrassField } from "./GrassField";
 import { SectionHeading } from "./SectionHeading";
 
 /** The next few public sessions with spots left. */
@@ -37,6 +38,7 @@ export function OpenPlaySection() {
     <section id="open-play" aria-labelledby="openplay-title" className="relative overflow-hidden bg-gradient-to-br from-primary via-primary-dark to-primary-deep py-20 text-on-primary md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
+      <GrassField />
       <Container className="relative z-[2] grid gap-10 lg:grid-cols-2 lg:items-center">
         <div className="space-y-8">
           <SectionHeading

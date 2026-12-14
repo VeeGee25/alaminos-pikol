@@ -44,7 +44,7 @@ export function OAuthButtons({ next }: { next: string }) {
               className={buttonClasses({
                 variant: "secondary",
                 fullWidth: true,
-                className: "!border-2 !border-primary/40 !bg-white shadow-md shadow-black/15 hover:!border-primary hover:shadow-lg",
+                className: "!border-0 !bg-white hover:!bg-primary-light",
               })}
             >
               {provider === "google" && <GoogleLogo />}
