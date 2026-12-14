@@ -64,3 +64,25 @@ export function damp(current: number, target: number, damping: number, dtMs: num
   const next = current + (target - current) * (1 - Math.pow(1 - damping, dtMs / (1000 / 60)));
   return Math.abs(target - next) < 0.0004 ? target : next;
 }
+
+/**
+ * The route bent to pass through `point`, where the ball is now, so switching
+ * routes mid-flight never makes it jump. Waypoints closer than `clearance` to it
+ * are dropped, which leaves room for the turn.
+ */
+export function routeThrough(points: readonly Waypoint[], point: Waypoint, clearance: number): Waypoint[] {
+  return [...points.filter((p) => Math.abs(p.y - point.y) >= clearance), point].sort((a, b) => a.y - b.y);
+}
+
+export interface ScrollTurn {
+  direction: 1 | -1;
+  /** The furthest scroll position reached in this direction. */
+  extreme: number;
+}
+
+/** Follows the scroll direction, ignoring wobbles back of less than `slack` px. */
+export function followScroll({ direction, extreme }: ScrollTurn, scrollY: number, slack: number): ScrollTurn {
+  if ((scrollY - extreme) * direction >= 0) return { direction, extreme: scrollY };
+  if (Math.abs(scrollY - extreme) < slack) return { direction, extreme };
+  return { direction: direction === 1 ? -1 : 1, extreme: scrollY };
+}

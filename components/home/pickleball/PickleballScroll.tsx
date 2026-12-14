@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BALL_MOVE_EVENT, DAMPING, DEPTH, EDGE_CHANCE, END_GAP, LAYOUTS, MIN_SWING, REDUCED_MOTION_PROGRESS, TURN_GAP, type BallPosition } from "./config";
-import { damp, pageProgress, pathAt, randomRoute, seededRandom, type Waypoint } from "./motion";
+import { BALL_MOVE_EVENT, DAMPING, DEPTH, EDGE_CHANCE, END_GAP, LAYOUTS, MIN_SWING, REDUCED_MOTION_PROGRESS, TURN_GAP, TURN_SLACK, type BallPosition } from "./config";
+import { damp, followScroll, pageProgress, pathAt, randomRoute, routeThrough, seededRandom, type ScrollTurn, type Waypoint } from "./motion";
 import type { PickleballScene } from "./scene";
 
 /**
@@ -34,7 +34,36 @@ export function PickleballScroll() {
     let endY = 0;
     let startScroll = 0; // scroll position where the flight begins
     let ballRadius = 0;
-    const seed = Math.floor(Math.random() * 2 ** 32); // a new route each visit
+    const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+    let seed = newSeed(); // a new route each visit, and each time the scroll turns round
+    let turn: ScrollTurn = { direction: 1, extreme: window.scrollY };
+    // Where the ball was when the route last changed; widths are shares so it survives a resize.
+    let pin: { progress: number; across: number; z: number } | null = null;
+    let minX = 0;
+    let maxX = 0;
+
+    const layRoute = () => {
+      const route = randomRoute(seededRandom(seed), {
+        startY,
+        endY,
+        minX,
+        maxX,
+        gap: TURN_GAP,
+        minSwing: MIN_SWING,
+        edgeChance: EDGE_CHANCE,
+        depth: DEPTH,
+      });
+      if (!pin) return route;
+      const through = { y: startY + (endY - startY) * pin.progress, x: minX + pin.across * (maxX - minX), z: pin.z };
+      return routeThrough(route, through, TURN_GAP / 2);
+    };
+
+    const changeRoute = () => {
+      const { x, z } = pathAt(waypoints, startY + (endY - startY) * current);
+      pin = { progress: current, across: (x - minX) / Math.max(1, maxX - minX), z };
+      seed = newSeed();
+      waypoints = layRoute();
+    };
 
     const readTarget = () => {
       if (reducedMotion.matches) return REDUCED_MOTION_PROGRESS;
@@ -64,6 +93,9 @@ export function PickleballScroll() {
 
     const onScroll = () => {
       if (!scene || reducedMotion.matches) return;
+      const next = followScroll(turn, window.scrollY, TURN_SLACK);
+      if (next.direction !== turn.direction) changeRoute();
+      turn = next;
       target = readTarget();
       if (rafId) return;
       lastFrame = 0;
@@ -81,16 +113,9 @@ export function PickleballScroll() {
       // Until scrolled this far, the ball waits at the top of that section.
       startY = first.offsetTop + radius * 2;
       endY = height - Math.max(END_GAP, radius * 2);
-      waypoints = randomRoute(seededRandom(seed), {
-        startY,
-        endY,
-        minX: radius,
-        maxX: width - radius,
-        gap: TURN_GAP,
-        minSwing: MIN_SWING,
-        edgeChance: EDGE_CHANCE,
-        depth: DEPTH,
-      });
+      minX = radius;
+      maxX = width - radius;
+      waypoints = layRoute();
       startScroll = Math.max(0, page.getBoundingClientRect().top + window.scrollY + startY - window.innerHeight * startHeight);
       ballRadius = radius;
       scene.resize(radius);

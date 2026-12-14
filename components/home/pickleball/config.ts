@@ -14,6 +14,8 @@ export const TURN_GAP = 450;
 export const MIN_SWING = 0.25;
 /** Share of turns that go all the way to the edge of the screen. */
 export const EDGE_CHANCE = 0.5;
+/** Scrolling back at least this far (px) counts as turning round, and picks a new route. */
+export const TURN_SLACK = 24;
 /** How far above the bottom of the page the flight ends (px). */
 export const END_GAP = 150;
 /** Depth (ball radii, + = nearer) varies randomly up to this much either way. */
@@ -52,7 +54,7 @@ export const LIGHT = {
 };
 
 // --- Telling the rest of the page where the ball is ---
-/** Window event sent each time the ball is drawn, for effects such as the grass. */
+/** Window event sent each time the ball is drawn, for effects such as the court surface. */
 export const BALL_MOVE_EVENT = "pickleball:move";
 /** Ball centre in viewport px, and its radius. */
 export interface BallPosition {

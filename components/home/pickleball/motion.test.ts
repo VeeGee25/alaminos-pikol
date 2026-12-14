@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { damp, pageProgress, pathAt, randomRoute, seededRandom } from "./motion";
+import { damp, followScroll, pageProgress, pathAt, randomRoute, routeThrough, seededRandom } from "./motion";
 
 describe("pageProgress", () => {
   it("runs from 0 to 1 and clamps outside", () => {
@@ -65,5 +65,29 @@ describe("randomRoute", () => {
   it("repeats for the same seed and differs for another", () => {
     expect(route(1)).toEqual(route(1));
     expect(route(2)).not.toEqual(route(1));
+  });
+});
+
+describe("routeThrough", () => {
+  it("passes through the ball's position and clears nearby waypoints", () => {
+    const points = [
+      { y: 100, x: 0, z: 0 },
+      { y: 480, x: 900, z: 0 },
+      { y: 900, x: 100, z: 0 },
+    ];
+    const bent = routeThrough(points, { y: 500, x: 300, z: 0.2 }, 200);
+    expect(bent.map((p) => p.y)).toEqual([100, 500, 900]);
+    expect(pathAt(bent, 500)).toEqual({ x: 300, z: 0.2 });
+  });
+});
+
+describe("followScroll", () => {
+  it("turns round only after scrolling back past the slack", () => {
+    const down = followScroll({ direction: 1, extreme: 0 }, 500, 24);
+    expect(down).toEqual({ direction: 1, extreme: 500 });
+    expect(followScroll(down, 490, 24)).toEqual(down);
+    const up = followScroll(down, 400, 24);
+    expect(up).toEqual({ direction: -1, extreme: 400 });
+    expect(followScroll(up, 450, 24).direction).toBe(1);
   });
 });

@@ -10,11 +10,11 @@ export async function AccountMenu() {
   const session = await getSessionProfile();
   if (!session) {
     return (
-      <div className="flex items-center gap-2">
-        <Link href="/login" className={buttonClasses({ variant: "ghost" })}>
+      <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2">
+        <Link href="/login" className={buttonClasses({ variant: "ghost", className: "max-sm:px-3" })}>
           Log in
         </Link>
-        <Link href="/signup" className={buttonClasses({ className: "hidden sm:inline-flex" })}>
+        <Link href="/signup" className={buttonClasses({ className: "max-sm:px-4 max-[359px]:hidden" })}>
           Sign up
         </Link>
       </div>
