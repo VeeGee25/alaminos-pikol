@@ -23,18 +23,18 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate flex overflow-hidden bg-[#2b1a14] lg:min-h-[calc(100svh-4rem)]"
+      className="relative flex overflow-hidden bg-[#2b1a14] lg:min-h-[calc(100svh-4rem)]"
     >
       {/*
         Scene fills the whole hero behind the copy at every size (the solid
         colour above only shows for a moment while the layers load). The focus
         point keeps the paddle, ball and sun in frame at every aspect ratio.
       */}
-      <div className="absolute inset-0 -z-10 [--scene-fx:0.7] [--scene-fy:0.62] sm:[--scene-fx:0.55] lg:[--scene-fx:0.5] lg:[--scene-fy:0.64]">
+      <div className="absolute inset-0 z-0 [--scene-fx:0.7] [--scene-fy:0.62] sm:[--scene-fx:0.55] lg:[--scene-fx:0.5] lg:[--scene-fy:0.64]">
         <ParallaxScene />
       </div>
 
-      <Container className="relative pb-[min(72vw,20rem)] pt-10 sm:pt-14 lg:flex lg:flex-col lg:justify-start lg:pb-40 lg:pt-[clamp(3rem,8svh,6rem)]">
+      <Container className="relative z-[2] pb-[min(72vw,20rem)] pt-10 sm:pt-14 lg:flex lg:flex-col lg:justify-start lg:pb-40 lg:pt-[clamp(3rem,8svh,6rem)]">
         <div className="mx-auto max-w-5xl space-y-6 text-center text-on-primary">
           <h1
             id="hero-title"

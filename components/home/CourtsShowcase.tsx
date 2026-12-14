@@ -36,7 +36,7 @@ async function FeaturedVenues() {
 export function CourtsShowcase() {
   return (
     <section id="courts" aria-labelledby="courts-title" className="py-20 md:py-24">
-      <Container className="space-y-10">
+      <Container className="relative z-[2] space-y-10">
         <SectionHeading
           id="courts-title"
           eyebrow="Courts"

@@ -8,7 +8,7 @@ import { Eyebrow } from "./SectionHeading";
 export function MapTeaser() {
   return (
     <section id="map" aria-labelledby="map-title" className="py-20 md:py-24">
-      <Container>
+      <Container className="relative z-[2]">
         <div className="grid overflow-hidden rounded-[2rem] border border-border bg-surface shadow-sm md:grid-cols-2">
           <div className="flex flex-col justify-center gap-5 p-8 md:p-12">
             <Eyebrow>Map</Eyebrow>

@@ -38,7 +38,7 @@ async function BookingCard() {
 export function HowItWorks() {
   return (
     <section id="how-it-works" aria-labelledby="how-title" className="border-y border-border/70 bg-surface py-20 md:py-24">
-      <Container className="space-y-12">
+      <Container className="relative z-[2] space-y-12">
         <SectionHeading id="how-title" eyebrow="How it works" title="From search to serve in three steps" />
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,26rem)] lg:gap-12">
           <ol className="grid gap-5 md:grid-cols-3 lg:grid-cols-1">
