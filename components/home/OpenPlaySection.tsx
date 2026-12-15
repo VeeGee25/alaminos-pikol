@@ -64,24 +64,19 @@ export function OpenPlaySection() {
       <CourtSurface />
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
         <div>
-          <p className="flex items-center gap-5 text-base font-bold uppercase tracking-wide text-accent">
-            Open Play
-            <span aria-hidden="true" className="h-1.5 w-20 rounded-full bg-accent" />
-          </p>
-          <h2 id="openplay-title" className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl xl:text-6xl">
-            No group? <span className="text-accent">Join one.</span>
+          <p className="text-base font-bold uppercase tracking-wide text-accent">Open Play</p>
+          <h2 id="openplay-title" className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">
+            Open play, <span className="text-accent">for everyone.</span>
           </h2>
           <p className="mt-5 max-w-xl text-base text-on-primary/90 md:text-lg">
-            Players who don&apos;t have a group can join open slots in active games. Pick a session, pay your share to the host,
-            and just show up.
+            Whether you come with a group or on your own, you can join open slots in active games. Pick a session, pay your
+            share to the host, and just show up.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <LinkButton href="/open-play" variant="accent" size="lg" className="sm:px-10">
-              <Icon name="users" className="h-6 w-6" />
               Browse Open Play
             </LinkButton>
             <LinkButton href="/bookings" variant="outline-light" size="lg" className="sm:px-10">
-              <Icon name="plus" className="h-6 w-6" />
               Host a Session
             </LinkButton>
           </div>

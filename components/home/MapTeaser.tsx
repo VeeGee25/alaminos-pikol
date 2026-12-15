@@ -1,8 +1,14 @@
+import { Suspense } from "react";
 import { Container } from "@/components/layout/Container";
-import { Icon } from "@/components/layout/Icon";
-import { LinkButton } from "@/components/ui/Button";
-import { MapArt } from "./art";
+import { VenuesMap } from "@/components/venues/VenuesMap";
+import { getMapVenues } from "@/lib/venues/map";
 import { Eyebrow } from "./SectionHeading";
+
+async function TeaserMap() {
+  const venues = await getMapVenues().catch(() => []);
+  if (venues.length === 0) return <p className="text-muted">No venues are on the map yet. Check back soon.</p>;
+  return <VenuesMap venues={venues} showList={false} className="h-[30rem]" />;
+}
 
 export function MapTeaser() {
   return (
@@ -10,16 +16,14 @@ export function MapTeaser() {
       <Container className="relative z-[2] grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
         <div className="flex flex-col items-start gap-4">
           <Eyebrow>Find us near you</Eyebrow>
-          <h2 id="map-title" className="text-3xl font-extrabold tracking-tight text-primary-deep md:max-w-[13ch] md:text-4xl">
+          <h2 id="map-title" className="text-4xl font-extrabold tracking-tight text-primary-deep md:max-w-[13ch] md:text-5xl">
             Courts across Alaminos
           </h2>
-          <p className="max-w-sm text-muted">Search for courts near your location and play at your preferred venue.</p>
-          <LinkButton href="/map" className="mt-1">
-            <Icon name="map" className="h-4 w-4" />
-            Open the map
-          </LinkButton>
+          <p className="max-w-sm text-muted">Tap a pin to see the court details and play at your preferred venue.</p>
         </div>
-        <MapArt className="h-64 md:h-72" />
+        <Suspense fallback={<div aria-hidden="true" className="h-[30rem] animate-pulse rounded-card bg-border/40" />}>
+          <TeaserMap />
+        </Suspense>
       </Container>
     </section>
   );

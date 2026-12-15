@@ -29,7 +29,7 @@ export function SectionHeading({
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="max-w-xl space-y-3">
         {eyebrow && <Eyebrow inverse={inverse}>{eyebrow}</Eyebrow>}
-        <h2 id={id} className={cn("text-3xl font-extrabold tracking-tight md:text-4xl", inverse && "text-on-primary")}>
+        <h2 id={id} className={cn("text-4xl font-extrabold tracking-tight md:text-5xl", inverse && "text-on-primary")}>
           {title}
         </h2>
         {description && <p className={cn("text-base", inverse ? "text-on-primary/80" : "text-muted")}>{description}</p>}

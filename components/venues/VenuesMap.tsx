@@ -27,13 +27,13 @@ export interface MapVenue {
 }
 
 /** Map of every venue with a list beside it; a pin or list item opens a preview card. */
-export function VenuesMap({ venues }: { venues: MapVenue[] }) {
+export function VenuesMap({ venues, showList = true, className }: { venues: MapVenue[]; showList?: boolean; className?: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = venues.find((v) => v.id === selectedId) ?? null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border" role="region" aria-label="Map of venues">
+    <div className={cn("grid gap-4", showList && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+      <div className={cn("relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border", className)} role="region" aria-label="Map of venues">
         <AllVenuesLeaflet venues={venues} selectedId={selectedId} onSelect={setSelectedId} />
         {selected && (
           <div className="absolute inset-x-3 bottom-3 z-10 sm:left-auto sm:w-80">
@@ -92,6 +92,7 @@ export function VenuesMap({ venues }: { venues: MapVenue[] }) {
         )}
       </div>
 
+      {showList && (
       <div className="space-y-2">
         <h2 className="text-sm font-semibold text-muted">
           {venues.length} {venues.length === 1 ? "venue" : "venues"}
@@ -121,6 +122,7 @@ export function VenuesMap({ venues }: { venues: MapVenue[] }) {
           ))}
         </ul>
       </div>
+      )}
     </div>
   );
 }

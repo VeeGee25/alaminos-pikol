@@ -38,30 +38,51 @@ export function WhySection() {
       className="relative overflow-hidden bg-gradient-to-br from-primary-deep via-primary-dark to-primary py-16 text-on-primary md:py-20"
     >
       {/* Soft shapes behind the calendar. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-        <div className="absolute -right-24 -top-40 h-[34rem] w-[34rem] rotate-45 rounded-[6rem] bg-leaf/35" />
-        <div className="absolute -bottom-48 right-1/4 h-96 w-96 rotate-45 rounded-[5rem] bg-primary-deep/40" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+      >
+        <div className="absolute -left-24 -top-40 h-[34rem] w-[34rem] rotate-45 rounded-[6rem] bg-leaf/35" />
+        <div className="absolute -bottom-48 left-1/4 h-96 w-96 rotate-45 rounded-[5rem] bg-primary-deep/40" />
       </div>
-      <Container className="relative z-[2] grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16">
-        <div className="space-y-6">
+      <Container className="relative z-[2] grid items-center gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
+        <div className="space-y-6 lg:order-2">
           <div className="space-y-3">
             <Eyebrow inverse>Why Alaminos Pikol?</Eyebrow>
-            <h2 id="why-title" className="max-w-md text-4xl font-extrabold leading-[1.08] tracking-tight md:text-5xl">
+            <h2
+              id="why-title"
+              className="max-w-md text-4xl font-extrabold tracking-tight md:text-5xl"
+            >
               The smarter way to book a pickleball court
             </h2>
           </div>
           <ul className="space-y-3">
             {REASONS.map((reason) => (
-              <li key={reason} className="flex items-center gap-3 text-base text-on-primary/90 md:text-lg">
-                <Icon name="check" className="h-5 w-5 shrink-0 text-accent [stroke-width:3.5]" />
+              <li
+                key={reason}
+                className="flex items-center gap-3 text-base text-on-primary/90 md:text-lg"
+              >
+                <Icon
+                  name="check"
+                  className="h-5 w-5 shrink-0 text-accent [stroke-width:3.5]"
+                />
                 {reason}
               </li>
             ))}
           </ul>
         </div>
-        <Suspense fallback={<div aria-hidden="true" className="h-[36rem] animate-pulse rounded-card bg-white/10" />}>
-          <BookingCard />
-        </Suspense>
+        <div className="lg:order-1">
+          <Suspense
+            fallback={
+              <div
+                aria-hidden="true"
+                className="h-[36rem] animate-pulse rounded-card bg-white/10"
+              />
+            }
+          >
+            <BookingCard />
+          </Suspense>
+        </div>
       </Container>
     </section>
   );

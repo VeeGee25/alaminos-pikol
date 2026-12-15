@@ -31,7 +31,7 @@ export function HowItWorks() {
             <Eyebrow>Get started</Eyebrow>
             <h2
               id="how-title"
-              className="max-w-md text-4xl font-extrabold leading-[1.08] tracking-tight text-primary-deep md:text-5xl"
+              className="max-w-md text-4xl font-extrabold tracking-tight text-primary-deep md:text-5xl"
             >
               Find a court &amp; book in minutes
             </h2>

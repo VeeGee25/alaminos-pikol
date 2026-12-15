@@ -102,7 +102,7 @@ export function BookingSheet(props: Props) {
         e.preventDefault();
         if (!pending) onClose();
       }}
-      className="m-0 mt-auto w-full max-w-none rounded-t-card bg-surface p-0 text-text backdrop:bg-text/40 md:m-auto md:max-w-lg md:rounded-card"
+      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-card bg-surface p-0 text-text backdrop:bg-text/40 md:m-auto md:max-w-lg md:rounded-card"
     >
       <div className="max-h-[85dvh] space-y-5 overflow-y-auto p-5 md:p-6">
         <div className="flex items-start justify-between gap-3">

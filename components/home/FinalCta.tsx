@@ -13,7 +13,7 @@ export function FinalCta() {
       </div>
       <Container className="relative z-[2] py-16 text-center text-on-primary md:py-20">
         <div className="mx-auto max-w-xl [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
-          <h2 id="cta-title" className="text-3xl font-extrabold leading-[1.08] tracking-tight md:text-5xl">
+          <h2 id="cta-title" className="text-4xl font-extrabold tracking-tight md:text-5xl">
             Play, explore, and enjoy Alaminos.
           </h2>
           <p className="mt-4 text-base text-on-primary/90 md:text-lg">
