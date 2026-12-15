@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStatsTable, weekStarts, type StatRow } from "./stats";
+import { buildStatsTable, type StatRow } from "./stats";
 
 const row = (venue: string, week: string, bookings: number, extra: Partial<StatRow> = {}): StatRow => ({
   venue_id: venue,
@@ -11,16 +11,6 @@ const row = (venue: string, week: string, bookings: number, extra: Partial<StatR
   no_shows: 0,
   paid_amount: 0,
   ...extra,
-});
-
-describe("weekStarts", () => {
-  it("lists Mondays oldest first, ending with the current week", () => {
-    expect(weekStarts("2026-12-07", 3)).toEqual(["2026-11-23", "2026-11-30", "2026-12-07"]);
-  });
-
-  it("crosses a year boundary", () => {
-    expect(weekStarts("2027-01-04", 2)).toEqual(["2026-12-28", "2027-01-04"]);
-  });
 });
 
 describe("buildStatsTable", () => {

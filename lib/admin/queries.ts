@@ -8,7 +8,6 @@ import { LIVE_STATUSES } from "@/lib/bookings/status";
 type Functions = Database["public"]["Functions"];
 export type UserRole = Database["public"]["Enums"]["user_role"];
 export type AdminUser = Functions["admin_list_users"]["Returns"][number];
-export type AdminStatRow = Functions["admin_booking_stats"]["Returns"][number];
 
 export const ADMIN_USERS_PAGE_SIZE = 25;
 
@@ -133,12 +132,24 @@ export async function getAdminVenues(filter: AdminVenueFilter): Promise<AdminVen
 }
 
 // ---------------------------------------------------------------------------
-// Stats
+// Reports
 // ---------------------------------------------------------------------------
 
-export async function getAdminStats(weeks: number): Promise<AdminStatRow[]> {
+/** Bookings that fell through, or were no-shows, starting in [from, to). Sales lines leave these out. */
+export async function getAdminMissed(from: string, to: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_booking_stats", { p_weeks: weeks });
-  if (error) throw error;
-  return data;
+  const rows: Array<{ starts_at: string; status: string; is_no_show: boolean; court: { venue: { id: string; name: string } } }> = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("starts_at, status, is_no_show, court:courts!inner(venue:venues!inner(id, name))")
+      .or("status.in.(rejected,cancelled_by_player,cancelled_by_owner),is_no_show.eq.true")
+      .gte("starts_at", from)
+      .lt("starts_at", to)
+      .order("id")
+      .range(rows.length, rows.length + 999);
+    if (error) throw error;
+    if (data.length === 0) return rows;
+    rows.push(...data);
+  }
 }

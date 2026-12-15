@@ -8,7 +8,9 @@ import { formatManila, manilaDateString } from "../time";
 import { byCourt, byDate, PERIOD_LABELS, SALE_STATUS_LABELS, totals, type Group, type Period, type PeriodRange, type SaleLine } from "./sales";
 
 export interface ReportDetails {
-  period: Period;
+  period: Period | "custom";
+  /** Break sales down by month rather than by date. A year always is. */
+  monthly?: boolean;
   range: PeriodRange;
   venueLabel: string;
   ownerName: string;
@@ -131,8 +133,10 @@ function summarySheet(book: ExcelJS.Workbook, lines: SaleLine[], d: ReportDetail
   const sheet = book.addWorksheet("Summary", { pageSetup: printSetup("portrait"), views: [{ showGridLines: false }] });
   sheet.columns = [28, 11, 9, 15, 17, 15, 16].map((width) => ({ width }));
   const t = totals(lines);
+  const periodName = d.period === "custom" ? "Custom range" : `${PERIOD_LABELS[d.period]} report`;
+  const monthly = d.monthly || d.period === "year";
 
-  titleBand(sheet, COLUMNS, "SALES REPORT", `${PERIOD_LABELS[d.period]} report · ${d.range.label}`);
+  titleBand(sheet, COLUMNS, "SALES REPORT", `${periodName} · ${d.range.label}`);
 
   const facts: Array<[string, string]> = [
     ["Venue", d.venueLabel],
@@ -174,7 +178,7 @@ function summarySheet(book: ExcelJS.Workbook, lines: SaleLine[], d: ReportDetail
   sheet.addRow([]);
 
   const overall: Group = { label: "Total", ...t };
-  breakdown(sheet, d.period === "year" ? "Sales by month" : "Sales by date", d.period === "year" ? "Month" : "Date", byDate(lines, d.period), overall);
+  breakdown(sheet, monthly ? "Sales by month" : "Sales by date", monthly ? "Month" : "Date", byDate(lines, monthly ? "year" : "day"), overall);
   breakdown(sheet, "Sales by court", "Venue · Court", byCourt(lines), overall);
 
   const note = sheet.addRow([

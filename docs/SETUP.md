@@ -225,8 +225,8 @@ The app runs on **Vercel**; the database, auth, storage, cron jobs and the notif
 Dashboard → Authentication:
 
 - **URL Configuration:** Site URL = your production URL. Redirect URLs: `https://<your-domain>/**`, plus `http://localhost:3000/**` if you'll sign in from local dev against this project.
-- **Providers:** Email with *Confirm email* on. Google and Facebook with their client IDs and secrets (see "Google and Facebook sign-in"). Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI with both providers.
-- **Email Templates:** paste `supabase/templates/confirmation.html` into *Confirm signup* and `supabase/templates/recovery.html` into *Reset password*. `db push` does not upload them.
+- **Providers:** Email with *Confirm email* and *Secure email change* on. Google and Facebook with their client IDs and secrets (see "Google and Facebook sign-in"). Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI with both providers.
+- **Email Templates:** paste `supabase/templates/confirmation.html` into *Confirm signup*, `supabase/templates/recovery.html` into *Reset password* and `supabase/templates/email_change.html` into *Change email address*. `db push` does not upload them.
 - **SMTP:** the built-in sender is heavily rate-limited. Under Project Settings → Authentication → SMTP, use Resend's SMTP (`smtp.resend.com`, port 465, user `resend`, the API key as password) with the same verified domain as step 4.
 
 ### 4. Notifications (email and push)

@@ -26,44 +26,92 @@ const SHEET_SELECT = "id, starts_at, ends_at, created_at, name, total_amount, co
 
 export type BookingView = "all" | "today" | "upcoming" | "past";
 
-export async function getAdminBookings(view: BookingView, limit = 50): Promise<AdminBooking[]> {
+export async function getAdminCourts(): Promise<Array<{ id: string; label: string }>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("courts").select("id, name, venue:venues!inner(name)");
+  if (error) throw error;
+  return (data as unknown as Array<{ id: string; name: string; venue: { name: string } }>)
+    .map((c) => ({ id: c.id, label: `${c.venue.name} · ${c.name}` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** The API returns at most this many rows per request. */
+const BATCH = 1000;
+
+async function allRows(batch: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>) {
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += BATCH) {
+    const { data, error } = await batch(from, from + BATCH - 1);
+    if (error) throw error;
+    rows.push(...(data as unknown[]));
+    if ((data as unknown[]).length < BATCH) return rows;
+  }
+}
+
+/**
+ * One page of app and sheet bookings. Search and paging happen here because the
+ * two tables are merged, and a search spans the name, venue, court and reference.
+ */
+export async function getAdminBookings({
+  view,
+  courtId,
+  q,
+  page,
+  pageSize,
+}: {
+  view: BookingView;
+  courtId?: string;
+  q: string;
+  page: number;
+  pageSize: number;
+}): Promise<{ rows: AdminBooking[]; total: number; page: number }> {
   const supabase = await createClient();
   const now = new Date();
   const today = manilaDateString(now);
-  let query = supabase.from("bookings").select(BOOKING_SELECT).limit(limit);
-  let sheet = supabase.from("external_reservations").select(SHEET_SELECT).limit(limit);
-  if (view === "all") {
-    query = query.order("created_at", { ascending: false });
-    sheet = sheet.order("created_at", { ascending: false });
-  } else if (view === "upcoming") {
-    query = query.gt("starts_at", now.toISOString()).order("starts_at");
-    sheet = sheet.gt("starts_at", now.toISOString()).order("starts_at");
-  } else if (view === "past") {
-    query = query.lte("ends_at", now.toISOString()).order("starts_at", { ascending: false });
-    sheet = sheet.lte("ends_at", now.toISOString()).order("starts_at", { ascending: false });
-  } else {
-    const from = manilaDateHourToUtc(today, 0).toISOString();
-    const to = manilaDateHourToUtc(today, 24).toISOString();
-    query = query.gte("starts_at", from).lt("starts_at", to).order("starts_at");
-    sheet = sheet.gte("starts_at", from).lt("starts_at", to).order("starts_at");
-  }
-  const [app, outside] = await Promise.all([query, sheet]);
-  if (app.error) throw app.error;
-  if (outside.error) throw outside.error;
+  const build = (table: "bookings" | "external_reservations") => {
+    let query = supabase.from(table).select(table === "bookings" ? BOOKING_SELECT : SHEET_SELECT);
+    if (courtId) query = query.eq("court_id", courtId);
+    if (view === "all") query = query.gt("ends_at", now.toISOString());
+    else if (view === "upcoming") query = query.gt("starts_at", now.toISOString());
+    else if (view === "past") query = query.lte("ends_at", now.toISOString());
+    else {
+      query = query
+        .gte("starts_at", manilaDateHourToUtc(today, 0).toISOString())
+        .lt("starts_at", manilaDateHourToUtc(today, 24).toISOString());
+    }
+    // A stable order, so batches never repeat or skip rows.
+    return query.order("id");
+  };
+  const [app, outside] = await Promise.all([
+    allRows((from, to) => build("bookings").range(from, to)),
+    allRows((from, to) => build("external_reservations").range(from, to)),
+  ]);
 
-  const rows: AdminBooking[] = [
-    ...(app.data as unknown as AdminBooking[]),
-    ...(outside.data as unknown as Array<AdminBooking & { name: string }>).map((r) => ({
+  const needle = q.toLowerCase();
+  const matches = [
+    ...(app as AdminBooking[]),
+    ...(outside as Array<AdminBooking & { name: string }>).map((r) => ({
       ...r,
       status: "accepted" as const,
       respond_by: null,
       player: { full_name: r.name },
       fromSheet: true,
     })),
-  ];
+  ].filter(
+    (b) =>
+      !needle ||
+      [b.player?.full_name, b.court.venue.name, b.court.name, b.id].some((text) => text?.toLowerCase().includes(needle)),
+  );
+
+  // "all" lists the latest entries first. A sheet import shares one created_at, so the soonest goes first.
   const key = view === "all" ? "created_at" : "starts_at";
   const direction = view === "all" || view === "past" ? -1 : 1;
-  return rows.sort((a, b) => direction * (Date.parse(a[key]) - Date.parse(b[key]))).slice(0, limit);
+  matches.sort(
+    (a, b) => direction * (Date.parse(a[key]) - Date.parse(b[key])) || Date.parse(a.starts_at) - Date.parse(b.starts_at),
+  );
+
+  const current = Math.min(page, Math.max(1, Math.ceil(matches.length / pageSize)));
+  return { rows: matches.slice((current - 1) * pageSize, current * pageSize), total: matches.length, page: current };
 }
 
 export interface Activity {

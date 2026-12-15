@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent" | "outline-light";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-soft" | "accent" | "outline-light";
 type Size = "md" | "lg";
 
 const base =
@@ -13,6 +13,7 @@ const variants: Record<Variant, string> = {
   secondary: "border border-border bg-surface text-text hover:bg-primary-light",
   ghost: "text-primary hover:bg-primary-light",
   danger: "bg-error text-on-primary hover:opacity-90",
+  "danger-soft": "border border-error/25 bg-error-soft text-error hover:border-error",
   accent: "bg-accent text-on-accent hover:brightness-95",
   "outline-light": "border border-on-primary/40 text-on-primary hover:bg-on-primary/10",
 };

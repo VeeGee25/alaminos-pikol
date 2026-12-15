@@ -23,6 +23,8 @@ export const signUpSchema = z
     message: "Passwords don't match",
   });
 
+export const changeEmailSchema = z.object({ email: emailSchema });
+
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const updatePasswordSchema = z

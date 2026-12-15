@@ -88,6 +88,7 @@ export function sheetStatus(endsAt: string, now: Date): "paid" | "sheet" {
 export interface SaleLine {
   startsAt: string;
   endsAt: string;
+  venueId?: string;
   venueName: string;
   courtName: string;
   customer: string;

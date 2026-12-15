@@ -1,6 +1,5 @@
 /**
- * Turns admin_booking_stats rows (one per venue per week that had bookings)
- * into a venue × week table with zeros filled in. Pure, for the stats page
+ * Turns booking rows into a venue × period table with zeros filled in. Pure, for the reports page
  * and tests.
  */
 
@@ -48,15 +47,6 @@ function add(into: WeekCell, c: WeekCell) {
   into.cancelled += c.cancelled;
   into.noShows += c.noShows;
   into.paid += c.paid;
-}
-
-/** `count` Monday dates ending with the week of `currentWeekStart`. */
-export function weekStarts(currentWeekStart: string, count: number): string[] {
-  const [y, m, d] = currentWeekStart.split("-").map(Number);
-  const base = Date.UTC(y, m - 1, d);
-  return Array.from({ length: count }, (_, i) =>
-    new Date(base - (count - 1 - i) * 7 * 86_400_000).toISOString().slice(0, 10),
-  );
 }
 
 /**

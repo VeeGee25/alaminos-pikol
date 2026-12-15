@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
+import { ChangeEmailForm } from "@/components/profile/ChangeEmailForm";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
+import { createClient } from "@/lib/supabase/server";
 import { formatPhMobile } from "@/lib/validators/profile";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { NotificationSettings } from "@/components/notifications/PushControls";
@@ -12,8 +14,11 @@ import { getNotificationPreferences } from "@/lib/notifications/queries";
 export const metadata: Metadata = { title: "Settings" };
 
 async function SettingsContent() {
-  const { userId, email, profile } = await requireUser("/settings");
-  const prefs = await getNotificationPreferences(userId);
+  const { userId, profile } = await requireUser("/settings");
+  const supabase = await createClient();
+  // Read from the auth server: the session's claims keep the old email until they refresh.
+  const [prefs, { data: auth }] = await Promise.all([getNotificationPreferences(userId), supabase.auth.getUser()]);
+  const email = auth.user?.email;
   return (
     <div className="space-y-6">
       <Card className="space-y-4">
@@ -30,6 +35,15 @@ async function SettingsContent() {
             avatar_url: profile.avatar_url ?? "",
           }}
         />
+      </Card>
+      <Card id="email" className="scroll-mt-20 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Email</h2>
+          <p className="text-sm text-muted">
+            Used to sign in and to reach you. It changes after you confirm from both your current and new inbox.
+          </p>
+        </div>
+        <ChangeEmailForm pendingEmail={auth.user?.new_email} />
       </Card>
       <Card id="notifications" className="scroll-mt-20 space-y-4">
         <div>

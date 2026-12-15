@@ -20,9 +20,10 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
 
 /**
  * Confirmed bookings and sheet reservations starting in the period, oldest
- * first. Requests still waiting are not sales yet.
+ * first. Requests still waiting are not sales yet. A null owner means every
+ * venue, which only an admin can read.
  */
-export async function getSaleLines(ownerId: string, range: PeriodRange, venueId?: string): Promise<SaleLine[]> {
+export async function getSaleLines(ownerId: string | null, range: PeriodRange, venueId?: string): Promise<SaleLine[]> {
   const supabase = await createClient();
   const from = manilaDateHourToUtc(range.from, 0).toISOString();
   const to = manilaDateHourToUtc(range.to, 0).toISOString();
@@ -34,10 +35,10 @@ export async function getSaleLines(ownerId: string, range: PeriodRange, venueId?
         .select(
           "starts_at, ends_at, hours, total_amount, status, respond_by, payment_status, payment_method, is_no_show, player:profiles!bookings_booked_by_fkey(full_name), court:courts!inner(name, venue:venues!inner(id, name, owner_id))",
         )
-        .eq("court.venue.owner_id", ownerId)
         .in("status", LIVE_STATUSES)
         .gte("starts_at", from)
         .lt("starts_at", to);
+      if (ownerId) q = q.eq("court.venue.owner_id", ownerId);
       if (venueId) q = q.eq("court.venue.id", venueId);
       return q.order("starts_at").order("id").range(a, b);
     }),
@@ -45,9 +46,9 @@ export async function getSaleLines(ownerId: string, range: PeriodRange, venueId?
       let q = supabase
         .from("external_reservations")
         .select("starts_at, ends_at, name, total_amount, court:courts!inner(name, venue:venues!inner(id, name, owner_id))")
-        .eq("court.venue.owner_id", ownerId)
         .gte("starts_at", from)
         .lt("starts_at", to);
+      if (ownerId) q = q.eq("court.venue.owner_id", ownerId);
       if (venueId) q = q.eq("court.venue.id", venueId);
       return q.order("starts_at").order("id").range(a, b);
     }),
@@ -61,6 +62,7 @@ export async function getSaleLines(ownerId: string, range: PeriodRange, venueId?
       return {
         startsAt: b.starts_at,
         endsAt: b.ends_at,
+        venueId: b.court.venue.id,
         venueName: b.court.venue.name,
         courtName: b.court.name,
         customer: b.player?.full_name ?? "Player",
@@ -74,6 +76,7 @@ export async function getSaleLines(ownerId: string, range: PeriodRange, venueId?
     lines.push({
       startsAt: r.starts_at,
       endsAt: r.ends_at,
+      venueId: r.court.venue.id,
       venueName: r.court.venue.name,
       courtName: r.court.name,
       customer: r.name,

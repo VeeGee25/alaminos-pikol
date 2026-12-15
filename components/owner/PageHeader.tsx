@@ -24,7 +24,8 @@ export function PageHeader({
           </Link>
         </nav>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* As tall as a button, so pages with and without one line up. */}
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{title}</h1>
           {badge}

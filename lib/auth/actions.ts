@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -7,6 +8,7 @@ import { OAUTH_PROVIDERS, SITE_URL } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile, postAuthRedirectPath } from "@/lib/auth/guards";
 import {
+  changeEmailSchema,
   forgotPasswordSchema,
   safeNextPath,
   signInSchema,
@@ -128,6 +130,48 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
   }
 
   redirect(await postAuthRedirectPath("/"));
+}
+
+// ---------------------------------------------------------------------------
+// Change email
+// ---------------------------------------------------------------------------
+
+/**
+ * The address only changes after the emailed link is opened, at both the old and
+ * the new address (`double_confirm_changes` in supabase/config.jsonc).
+ */
+export async function changeEmail(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { email: str(formData, "email") };
+  const parsed = changeEmailSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  const { email } = parsed.data;
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login?next=/settings");
+  const current = data.user.email;
+  if (email === current?.toLowerCase()) {
+    return { fieldErrors: { email: ["That's already your email."] }, values };
+  }
+
+  const { error } = await supabase.auth.updateUser({ email });
+  if (error) {
+    if (error.code === "email_exists") {
+      return { fieldErrors: { email: ["Another account already uses that email."] }, values };
+    }
+    if (error.code === "over_email_send_rate_limit") {
+      return { error: "Too many emails sent. Please wait a while and try again.", values };
+    }
+    return { error: "Could not change your email. Please try again.", values };
+  }
+
+  // Re-render the page so it shows the pending address.
+  refresh();
+  return {
+    message: current
+      ? `Check both inboxes: open the link we sent to ${current} and the one we sent to ${email}.`
+      : `Open the link we sent to ${email} to finish.`,
+  };
 }
 
 // ---------------------------------------------------------------------------

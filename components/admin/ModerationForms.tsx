@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId, useRef, type ReactNode } from "react";
+import { Icon, type IconName } from "@/components/layout/Icon";
+import { Button, type ButtonProps } from "@/components/ui/Button";
 import type { FormState } from "@/lib/auth/actions";
 import { deleteUser, deleteVenue, setUserRole, setUserSuspended, setVenueSuspended } from "@/lib/admin/actions";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -10,40 +12,94 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Textarea } from "@/components/ui/Textarea";
 
 /**
- * Suspend (with an optional note to the owner) or restore a venue. Suspending
- * hides the venue everywhere public and blocks new bookings; it asks first.
+ * A venue action button that opens a dialog to confirm it, with an optional
+ * note to the owner. The dialog stays open if the action fails.
  */
-export function VenueSuspendForm({ venueId, venueName, suspended }: { venueId: string; venueName: string; suspended: boolean }) {
-  const [state, action] = useActionState<FormState, FormData>(setVenueSuspended, {});
+function VenueActionForm({
+  action,
+  state,
+  fields,
+  trigger,
+  icon,
+  variant,
+  title,
+  warning,
+  pendingText,
+}: {
+  action: (fd: FormData) => void;
+  state: FormState;
+  fields: Record<string, string>;
+  trigger: string;
+  icon: IconName;
+  variant: ButtonProps["variant"];
+  title: string;
+  warning: ReactNode;
+  pendingText: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const noteId = useId();
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!state.error && !state.fieldErrors) dialog.current?.close();
+  }, [state]);
+
   return (
-    <form
-      action={action}
-      className="space-y-2"
-      onSubmit={(e) => {
-        if (!suspended && !window.confirm(`Suspend ${venueName}? Players won't see it or be able to book it.`)) {
-          e.preventDefault();
-        }
-      }}
-    >
-      <FormMessages state={state} />
-      <input type="hidden" name="venue_id" value={venueId} />
-      <input type="hidden" name="suspended" value={suspended ? "false" : "true"} />
-      <details className="group">
-        <summary className="cursor-pointer text-sm font-medium text-primary">
-          {suspended ? "Add a note to the owner (optional)" : "Add a reason for the owner (optional)"}
-        </summary>
-        <div className="mt-2 space-y-1">
-          <Label htmlFor={noteId} className="sr-only">
-            Note to the owner
-          </Label>
+    <form action={action}>
+      {!state.error && <FormMessages state={state} />}
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <Button variant={variant} fullWidth aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+        <Icon name={icon} />
+        {trigger}
+      </Button>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] space-y-4 rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40 open:block"
+      >
+        <h2 id={titleId} className="text-lg font-bold">
+          {title}
+        </h2>
+        <p className="text-sm text-muted">{warning}</p>
+        {state.error && <FormMessages state={state} />}
+        <div className="space-y-1">
+          <Label htmlFor={noteId}>Note to the owner (optional)</Label>
           <Textarea id={noteId} name="note" rows={2} maxLength={500} defaultValue={state.values?.note} />
         </div>
-      </details>
-      <SubmitButton variant={suspended ? "secondary" : "danger"} pendingText="Saving…">
-        {suspended ? "Restore venue" : "Suspend venue"}
-      </SubmitButton>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
+            Cancel
+          </Button>
+          <SubmitButton variant={variant === "secondary" ? "primary" : "danger"} pendingText={pendingText}>
+            {trigger}
+          </SubmitButton>
+        </div>
+      </dialog>
     </form>
+  );
+}
+
+/** Suspend or restore a venue. Suspending hides it everywhere public and blocks new bookings. */
+export function VenueSuspendForm({ venueId, venueName, suspended }: { venueId: string; venueName: string; suspended: boolean }) {
+  const [state, action] = useActionState<FormState, FormData>(setVenueSuspended, {});
+  return (
+    <VenueActionForm
+      action={action}
+      state={state}
+      fields={{ venue_id: venueId, suspended: suspended ? "false" : "true" }}
+      trigger={suspended ? "Restore venue" : "Suspend venue"}
+      icon={suspended ? "check" : "pause"}
+      variant="secondary"
+      title={`${suspended ? "Restore" : "Suspend"} ${venueName}?`}
+      warning={
+        suspended
+          ? "Players will be able to see and book it again if it is published."
+          : "Players won't see it or be able to book it. Bookings already made stay, and the owner is notified."
+      }
+      pendingText="Saving…"
+    />
   );
 }
 
@@ -140,40 +196,23 @@ export function UserControls({
 }
 
 /**
- * Delete a venue, with an optional note to the owner. Never booked: removed
- * for good. With booking history: hidden everywhere, upcoming bookings
- * cancelled, past bookings kept for players' history and stats.
+ * Delete a venue. Never booked: removed for good. With booking history: hidden
+ * everywhere, upcoming bookings cancelled, past bookings kept for players'
+ * history and stats.
  */
 export function VenueDeleteForm({ venueId, venueName, returnTo }: { venueId: string; venueName: string; returnTo: string }) {
   const [state, action] = useActionState<FormState, FormData>(deleteVenue, {});
-  const noteId = useId();
   return (
-    <form
+    <VenueActionForm
       action={action}
-      className="space-y-2"
-      onSubmit={(e) => {
-        const ok = window.confirm(
-          `Delete ${venueName}? This can't be undone.\n\n` +
-            "Its upcoming bookings are cancelled and the players told. Past bookings stay in players' history and the stats.",
-        );
-        if (!ok) e.preventDefault();
-      }}
-    >
-      <FormMessages state={state} />
-      <input type="hidden" name="venue_id" value={venueId} />
-      <input type="hidden" name="return_to" value={returnTo} />
-      <details className="group">
-        <summary className="cursor-pointer text-sm font-medium text-primary">Add a reason for the owner (optional)</summary>
-        <div className="mt-2 space-y-1">
-          <Label htmlFor={noteId} className="sr-only">
-            Reason for the owner
-          </Label>
-          <Textarea id={noteId} name="note" rows={2} maxLength={500} defaultValue={state.values?.note} />
-        </div>
-      </details>
-      <SubmitButton variant="danger" pendingText="Deleting…">
-        Delete venue
-      </SubmitButton>
-    </form>
+      state={state}
+      fields={{ venue_id: venueId, return_to: returnTo }}
+      trigger="Delete venue"
+      icon="trash"
+      variant="danger-soft"
+      title={`Delete ${venueName}?`}
+      warning="This can't be undone. Its upcoming bookings are cancelled and the players told. Past bookings stay in players' history and the stats."
+      pendingText="Deleting…"
+    />
   );
 }

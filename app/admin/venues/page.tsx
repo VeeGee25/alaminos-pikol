@@ -4,37 +4,86 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { VenueDeleteForm, VenueSuspendForm } from "@/components/admin/ModerationForms";
 import { Alert } from "@/components/ui/Alert";
-import { LinkTabs } from "@/components/booking/BookingBits";
+import { ListToolbar } from "@/components/admin/ListToolbar";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
-import { getAdminVenues, type AdminVenueFilter } from "@/lib/admin/queries";
+import { getAdminVenues, type AdminVenue, type AdminVenueFilter } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
-import { Icon, type IconName } from "@/components/layout/Icon";
+import { Icon } from "@/components/layout/Icon";
 
 export const metadata: Metadata = { title: "Venues · Admin" };
 
-const FILTERS: Array<{ value: AdminVenueFilter; label: string; icon: IconName }> = [
-  { value: "all", label: "All", icon: "list" },
-  { value: "live", label: "Live", icon: "eye" },
-  { value: "unpublished", label: "Drafts", icon: "pencil" },
-  { value: "suspended", label: "Suspended", icon: "xCircle" },
+const FILTERS: Array<[AdminVenueFilter, string]> = [
+  ["all", "All statuses"],
+  ["live", "Live"],
+  ["unpublished", "Drafts"],
+  ["suspended", "Suspended"],
 ];
+const PAGE_SIZE = 20;
+const cols = "lg:grid-cols-[1.6fr_1.2fr_0.6fr_1fr_2.75rem]";
+
+const divider = "lg:border-l lg:border-border lg:pl-5";
+const menuItem = "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-primary-light";
+
+/** The row's extra links. Nothing is shown when the venue has none. */
+function VenueMenu({ venue }: { venue: AdminVenue }) {
+  const isPublic = venue.is_published && !venue.is_suspended;
+  const phone = venue.owner?.mobile_number;
+  if (!isPublic && !phone) return <span />;
+  return (
+    <details className="relative justify-self-end">
+      <summary
+        aria-label={`More options for ${venue.name}`}
+        className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-xl hover:bg-primary-light [&::-webkit-details-marker]:hidden"
+      >
+        <Icon name="dots" className="h-6 w-6 stroke-[3]" />
+      </summary>
+      <div className="absolute right-0 z-20 mt-1 w-48 rounded-xl border border-border bg-surface p-1 shadow-lg">
+        {isPublic && (
+          <Link href={`/venues/${venue.slug}`} className={menuItem}>
+            View venue page
+          </Link>
+        )}
+        {phone && (
+          <a href={`tel:${phone}`} className={menuItem}>
+            Call owner
+          </a>
+        )}
+      </div>
+    </details>
+  );
+}
 
 async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) {
   await requireRole("admin", "/admin/venues");
-  const { filter: raw, deleted, created } = await searchParams;
-  const filter = FILTERS.find((f) => f.value === raw)?.value ?? "all";
-  const venues = await getAdminVenues(filter);
-  const returnTo = filter === "all" ? "/admin/venues" : `/admin/venues?filter=${filter}`;
+  const params = await searchParams;
+  const { deleted, created } = params;
+  const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
+  const filter = FILTERS.find(([value]) => value === params.filter)?.[0] ?? "all";
+  const q = text(params.q).trim().slice(0, 100);
+  const needle = q.toLowerCase();
+  const matches = (await getAdminVenues(filter)).filter(
+    (v) =>
+      !needle || [v.name, v.barangay, v.owner?.full_name, v.owner?.mobile_number].some((t) => t?.toLowerCase().includes(needle)),
+  );
+  const lastPage = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const page = Math.min(lastPage, Math.max(1, Math.floor(Number(text(params.page))) || 1));
+  const venues = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const query = new URLSearchParams({
+    ...(q && { q }),
+    ...(filter !== "all" && { filter }),
+    ...(page > 1 && { page: String(page) }),
+  }).toString();
+  const returnTo = query ? `/admin/venues?${query}` : "/admin/venues";
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Venues"
-        description="Suspending a venue hides it from search, the map and its public page, and stops new bookings. Bookings already made stay, and the owner is notified. Deleting is for good: a venue that was never booked is removed, and one with bookings is hidden for good, its upcoming bookings cancelled and past ones kept for the records."
+        description="Manage your venues, suspend listings, and control which venues are available for bookings."
         actions={
           <LinkButton href="/admin/venues/new">
             <Icon name="plus" className="h-4 w-4" />
@@ -53,65 +102,66 @@ async function AdminVenuesContent({ searchParams }: PageProps<"/admin/venues">) 
         </Alert>
       )}
 
-      <LinkTabs
-        variant="underline"
-        label="Filter venues"
-        items={FILTERS.map((f) => ({
-          icon: f.icon,
-          href: f.value === "all" ? "/admin/venues" : `/admin/venues?filter=${f.value}`,
-          label: f.label,
-          active: f.value === filter,
-        }))}
+      <ListToolbar
+        path="/admin/venues"
+        params={{ q, filter }}
+        filters={[{ name: "filter", label: "Status", icon: "layers", none: "all", options: FILTERS }]}
+        searchLabel="Search venues"
+        placeholder="Search by venue, barangay, or owner"
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={matches.length}
+        noun={["venue", "venues"]}
       />
 
       {venues.length === 0 ? (
         <Card className="text-center text-sm text-muted">No venues here.</Card>
       ) : (
-        <ul className="space-y-3">
-          {venues.map((v) => (
-            <li key={v.id}>
-              <Card className="space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <Icon name="store" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                    <p className="font-semibold">
-                      {v.is_published && !v.is_suspended ? (
-                        <Link href={`/venues/${v.slug}`} className="hover:underline">
-                          {v.name}
-                        </Link>
-                      ) : (
-                        v.name
-                      )}
+        <div className="rounded-card border border-border bg-surface shadow-sm">
+          <div aria-hidden="true" className={`hidden gap-3 rounded-t-card bg-primary-light/60 px-5 py-4 text-sm font-semibold lg:grid ${cols}`}>
+            <span>Venue</span>
+            <span>Owner</span>
+            <span>Status</span>
+            <span>Actions</span>
+            <span />
+          </div>
+          <ul className="divide-y divide-border">
+            {venues.map((v) => (
+              <li key={v.id} className={`grid items-center gap-3 p-5 sm:grid-cols-2 ${cols}`}>
+                <div className="flex min-w-0 items-center gap-4">
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary-light text-primary">
+                    <Icon name="court" className="h-8 w-8" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="break-words text-base font-bold">{v.name}</p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted">
+                      <Icon name="pin" className="h-4 w-4 shrink-0" />
+                      {v.barangay}
                     </p>
                     <p className="text-sm text-muted">
-                      {v.barangay} · {v.active_court_count}/{v.court_count} courts active · added{" "}
-                      {formatManila(v.created_at, "MMM d, yyyy")}
+                      {v.active_court_count}/{v.court_count} courts active · Added {formatManila(v.created_at, "MMM d, yyyy")}
                     </p>
-                    </div>
                   </div>
+                </div>
+                <div className={`flex min-w-0 items-center gap-3 ${divider}`}>
+                  <Icon name="user" className="h-7 w-7 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold">{v.owner?.full_name ?? "Unknown"}</p>
+                    {v.owner?.mobile_number && <p className="text-sm text-muted">{v.owner.mobile_number}</p>}
+                  </div>
+                </div>
+                <div className={divider}>
                   <VenueStatusBadge published={v.is_published} suspended={v.is_suspended} />
                 </div>
-                <p className="text-sm">
-                  <span className="text-muted">Owner: </span>
-                  {v.owner?.full_name ?? "Unknown"}
-                  {v.owner?.mobile_number && (
-                    <>
-                      {" · "}
-                      <a href={`tel:${v.owner.mobile_number}`} className="text-primary hover:underline">
-                        {v.owner.mobile_number}
-                      </a>
-                    </>
-                  )}
-                </p>
-                <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                <div className={`space-y-2 ${divider}`}>
                   <VenueSuspendForm venueId={v.id} venueName={v.name} suspended={v.is_suspended} />
                   <VenueDeleteForm venueId={v.id} venueName={v.name} returnTo={returnTo} />
                 </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+                <VenueMenu venue={v} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
