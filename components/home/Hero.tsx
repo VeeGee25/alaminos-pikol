@@ -17,7 +17,7 @@ export function Hero() {
         <ParallaxScene />
       </div>
 
-      <Container className="relative z-[2] flex flex-col justify-between gap-10 pb-10 pt-10 sm:pt-14 lg:pb-14 lg:pt-[clamp(3rem,8svh,6rem)]">
+      <Container className="relative z-[2] flex flex-col justify-between gap-10 pb-20 pt-10 sm:pt-14 lg:pb-28 lg:pt-[clamp(3rem,8svh,6rem)]">
         <div className="max-w-xl space-y-5 text-left text-on-primary">
           <h1
             id="hero-title"

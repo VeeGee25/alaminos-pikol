@@ -8,6 +8,8 @@ import type { StoredRange, StoredRate } from "@/lib/schedule";
 import { BUCKETS } from "@/lib/storage";
 import { sortResults, type SearchParams } from "@/lib/search";
 import { getVenueRatings } from "@/lib/reviews/queries";
+import { toCells, type WeekCell } from "@/lib/bookings/week";
+import { startOfManilaWeek } from "@/lib/time";
 
 type Tables = Database["public"]["Tables"];
 export type VenueRow = Tables["venues"]["Row"];
@@ -303,4 +305,73 @@ export async function searchCourts(p: SearchParams): Promise<CourtSearchResult[]
     })),
     p.sort,
   );
+}
+
+export interface CourtDay {
+  court_id: string;
+  court_name: string;
+  is_indoor: boolean;
+  has_lights: boolean;
+  surface: string | null;
+  venue_id: string;
+  venue_name: string;
+  venue_slug: string;
+  barangay: string;
+  cover_path: string | null;
+  avg_rating: number | null;
+  review_count: number;
+  /** All 24 hours of the searched day. */
+  cells: WeekCell[];
+  freeCount: number;
+  /** Cheapest free hour; the sort key. */
+  total: number;
+}
+
+/** Every court that has a free hour on p.date, with its hours for that day. */
+export async function searchCourtDays(p: SearchParams): Promise<CourtDay[]> {
+  const supabase = createPublicClient();
+  const [summaries, courts] = await Promise.all([
+    getVenueSummaries(),
+    supabase.from("courts").select("id, name, is_indoor, has_lights, surface, venue_id").eq("is_active", true),
+  ]);
+  if (courts.error) throw courts.error;
+  const venues = new Map(summaries.flatMap((v) => (v.id ? [[v.id, v] as const] : [])));
+  const weekStart = startOfManilaWeek(p.date);
+  const wanted = courts.data.filter(
+    (c) =>
+      venues.has(c.venue_id) &&
+      (!p.venue || c.venue_id === p.venue) &&
+      (p.setting === "any" || c.is_indoor === (p.setting === "indoor")) &&
+      (!p.lights || c.has_lights),
+  );
+  const rows = await Promise.all(
+    wanted.map(async (c) => {
+      const { data, error } = await supabase.rpc("get_court_week", { p_court_id: c.id, p_week_start: weekStart });
+      if (error) throw error;
+      const cells = toCells(data).filter((x) => x.day === p.date);
+      const free = cells.filter((x) => x.state === "available" && (p.max === null || (x.rate ?? 0) <= p.max));
+      if (free.length === 0) return [];
+      const v = venues.get(c.venue_id)!;
+      return [
+        {
+          court_id: c.id,
+          court_name: c.name,
+          is_indoor: c.is_indoor,
+          has_lights: c.has_lights,
+          surface: c.surface,
+          venue_id: c.venue_id,
+          venue_name: v.name ?? "",
+          venue_slug: v.slug ?? "",
+          barangay: v.barangay ?? "",
+          cover_path: v.cover_path ?? null,
+          avg_rating: v.avg_rating === null ? null : Number(v.avg_rating),
+          review_count: v.review_count ?? 0,
+          cells,
+          freeCount: free.length,
+          total: Math.min(...free.map((x) => x.rate ?? 0)),
+        },
+      ];
+    }),
+  );
+  return sortResults(rows.flat(), p.sort);
 }
