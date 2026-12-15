@@ -279,6 +279,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"owner_claims": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owner_claims_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"deleted_at": string | null,"full_name": string | null,"id": string,"is_suspended": boolean,"mobile_number": string | null,"profile_completed": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string
@@ -570,6 +590,9 @@ isOneToOne: false
 "effective_booking_status":
 { Args: { "p_respond_by": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]
                            },
+"external_reservation_price":
+{ Args: { "p_court_id": string,"p_ends_at": string,"p_starts_at": string }; Returns: number
+                           },
 "first_name":
 { Args: { "p_full_name": string }; Returns: string
                            },
@@ -775,7 +798,7 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_proof_path": string,"p_reference": string }; Returns: undefined
                            },
 "submit_venue_review":
-{ Args: { "p_venue_id": string,"p_comment"?: string,"p_rating": number }; Returns: string
+{ Args: { "p_comment"?: string,"p_rating": number,"p_venue_id": string }; Returns: string
                            },
 "venue_is_public":
 { Args: { "p_venue_id": string }; Returns: boolean

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { UserControls } from "@/components/admin/ModerationForms";
+import { ClaimControls } from "@/components/admin/ClaimLink";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -10,7 +11,8 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
-import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
+import { displayEmail } from "@/lib/claims/placeholder";
+import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, getOwnerClaims, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { Icon } from "@/components/layout/Icon";
@@ -51,6 +53,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
   const { users, total } = await getAdminUsers(filter);
   const pages = Math.max(1, Math.ceil(total / ADMIN_USERS_PAGE_SIZE));
   const returnTo = pageHref(filter, filter.page);
+  const claims = await getOwnerClaims(users.map((u) => u.id));
 
   return (
     <div className="space-y-5">
@@ -91,7 +94,8 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
       {users.length > 0 && (
         <ul className="space-y-3">
           {users.map((u) => {
-            const name = u.full_name || u.email || "Unnamed user";
+            const name = u.full_name || displayEmail(u.email) || "Unnamed user";
+            const claim = claims.get(u.id);
             return (
               <li key={u.id}>
                 <Card className="space-y-3">
@@ -104,7 +108,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                         {u.id === userId && <span className="ml-2 text-sm font-normal text-muted">(you)</span>}
                       </p>
                       <p className="break-all text-sm text-muted">
-                        {u.email}
+                        {displayEmail(u.email)}
                         {u.mobile_number && (
                           <>
                             {" · "}
@@ -121,6 +125,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                         {ROLE_LABEL[u.role]}
                       </Badge>
                       {u.is_suspended && <Badge tone="error">Suspended</Badge>}
+                      {claim && <Badge tone="neutral">Not claimed</Badge>}
                     </div>
                   </div>
                   <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -149,6 +154,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                       </div>
                     )}
                   </dl>
+                  {claim && u.role === "owner" && !u.is_suspended && <ClaimControls userId={u.id} active={claim.active} />}
                   {u.id !== userId && (
                     <UserControls userId={u.id} name={name} role={u.role} suspended={u.is_suspended} returnTo={returnTo} />
                   )}

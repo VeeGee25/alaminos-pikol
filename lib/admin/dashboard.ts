@@ -1,4 +1,5 @@
 import "server-only";
+import { displayEmail } from "@/lib/claims/placeholder";
 
 import { LIVE_STATUSES, type BookingStatus } from "@/lib/bookings/status";
 import { createClient } from "@/lib/supabase/server";
@@ -215,7 +216,7 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       id: u.id,
       kind: "user" as const,
       title: "New user registered",
-      detail: u.email,
+      detail: displayEmail(u.email),
       at: u.created_at,
     })),
     ...recentReviews.map((r) => ({

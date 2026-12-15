@@ -2,11 +2,15 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import type { FormState } from "@/lib/auth/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isPlaceholderEmail, placeholderEmail } from "@/lib/claims/placeholder";
+import { issueClaim } from "@/lib/claims/server";
+import { requestOrigin } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/slug";
 import { BUCKETS } from "@/lib/storage";
@@ -158,11 +162,18 @@ export async function setUserRole(_prev: FormState, fd: FormData): Promise<FormS
   return { message: `Role changed to ${role.data}.` };
 }
 
+export type ClaimLinkState = FormState & { claim?: { url: string; userId: string } };
+
+async function claimUrl(token: string): Promise<string> {
+  return `${await requestOrigin()}/claim/${token}`;
+}
+
 /**
- * Create a court owner's account and email them a link to set their password.
- * The admin never sets or sees one.
+ * Create a court owner's account. With an email, they're sent a link to set
+ * their password; without one, the admin gets a claim link to hand them.
+ * The admin never sets or sees a password.
  */
-export async function inviteCourtOwner(_prev: FormState, fd: FormData): Promise<FormState> {
+export async function inviteCourtOwner(_prev: ClaimLinkState, fd: FormData): Promise<ClaimLinkState> {
   await requireRole("admin", "/admin/owners/new");
   const values = { full_name: str(fd, "full_name"), email: str(fd, "email"), mobile_number: str(fd, "mobile_number") };
   const parsed = ownerInviteSchema.safeParse(values);
@@ -171,7 +182,10 @@ export async function inviteCourtOwner(_prev: FormState, fd: FormData): Promise<
 
   const service = createAdminClient();
   if (!service) return { error: "Invites aren't set up: the server is missing SUPABASE_SERVICE_ROLE_KEY.", values };
-  const { data, error } = await service.auth.admin.inviteUserByEmail(email, { data: { full_name } });
+  // Left unconfirmed without an email, so claiming can send the same invite later.
+  const { data, error } = email
+    ? await service.auth.admin.inviteUserByEmail(email, { data: { full_name } })
+    : await service.auth.admin.createUser({ email: placeholderEmail(randomUUID()), user_metadata: { full_name } });
   if (error) {
     if (error.code === "email_exists") {
       return { error: "That email already has an account. Find it under Users and choose Make owner.", values };
@@ -179,7 +193,7 @@ export async function inviteCourtOwner(_prev: FormState, fd: FormData): Promise<
     if (error.code === "over_email_send_rate_limit") {
       return { error: "Too many emails were sent just now. Try again later.", values };
     }
-    return { error: "Could not send the invite. Please try again.", values };
+    return { error: email ? "Could not send the invite. Please try again." : "Could not create the account.", values };
   }
 
   // The role goes through the admin's own session, so the database checks who is asking.
@@ -189,9 +203,46 @@ export async function inviteCourtOwner(_prev: FormState, fd: FormData): Promise<
     service.from("profiles").update({ full_name, mobile_number }).eq("id", data.user.id),
   ]);
   if (results.some((r) => r.error)) {
-    return { error: "The invite was sent, but the account isn't fully set up. Check it under Users." };
+    return { error: "The account was created but isn't fully set up. Check it under Users." };
   }
-  redirect(`/admin/venues/new?owner=${data.user.id}&invited=1`);
+  if (email) redirect(`/admin/venues/new?owner=${data.user.id}&invited=1`);
+
+  const token = await issueClaim(service, data.user.id);
+  if (!token) return { error: "The account was created, but not its link. Make one under Users." };
+  return { claim: { url: await claimUrl(token), userId: data.user.id } };
+}
+
+/** Replace an unclaimed account's link, for one that was lost, cancelled or expired. */
+export async function createClaimLink(_prev: ClaimLinkState, fd: FormData): Promise<ClaimLinkState> {
+  await requireRole("admin", "/admin/users");
+  const id = z.guid().safeParse(str(fd, "user_id"));
+  const service = createAdminClient();
+  if (!id.success || !service) return { error: "Could not make a link." };
+  const [{ data: claim }, { data: account }] = await Promise.all([
+    service.from("owner_claims").select("user_id").eq("user_id", id.data).maybeSingle(),
+    service.auth.admin.getUserById(id.data),
+  ]);
+  // Only accounts still waiting to be claimed: never a way into one in use.
+  const user = account.user;
+  if (!user || user.last_sign_in_at || !(claim || isPlaceholderEmail(user.email))) {
+    return { error: "This account can't be claimed by link." };
+  }
+  const token = await issueClaim(service, id.data);
+  if (!token) return { error: "Could not make a link." };
+  refresh();
+  return { claim: { url: await claimUrl(token), userId: id.data } };
+}
+
+export async function cancelClaimLink(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/users");
+  const id = z.guid().safeParse(str(fd, "user_id"));
+  const service = createAdminClient();
+  if (!id.success || !service) return { error: "Could not cancel the link." };
+  // Expired rather than deleted, so a new link can still be made.
+  const { error } = await service.from("owner_claims").update({ expires_at: new Date().toISOString() }).eq("user_id", id.data);
+  if (error) return { error: "Could not cancel the link." };
+  refresh();
+  return { message: "Link cancelled." };
 }
 
 /** Add a venue that belongs to the chosen owner. It stays unpublished until they finish it. */

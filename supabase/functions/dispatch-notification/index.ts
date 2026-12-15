@@ -200,7 +200,8 @@ Deno.serve(async (req) => {
       const { data: user, error: userError } = await supabase.auth.admin.getUserById(n.user_id);
       const to = user?.user?.email;
       if (userError || !to) throw new Error("recipient has no email");
-      result.email = await sendEmail(to, n, url);
+      // Owners who haven't claimed their account yet (lib/claims/placeholder.ts).
+      result.email = to.endsWith("@pending.invalid") ? "no address" : await sendEmail(to, n, url);
     } catch (e) {
       await release(n.id, "email_sent_at");
       result.email = `error: ${(e as Error).message}`;

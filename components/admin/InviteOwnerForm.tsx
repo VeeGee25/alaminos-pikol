@@ -1,20 +1,36 @@
 "use client";
 
 import { useActionState } from "react";
+import { ClaimLink } from "@/components/admin/ClaimLink";
+import { LinkButton } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { inviteCourtOwner } from "@/lib/admin/actions";
-import type { FormState } from "@/lib/auth/actions";
+import { inviteCourtOwner, type ClaimLinkState } from "@/lib/admin/actions";
 
 export function InviteOwnerForm() {
-  const [state, action] = useActionState<FormState, FormData>(inviteCourtOwner, {});
+  const [state, action] = useActionState<ClaimLinkState, FormData>(inviteCourtOwner, {});
   const v = state.values ?? {};
+  if (state.claim) {
+    return (
+      <div className="space-y-4">
+        <ClaimLink url={state.claim.url} />
+        <LinkButton href={`/admin/venues/new?owner=${state.claim.userId}`}>Add their venue</LinkButton>
+      </div>
+    );
+  }
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <Field name="full_name" label="Full name" required defaultValue={v.full_name} errors={state.fieldErrors?.full_name} />
-      <Field name="email" label="Email" type="email" required defaultValue={v.email} errors={state.fieldErrors?.email} />
+      <Field
+        name="email"
+        label="Email (optional)"
+        type="email"
+        hint="Leave empty to get a link they use to add their own."
+        defaultValue={v.email}
+        errors={state.fieldErrors?.email}
+      />
       <Field
         name="mobile_number"
         label="Mobile number"
@@ -25,8 +41,8 @@ export function InviteOwnerForm() {
         defaultValue={v.mobile_number}
         errors={state.fieldErrors?.mobile_number}
       />
-      <SubmitButton size="lg" fullWidth pendingText="Sending…">
-        Send invite
+      <SubmitButton size="lg" fullWidth pendingText="Creating…">
+        Create account
       </SubmitButton>
     </form>
   );

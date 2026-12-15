@@ -90,6 +90,15 @@ export async function getAdminUsers(f: AdminUserFilter): Promise<{ users: AdminU
   return { users: data, total: data.length > 0 ? Number(data[0].total_count) : 0 };
 }
 
+/** Which of these accounts are still waiting to be claimed, and whether their link works. */
+export async function getOwnerClaims(userIds: string[]): Promise<Map<string, { active: boolean }>> {
+  if (userIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("owner_claims").select("user_id, expires_at").in("user_id", userIds);
+  if (error) throw error;
+  return new Map(data.map((c) => [c.user_id, { active: Date.parse(c.expires_at) > Date.now() }]));
+}
+
 // ---------------------------------------------------------------------------
 // Venues
 // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { getOwnerChoices } from "@/lib/admin/queries";
+import { displayEmail } from "@/lib/claims/placeholder";
 import { requireRole } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { EditorSection } from "@/components/owner/EditorSection";
@@ -16,7 +17,7 @@ async function AddVenueContent({ searchParams }: PageProps<"/admin/venues/new">)
   await requireRole("admin", "/admin/venues/new");
   const { owner, invited } = await searchParams;
   const users = await getOwnerChoices();
-  const owners = users.map((u) => ({ id: u.id, label: `${u.full_name || "No name"} (${u.email})` }));
+  const owners = users.map((u) => ({ id: u.id, label: `${u.full_name || "No name"} (${displayEmail(u.email)})` }));
   const ownerId = owners.find((o) => o.id === owner)?.id ?? "";
 
   return (

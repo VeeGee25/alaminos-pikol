@@ -14,7 +14,7 @@ export default function AddOwnerPage() {
         back={{ href: "/admin/applications", label: "Court owners" }}
         description={
           <>
-            We email them a link to set their own password. Already registered? Find them under{" "}
+            They set their own password, from an email or a claim link. Already registered? Find them under{" "}
             <Link href="/admin/users" className="text-primary hover:underline">
               Users
             </Link>{" "}

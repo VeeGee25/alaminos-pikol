@@ -1,10 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { OAUTH_PROVIDERS, SITE_URL } from "@/lib/config";
+import { OAUTH_PROVIDERS } from "@/lib/config";
+import { requestOrigin } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile, postAuthRedirectPath } from "@/lib/auth/guards";
 import {
@@ -28,16 +28,6 @@ export interface FormState {
 
 function fieldErrors(error: z.ZodError) {
   return z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
-}
-
-/** Origin of the current request (so redirects work on localhost and 127.0.0.1 alike). */
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin && /^https?:\/\//.test(origin)) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return host ? `${proto}://${host}` : SITE_URL;
 }
 
 function str(formData: FormData, key: string): string {

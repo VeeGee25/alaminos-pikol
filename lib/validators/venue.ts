@@ -54,7 +54,8 @@ export const reviewNoteSchema = z.object({
 /** An admin creating a court owner's account. */
 export const ownerInviteSchema = z.object({
   full_name: fullNameSchema,
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
+  /** Empty: the owner adds it later through a claim link. */
+  email: z.string().trim().toLowerCase().pipe(z.union([z.literal(""), z.email("Enter a valid email address")])),
   mobile_number: mobileSchema,
 });
 

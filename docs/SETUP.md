@@ -217,7 +217,7 @@ The app runs on **Vercel**; the database, auth, storage, cron jobs and the notif
    | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | the public VAPID key (step 4) |
    | `NEXT_PUBLIC_EMAIL_NOTIFICATIONS` | `true` once Resend is set up (step 4), else leave it out. It shows the email option in Settings. |
 
-   Don't add `SUPABASE_SERVICE_ROLE_KEY`: the app never uses it, and every privileged write goes through database functions that check the caller.
+   `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API, server-only, never `NEXT_PUBLIC_`) is needed to create court owner accounts (invites and claim links) and for Google Sheets import.
 3. Deploy, then add your domain (Settings → Domains) if you have one. `NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing any of them**.
 
 ### 3. Supabase auth
@@ -226,7 +226,7 @@ Dashboard → Authentication:
 
 - **URL Configuration:** Site URL = your production URL. Redirect URLs: `https://<your-domain>/**`, plus `http://localhost:3000/**` if you'll sign in from local dev against this project.
 - **Providers:** Email with *Confirm email* and *Secure email change* on. Google and Facebook with their client IDs and secrets (see "Google and Facebook sign-in"). Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI with both providers.
-- **Email Templates:** paste `supabase/templates/confirmation.html` into *Confirm signup*, `supabase/templates/recovery.html` into *Reset password* and `supabase/templates/email_change.html` into *Change email address*. `db push` does not upload them.
+- **Email Templates:** paste `supabase/templates/confirmation.html` into *Confirm signup*, `supabase/templates/recovery.html` into *Reset password* `supabase/templates/email_change.html` into *Change email address* and `supabase/templates/invite.html` into *Invite user* (owner invites and claim links). `db push` does not upload them.
 - **SMTP:** the built-in sender is heavily rate-limited. Under Project Settings → Authentication → SMTP, use Resend's SMTP (`smtp.resend.com`, port 465, user `resend`, the API key as password) with the same verified domain as step 4.
 
 ### 4. Notifications (email and push)
