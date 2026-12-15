@@ -18,7 +18,7 @@ export function SectionHeading({
   tone = "default",
 }: {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
@@ -28,7 +28,7 @@ export function SectionHeading({
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="max-w-xl space-y-3">
-        <Eyebrow inverse={inverse}>{eyebrow}</Eyebrow>
+        {eyebrow && <Eyebrow inverse={inverse}>{eyebrow}</Eyebrow>}
         <h2 id={id} className={cn("text-3xl font-extrabold tracking-tight md:text-4xl", inverse && "text-on-primary")}>
           {title}
         </h2>

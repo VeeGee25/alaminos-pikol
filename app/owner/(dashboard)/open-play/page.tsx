@@ -11,7 +11,9 @@ import { bookingTimeLabel } from "@/lib/bookings/status";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
 import { openPlaySessionState, pricePerPersonLabel, spotsLabel } from "@/lib/open-play/display";
 import { getOwnerSessions, getTakenCounts, type OwnerSession } from "@/lib/open-play/queries";
-import { manilaDateString } from "@/lib/time";
+import { VACANCY_DAYS, vacantDays } from "@/lib/open-play/vacancy";
+import { getCourtWeeks } from "@/lib/owner/calendar-queries";
+import { addDaysToDateString, manilaDateString, startOfManilaWeek } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { EditorSection } from "@/components/owner/EditorSection";
 
@@ -69,9 +71,17 @@ async function OpenPlayContent() {
     getOwnerSessions(userId, "past"),
   ]);
   const counts = await getTakenCounts([...upcoming, ...past.slice(0, 20)].map((s) => s.id));
-  const courts = venues.flatMap((v) =>
+  const activeCourts = venues.flatMap((v) =>
     v.courts.filter((c) => c.is_active).map((c) => ({ id: c.id, label: venues.length > 1 ? `${v.name} · ${c.name}` : c.name })),
   );
+  // Whole weeks covering today and the days after it.
+  const today = manilaDateString(now);
+  const lastDay = addDaysToDateString(today, VACANCY_DAYS - 1);
+  const weekStarts: string[] = [];
+  for (let d = startOfManilaWeek(now); d <= lastDay; d = addDaysToDateString(d, 7)) weekStarts.push(d);
+  const ids = activeCourts.map((c) => c.id);
+  const weeks = await Promise.all(weekStarts.map((w) => getCourtWeeks(ids, w)));
+  const courts = activeCourts.map((c) => ({ ...c, days: vacantDays(weeks.flatMap((m) => m.get(c.id) ?? []), today) }));
 
   return (
     <div className="space-y-6">
@@ -89,7 +99,7 @@ async function OpenPlayContent() {
             </Link>
           </p>
         ) : (
-          <OwnerHostOpenPlayForm courts={courts} today={manilaDateString(now)} />
+          <OwnerHostOpenPlayForm courts={courts} today={today} />
         )}
       </EditorSection>
 

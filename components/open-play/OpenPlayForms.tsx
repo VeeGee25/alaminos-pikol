@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { hoursLabel } from "@/lib/bookings/status";
 import { hostOpenPlay, joinOpenPlay, leaveOpenPlay, ownerHostOpenPlay } from "@/lib/open-play/actions";
 import { MAX_PLAYERS_LIMIT, SKILL_LABELS, SKILL_LEVELS } from "@/lib/open-play/display";
-import { hour12 } from "@/lib/schedule";
+import { VACANCY_DAYS, vacantHoursFrom, type VacantDay } from "@/lib/open-play/vacancy";
+import { hour12, rangeLabel } from "@/lib/schedule";
+import { formatManila, manilaDateHourToUtc } from "@/lib/time";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
@@ -146,45 +148,171 @@ export function HostOpenPlayForm({ bookingId }: { bookingId: string }) {
 export interface OwnerCourtOption {
   id: string;
   label: string;
+  /** Vacant hours from today, `VACANCY_DAYS` days. */
+  days: VacantDay[];
+}
+
+const dayLabel = (date: string, today: string) =>
+  `${date === today ? "Today, " : ""}${formatManila(manilaDateHourToUtc(date, 12), "EEE, MMM d")}`;
+
+/** The court's vacant times; picking one fills in the date and start time. */
+function VacantTimes({
+  days,
+  today,
+  date,
+  start,
+  onPick,
+}: {
+  days: VacantDay[];
+  today: string;
+  date: string;
+  start: number;
+  onPick: (date: string, start: number) => void;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-3">
+      <p className="text-sm font-semibold">Vacant times</p>
+      {days.every((d) => d.ranges.length === 0) ? (
+        <p className="text-sm text-muted">
+          No vacant hours in the next {VACANCY_DAYS} days. Check this court&apos;s opening hours, rates and booking window.
+        </p>
+      ) : (
+        <>
+          <p className="text-xs text-muted">Tap a time to fill in the date and start time below.</p>
+          <ul className="space-y-2">
+            {days.slice(0, showAll ? days.length : 7).map((d) => (
+              <li key={d.date} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-sm sm:w-36 sm:shrink-0">{dayLabel(d.date, today)}</span>
+                {d.ranges.length === 0 ? (
+                  <span className="text-sm text-muted">No vacant time</span>
+                ) : (
+                  <span className="flex flex-wrap gap-2">
+                    {d.ranges.map((r) => {
+                      const selected = d.date === date && start >= r.start && start < r.end;
+                      return (
+                        <Button
+                          key={r.start}
+                          variant={selected ? "primary" : "secondary"}
+                          aria-pressed={selected}
+                          onClick={() => onPick(d.date, r.start)}
+                        >
+                          {rangeLabel(r.start, r.end)}
+                        </Button>
+                      );
+                    })}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Button variant="ghost" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Show fewer days" : "Show more days"}
+          </Button>
+        </>
+      )}
+    </div>
+  );
 }
 
 /** Owner: book one of their courts and open it as Open Play. */
 export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOption[]; today: string }) {
-  const [state, action] = useActionState<FormState, FormData>(ownerHostOpenPlay, {});
-  const v = state.values ?? {};
+  const [state, action, pending] = useActionState<FormState, FormData>(ownerHostOpenPlay, {});
   const fe = state.fieldErrors ?? {};
+  const [courtId, setCourtId] = useState(courts[0]?.id ?? "");
+  const [date, setDate] = useState(today);
+  const [start, setStart] = useState(18);
+  const [hours, setHours] = useState(2);
+  const days = courts.find((c) => c.id === courtId)?.days ?? [];
+  // Only dates in the list can be judged; the database checks the rest.
+  const listed = days.some((d) => d.date === date);
+  const free = vacantHoursFrom(days, date, start);
+
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form
+      action={action}
+      // Submitting by hand keeps what was typed: a form action resets the fields.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="space-y-4"
+      noValidate
+    >
       <FormMessages state={state} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SelectField id="op-court" name="court_id" label="Court" state={state} defaultValue={courts[0]?.id ?? ""}>
+      <div>
+        <Label htmlFor="op-court">Court</Label>
+        <Select id="op-court" name="court_id" value={courtId} onChange={(e) => setCourtId(e.target.value)}>
           {courts.map((c) => (
             <option key={c.id} value={c.id}>
               {c.label}
             </option>
           ))}
-        </SelectField>
-        <Field id="op-date" name="date" label="Date" type="date" min={today} required defaultValue={v.date ?? today} errors={fe.date} />
-        <SelectField id="op-start" name="start_hour" label="Start time" state={state} defaultValue="18">
-          {Array.from({ length: 24 }, (_, h) => (
-            <option key={h} value={h}>
-              {hour12(h)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField id="op-hours" name="hours" label="How long" state={state} defaultValue="2">
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {hoursLabel(n)}
-            </option>
-          ))}
-        </SelectField>
+        </Select>
+        <FormError id="op-court-error" message={fe.court_id?.[0]} />
       </div>
+      <VacantTimes
+        days={days}
+        today={today}
+        date={date}
+        start={start}
+        onPick={(d, h) => {
+          setDate(d);
+          setStart(h);
+          setHours(Math.min(hours, vacantHoursFrom(days, d, h)));
+        }}
+      />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field
+          id="op-date"
+          name="date"
+          label="Date"
+          type="date"
+          min={today}
+          required
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          errors={fe.date}
+        />
+        <div>
+          <Label htmlFor="op-start">Start time</Label>
+          <Select id="op-start" name="start_hour" value={start} onChange={(e) => setStart(Number(e.target.value))}>
+            {Array.from({ length: 24 }, (_, h) => (
+              <option key={h} value={h}>
+                {hour12(h)}
+              </option>
+            ))}
+          </Select>
+          <FormError id="op-start-error" message={fe.start_hour?.[0]} />
+        </div>
+        <div>
+          <Label htmlFor="op-hours">How long</Label>
+          <Select id="op-hours" name="hours" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {hoursLabel(n)}
+              </option>
+            ))}
+          </Select>
+          <FormError id="op-hours-error" message={fe.hours?.[0]} />
+        </div>
+      </div>
+      {listed && free < hours && (
+        <p role="status" className="text-sm font-medium text-error">
+          {free === 0
+            ? `${hour12(start)} isn't vacant on this date.`
+            : `Only ${hoursLabel(free)} vacant from ${hour12(start)}.`}{" "}
+          Pick a vacant time above.
+        </p>
+      )}
       <SessionDetailsFields state={state} idPrefix="op" defaultMax={8} />
       <p className="text-xs text-muted">
         This books the court for you right away (no payment) and lists the session publicly. Cancel the booking to cancel the session.
       </p>
-      <SubmitButton pendingText="Creating…">Create Open Play</SubmitButton>
+      <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
+        {pending ? "Creating…" : "Create Open Play"}
+      </Button>
     </form>
   );
 }

@@ -6,7 +6,7 @@ import { SCENE_HEIGHT, SCENE_LAYERS, SCENE_WIDTH } from "./layers";
 
 const RATIO = SCENE_WIDTH / SCENE_HEIGHT;
 /** Extra scene kept past each edge so moving layers never reveal an edge. */
-const BLEED = "3rem";
+const BLEED = "1.25rem";
 
 /*
  * The stage is the shared 1536×1024 canvas, scaled like `object-fit: cover`
