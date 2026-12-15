@@ -3,7 +3,7 @@ import "server-only";
 import { effectiveStatus, LIVE_STATUSES, PAYMENT_METHOD_LABELS } from "@/lib/bookings/status";
 import { createClient } from "@/lib/supabase/server";
 import { manilaDateHourToUtc } from "@/lib/time";
-import { saleStatus, type PeriodRange, type SaleLine } from "./sales";
+import { saleStatus, sheetStatus, type PeriodRange, type SaleLine } from "./sales";
 
 /** The API returns at most this many rows per request. */
 const PAGE = 1000;
@@ -79,7 +79,7 @@ export async function getSaleLines(ownerId: string, range: PeriodRange, venueId?
       customer: r.name,
       hours: (Date.parse(r.ends_at) - Date.parse(r.starts_at)) / 3_600_000,
       amount: r.total_amount === null ? null : Number(r.total_amount),
-      status: "sheet",
+      status: sheetStatus(r.ends_at, now),
       paymentMethod: "",
     });
   }

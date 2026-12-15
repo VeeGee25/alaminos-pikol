@@ -36,7 +36,7 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
     { label: "Paid", value: peso(t.paid) },
     { label: "Unpaid", value: peso(t.unpaid) },
     { label: "Upcoming", value: peso(t.upcoming) },
-    { label: "Google Sheets", value: peso(t.sheet) },
+    { label: "Sheets upcoming", value: peso(t.sheet) },
   ];
 
   return (

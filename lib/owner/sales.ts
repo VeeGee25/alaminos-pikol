@@ -55,8 +55,8 @@ export function periodRange(period: Period, date: string): PeriodRange {
 
 /**
  * paid: money confirmed. unpaid: played, not yet paid. upcoming: confirmed,
- * not yet played. sheet: a Google Sheets reservation, priced from the court's
- * rates; whether it has been paid isn't recorded. The rest carry no sales
+ * not yet played. sheet: a Google Sheets reservation not yet played, priced from
+ * the court's rates; once it ends it counts as paid. The rest carry no sales
  * amount: no-shows and venue-hosted Open Play (player fees aren't recorded).
  */
 export type SaleStatus = "paid" | "unpaid" | "upcoming" | "no_show" | "open_play" | "sheet";
@@ -67,7 +67,7 @@ export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
   upcoming: "Upcoming",
   no_show: "No-show",
   open_play: "Open Play (fees not recorded)",
-  sheet: "Google Sheets (payment not recorded)",
+  sheet: "Google Sheets (upcoming)",
 };
 
 export function saleStatus(
@@ -78,6 +78,11 @@ export function saleStatus(
   if (b.isNoShow) return "no_show";
   if (b.paymentStatus === "not_applicable") return "open_play";
   return Date.parse(b.endsAt) <= now.getTime() ? "unpaid" : "upcoming";
+}
+
+/** The sheet doesn't record payment, so a reservation is paid once it has been played. */
+export function sheetStatus(endsAt: string, now: Date): "paid" | "sheet" {
+  return Date.parse(endsAt) <= now.getTime() ? "paid" : "sheet";
 }
 
 export interface SaleLine {

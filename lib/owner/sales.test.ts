@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { manilaDateHourToUtc } from "../time";
-import { byDate, periodRange, saleStatus, totals, type SaleLine } from "./sales";
+import { sheetStatus, byDate, periodRange, saleStatus, totals, type SaleLine } from "./sales";
 
 function line(date: string, extra: Partial<SaleLine> = {}): SaleLine {
   return {
@@ -59,5 +59,13 @@ describe("sales totals", () => {
       ["February 2026", 200],
     ]);
     expect(byDate(lines, "month")).toHaveLength(3);
+  });
+});
+
+describe("sheetStatus", () => {
+  it("counts a sheet booking as paid once it has ended", () => {
+    const now = new Date("2026-12-15T04:00:00Z");
+    expect(sheetStatus("2026-12-15T04:00:00Z", now)).toBe("paid");
+    expect(sheetStatus("2026-12-15T05:00:00Z", now)).toBe("sheet");
   });
 });

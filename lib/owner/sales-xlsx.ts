@@ -104,7 +104,7 @@ function sectionTitle(sheet: ExcelJS.Worksheet, text: string) {
 
 function breakdown(sheet: ExcelJS.Worksheet, title: string, firstColumn: string, groups: Group[], total: Group) {
   sectionTitle(sheet, title);
-  headerRow(sheet.addRow([firstColumn, "Bookings", "Hours", "Paid", "Unpaid / Upcoming", "Google Sheets", "Total sales"]), COLUMNS);
+  headerRow(sheet.addRow([firstColumn, "Bookings", "Hours", "Paid", "Unpaid / Upcoming", "Sheets upcoming", "Total sales"]), COLUMNS);
 
   const values = (g: Group) => [g.label, g.bookings, g.hours, g.paid, (Math.round(g.unpaid * 100) + Math.round(g.upcoming * 100)) / 100, g.sheet, g.total];
   const money = (row: ExcelJS.Row) => {
@@ -151,10 +151,10 @@ function summarySheet(book: ExcelJS.Workbook, lines: SaleLine[], d: ReportDetail
 
   sectionTitle(sheet, "Summary");
   const figures: Array<[string, number, string]> = [
-    ["Paid", t.paid, "Payment confirmed"],
+    ["Paid", t.paid, "Payment confirmed, plus past Google Sheets bookings"],
     ["Unpaid", t.unpaid, "Played, payment not yet confirmed"],
     ["Upcoming", t.upcoming, "Confirmed, not yet played"],
-    ["Google Sheets reservations", t.sheet, "Priced from court rates; payment not recorded"],
+    ["Google Sheets, upcoming", t.sheet, "Priced from court rates; not yet played"],
   ];
   const first = sheet.rowCount + 1;
   figures.forEach(([label, amount, note], i) => {
