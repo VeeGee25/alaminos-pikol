@@ -45,6 +45,7 @@ export function HeroSearch() {
         icon="clock"
         defaultValue="18"
         options={TIME_OPTIONS}
+        twoColumn
         className="sm:flex-1"
       />
       <HeroDropdown

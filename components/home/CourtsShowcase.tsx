@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
 import { formatRating } from "@/lib/reviews/display";
@@ -118,6 +119,7 @@ function FeaturedSkeleton() {
 export function CourtsShowcase() {
   return (
     <section id="courts" aria-labelledby="courts-title" className="py-20 md:py-24">
+      <Reveal>
       <Container className="relative z-[2] space-y-8">
         <SectionHeading
           id="courts-title"
@@ -137,6 +139,7 @@ export function CourtsShowcase() {
           <FeaturedVenues />
         </Suspense>
       </Container>
+      </Reveal>
     </section>
   );
 }

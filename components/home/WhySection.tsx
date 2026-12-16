@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
 import { getFeaturedCourts } from "@/lib/home/queries";
@@ -45,6 +46,7 @@ export function WhySection() {
         <div className="absolute -left-24 -top-40 h-[34rem] w-[34rem] rotate-45 rounded-[6rem] bg-leaf/35" />
         <div className="absolute -bottom-48 left-1/4 h-96 w-96 rotate-45 rounded-[5rem] bg-primary-deep/40" />
       </div>
+      <Reveal>
       <Container className="relative z-[2] grid items-center gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
         <div className="space-y-6 lg:order-2">
           <div className="space-y-3">
@@ -84,6 +86,7 @@ export function WhySection() {
           </Suspense>
         </div>
       </Container>
+      </Reveal>
     </section>
   );
 }

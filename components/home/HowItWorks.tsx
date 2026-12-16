@@ -1,3 +1,4 @@
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { PhoneMockup } from "./PhoneMockup";
@@ -25,6 +26,7 @@ export function HowItWorks() {
       >
         <path d="M0 100C30 94 38 66 58 46S86 24 100 0V100Z" />
       </svg>
+      <Reveal>
       <Container className="relative z-[2] grid items-center gap-14 lg:grid-cols-2 lg:gap-12">
         <div className="space-y-8">
           <div className="space-y-3">
@@ -60,6 +62,7 @@ export function HowItWorks() {
         </div>
         <PhoneMockup />
       </Container>
+      </Reveal>
     </section>
   );
 }

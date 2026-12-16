@@ -1,3 +1,4 @@
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
 import { LinkButton } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ export function OwnersSection() {
   return (
     <section id="owners" aria-labelledby="owners-title" className="relative overflow-hidden bg-primary-dark py-20 text-on-primary md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
+      <Reveal>
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
         <div className="space-y-8">
           <SectionHeading
@@ -93,6 +95,7 @@ export function OwnersSection() {
           </div>
         </figure>
       </Container>
+      </Reveal>
     </section>
   );
 }

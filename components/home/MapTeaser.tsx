@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { VenuesMap } from "@/components/venues/VenuesMap";
 import { getMapVenues } from "@/lib/venues/map";
@@ -13,6 +14,7 @@ async function TeaserMap() {
 export function MapTeaser() {
   return (
     <section id="map" aria-labelledby="map-title" className="bg-surface py-12 md:py-14">
+      <Reveal>
       <Container className="relative z-[2] grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
         <div className="flex flex-col items-start gap-4">
           <Eyebrow>Find us near you</Eyebrow>
@@ -25,6 +27,7 @@ export function MapTeaser() {
           <TeaserMap />
         </Suspense>
       </Container>
+      </Reveal>
     </section>
   );
 }

@@ -21,6 +21,7 @@ export function HeroDropdown({
   options,
   defaultValue,
   className,
+  twoColumn = false,
 }: {
   name: string;
   label: string;
@@ -28,6 +29,8 @@ export function HeroDropdown({
   options: HeroDropdownOption[];
   defaultValue: string;
   className?: string;
+  /** Options are whole hours 0–23: show the hour (12–11) and AM/PM as two columns. */
+  twoColumn?: boolean;
 }) {
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
@@ -38,6 +41,14 @@ export function HeroDropdown({
 
   const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
   const selected = options[selectedIndex];
+  const hour = Number(value);
+  const pm = hour >= 12;
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  const cell = (on: boolean) =>
+    cn(
+      "flex min-h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors",
+      on ? "bg-primary text-on-primary" : "text-text hover:bg-primary-light",
+    );
 
   const openList = () => {
     setActive(selectedIndex);
@@ -70,6 +81,7 @@ export function HeroDropdown({
       setOpen(false);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      if (twoColumn) return;
       if (!open) return openList();
       const d = e.key === "ArrowDown" ? 1 : -1;
       setActive((a) => Math.min(options.length - 1, Math.max(0, a + d)));
@@ -77,7 +89,7 @@ export function HeroDropdown({
       if (!open) return;
       e.preventDefault();
       setActive(e.key === "Home" ? 0 : options.length - 1);
-    } else if ((e.key === "Enter" || e.key === " ") && open) {
+    } else if ((e.key === "Enter" || e.key === " ") && open && !twoColumn) {
       e.preventDefault();
       choose(active);
     }
@@ -89,7 +101,7 @@ export function HeroDropdown({
       <button
         type="button"
         role="combobox"
-        aria-haspopup="listbox"
+        aria-haspopup={twoColumn ? "dialog" : "listbox"}
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => (open ? setOpen(false) : openList())}
@@ -106,32 +118,61 @@ export function HeroDropdown({
         />
       </button>
 
-      {open && (
-        <ul
-          ref={listRef}
+      {open && twoColumn && (
+        <div
           id={listId}
-          role="listbox"
+          role="dialog"
           aria-label={label}
-          className="absolute bottom-full left-0 z-20 mb-2 max-h-64 w-full min-w-44 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20"
+          className="absolute bottom-full left-0 z-20 mb-2 flex w-full min-w-56 gap-2 rounded-2xl border border-border bg-surface p-2 shadow-xl shadow-black/20"
         >
-          {options.map((o, i) => (
-            <li
-              key={o.value}
-              role="option"
-              aria-selected={o.value === value}
-              onPointerEnter={() => setActive(i)}
-              onClick={() => choose(i)}
-              className={cn(
-                "flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-text",
-                i === active && "bg-primary-light",
-                o.value === value && "font-semibold text-primary",
-              )}
-            >
-              {o.label}
-              {o.value === value && <Icon name="check" className="h-4 w-4" />}
-            </li>
-          ))}
-        </ul>
+          <div role="group" aria-label="Hour" className="grid max-h-64 flex-1 grid-cols-1 gap-1 overflow-y-auto">
+            {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => (
+              <button key={h} type="button" aria-pressed={h === h12} onClick={() => setValue(String(((h % 12) + (pm ? 12 : 0))))} className={cell(h === h12)}>
+                {h}:00
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="AM or PM" className="flex w-20 flex-col gap-1 border-l border-border pl-2">
+            {(["AM", "PM"] as const).map((half) => {
+              const isPm = half === "PM";
+              return (
+                <button key={half} type="button" aria-pressed={isPm === pm} onClick={() => setValue(String((h12 % 12) + (isPm ? 12 : 0)))} className={cell(isPm === pm)}>
+                  {half}
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => setOpen(false)} className="mt-auto rounded-lg px-3 py-2 text-sm font-bold text-primary hover:bg-primary-light">
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {open && !twoColumn && (
+        <div
+          id={listId}
+          role="dialog"
+          aria-label={label}
+          className="absolute bottom-full left-0 z-20 mb-2 w-full min-w-44 rounded-2xl border border-border bg-surface p-2 shadow-xl shadow-black/20"
+        >
+          <ul ref={listRef} role="listbox" aria-label={label} className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto">
+            {options.map((o, i) => (
+              <li
+                key={o.value}
+                role="option"
+                aria-selected={o.value === value}
+                onPointerEnter={() => setActive(i)}
+                onClick={() => choose(i)}
+                className={cn(
+                  "flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors",
+                  o.value === value ? "bg-primary text-on-primary" : cn("text-text", i === active && "bg-primary-light"),
+                )}
+              >
+                {o.label}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

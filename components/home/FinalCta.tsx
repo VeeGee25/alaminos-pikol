@@ -1,3 +1,4 @@
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { LinkButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
@@ -11,6 +12,7 @@ export function FinalCta() {
         {/* Darken the photo so the centred text stays readable. */}
         <div className="absolute inset-0 bg-primary-deep/55" />
       </div>
+      <Reveal>
       <Container className="relative z-[2] py-16 text-center text-on-primary md:py-20">
         <div className="mx-auto max-w-xl [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
           <h2 id="cta-title" className="text-4xl font-extrabold tracking-tight md:text-5xl">
@@ -24,6 +26,7 @@ export function FinalCta() {
           </LinkButton>
         </div>
       </Container>
+      </Reveal>
     </section>
   );
 }

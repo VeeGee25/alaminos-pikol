@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
 import { LinkButton } from "@/components/ui/Button";
@@ -62,6 +63,7 @@ export function OpenPlaySection() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
       <CourtSurface />
+      <Reveal>
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
         <div>
           <p className="text-base font-bold uppercase tracking-wide text-accent">Open Play</p>
@@ -95,6 +97,7 @@ export function OpenPlaySection() {
           </div>
         </div>
       </Container>
+      </Reveal>
     </section>
   );
 }

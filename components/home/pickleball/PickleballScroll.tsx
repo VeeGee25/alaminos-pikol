@@ -59,6 +59,7 @@ export function PickleballScroll() {
     };
 
     const changeRoute = () => {
+      if (waypoints.length === 0) return;
       const { x, z } = pathAt(waypoints, startY + (endY - startY) * current);
       pin = { progress: current, across: (x - minX) / Math.max(1, maxX - minX), z };
       seed = newSeed();
@@ -73,9 +74,10 @@ export function PickleballScroll() {
 
     // Height follows scroll evenly, so the ball stays on screen; x comes from the path.
     const draw = () => {
+      // No route yet (before the first layout, or after a failed one): nothing to draw.
+      if (!scene || waypoints.length === 0) return;
       const y = startY + (endY - startY) * current;
       const { x, z } = pathAt(waypoints, y);
-      if (!scene) return;
       scene.render(current, x, y, z);
       const box = page.getBoundingClientRect();
       const detail: BallPosition = { x: box.left + x, y: box.top + y, radius: ballRadius };

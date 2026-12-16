@@ -6,7 +6,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative flex overflow-hidden bg-[#2b1a14] lg:min-h-[max(34rem,min(calc(100svh-4rem),46vw))]"
+      className="relative flex overflow-hidden bg-[#2b1a14] min-h-[calc(100svh-4rem)]"
     >
       {/*
         Scene fills the whole hero behind the copy at every size (the solid
@@ -17,7 +17,7 @@ export function Hero() {
         <ParallaxScene />
       </div>
 
-      <Container className="relative z-[2] flex flex-col justify-between gap-10 pb-20 pt-10 sm:pt-14 lg:pb-28 lg:pt-[clamp(3rem,8svh,6rem)]">
+      <Container className="relative z-[2] flex flex-col justify-between gap-10 pb-32 pt-10 sm:pt-14 lg:pb-[clamp(6rem,16svh,12rem)] lg:pt-[clamp(3rem,8svh,6rem)]">
         <div className="max-w-xl space-y-5 text-left text-on-primary">
           <h1
             id="hero-title"
@@ -31,7 +31,7 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="mt-auto pt-[min(40vw,10rem)] lg:pt-24">
+        <div className="mt-auto pt-[min(40vw,10rem)] lg:pt-8">
           <HeroSearch />
         </div>
       </Container>

@@ -30,7 +30,7 @@ export const ROUGHNESS = 0.48;
 
 // --- Motion ---
 /** Total rotation over the whole page, in multiples of π. */
-export const ROTATION = { x: 12, y: 15, z: 4 };
+export const ROTATION = { x: 24, y: 30, z: 8 };
 export const START_ROTATION = { x: 0.45, y: -0.5, z: 0.2 };
 /** Share of the remaining distance covered per 60 fps frame. */
 export const DAMPING = 0.11;
