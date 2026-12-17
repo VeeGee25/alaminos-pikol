@@ -15,6 +15,8 @@ import { cn } from "@/lib/cn";
 import { APP_NAME } from "@/lib/config";
 import { formatManila, manilaDateString } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
+import { SheetSyncGuide } from "@/components/dashboard/SheetSyncGuide";
+import { serviceAccount } from "@/lib/sheets/google";
 import { LinkTabs } from "@/components/booking/BookingBits";
 
 export const metadata: Metadata = { title: "Dashboard · Admin" };
@@ -173,6 +175,8 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
           />
         </Card>
       </div>
+
+      <SheetSyncGuide audience="admin" serviceEmail={serviceAccount()?.client_email ?? null} />
     </div>
   );
 }

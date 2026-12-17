@@ -21,6 +21,8 @@ import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
 import { BookingStatusBadge, DecidedBanner } from "@/components/booking/BookingBits";
 import { bookingTimeLabel, effectiveStatus } from "@/lib/bookings/status";
 import { PageHeader } from "@/components/owner/PageHeader";
+import { SheetSyncGuide } from "@/components/dashboard/SheetSyncGuide";
+import { serviceAccount } from "@/lib/sheets/google";
 
 export const metadata: Metadata = { title: "Owner dashboard" };
 
@@ -39,6 +41,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
     getOwnerWeekCounts(userId, monday),
     getOwnerWeekCounts(userId, addDaysToDateString(monday, -7)),
   ]);
+  const sheetAccount = serviceAccount();
   const now = new Date();
   const live = venues.filter((v) => v.is_published && !v.is_suspended).length;
   const courts = venues.reduce((n, v) => n + v.active_court_count, 0);
@@ -297,6 +300,8 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
           </Card>
         </section>
       </div>
+
+      {sheetAccount && <SheetSyncGuide audience="owner" serviceEmail={sheetAccount.client_email} />}
     </div>
   );
 }
