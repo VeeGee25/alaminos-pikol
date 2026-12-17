@@ -6,9 +6,11 @@ import {
   disconnectSheet,
   previewImport,
   runImport,
+  syncNow,
   verifySheet,
   type SheetFormState,
 } from "@/lib/sheets/actions";
+import { formatManila } from "@/lib/time";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -20,6 +22,8 @@ export interface SheetLinkView {
   spreadsheetId: string;
   verified: boolean;
   code: string;
+  lastSyncedAt: string | null;
+  lastError: string | null;
 }
 
 type Action = (prev: SheetFormState, fd: FormData) => Promise<SheetFormState>;
@@ -147,11 +151,15 @@ export function SheetSync({ venueId, link, serviceEmail }: { venueId: string; li
       {link.verified ? (
         <>
           <Alert tone="success">Sheet connected. {sheetLink}</Alert>
+          {link.lastError && <Alert tone="error">{link.lastError}</Alert>}
           <p className="text-sm text-muted">
-            Put your reservations in the <b>Reservations</b> tab, one per row: Date, Start, End, Court, Name and Notes. Import
-            again to add new rows. Edits and deletions to imported rows aren&apos;t picked up yet, and app bookings aren&apos;t written
-            to the sheet yet. Signed-in players see each name on the court calendar as you wrote it.
+            Put your reservations in the <b>Reservations</b> tab, one per row: Date, Start, End, Court, Name and Notes. New rows,
+            edits and deletions you make there update your court calendar within a few minutes, and bookings made in the app appear
+            in the sheet. Row status shows in the Status column. Cancel an app booking in the app, not in the sheet: editing or
+            deleting its row there puts it back. Signed-in players see each name on the court calendar as you wrote it.
+            {link.lastSyncedAt && <> Last synced {formatManila(link.lastSyncedAt, "MMM d, h:mm a")}.</>}
           </p>
+          <ActionForm action={syncNow} venueId={venueId} label="Sync now" busy="Syncing…" variant="secondary" />
           <ImportPanel venueId={venueId} />
         </>
       ) : (

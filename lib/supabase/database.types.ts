@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"sheet_links": {
                   Row: {
-                    "created_at": string,"id": string,"last_synced_at": string | null,"spreadsheet_id": string,"status": Database["public"]['Enums']["sheet_link_status"],"updated_at": string,"venue_id": string,"verification_code": string
+                    "created_at": string,"dirty_at": string | null,"id": string,"last_error": string | null,"last_synced_at": string | null,"locked_until": string | null,"spreadsheet_id": string,"status": Database["public"]['Enums']["sheet_link_status"],"updated_at": string,"venue_id": string,"verification_code": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"last_synced_at"?: string | null,"spreadsheet_id": string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id": string,"verification_code": string
+                    "created_at"?: string,"dirty_at"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"locked_until"?: string | null,"spreadsheet_id": string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id": string,"verification_code": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"last_synced_at"?: string | null,"spreadsheet_id"?: string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id"?: string,"verification_code"?: string
+                    "created_at"?: string,"dirty_at"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"locked_until"?: string | null,"spreadsheet_id"?: string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id"?: string,"verification_code"?: string
                   }
                   Relationships: [
                     {
@@ -405,17 +405,23 @@ isOneToOne: true
                   ]
                 },"sheet_rows": {
                   Row: {
-                    "created_at": string,"external_id": string,"link_id": string,"row_id": string
+                    "booking_id": string | null,"created_at": string,"external_id": string | null,"link_id": string,"row_id": string,"synced": Json
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"external_id": string,"link_id": string,"row_id": string
+                    "booking_id"?: string | null,"created_at"?: string,"external_id"?: string | null,"link_id": string,"row_id": string,"synced"?: Json
                   }
                   Update: {
-                    "created_at"?: string,"external_id"?: string,"link_id"?: string,"row_id"?: string
+                    "booking_id"?: string | null,"created_at"?: string,"external_id"?: string | null,"link_id"?: string,"row_id"?: string,"synced"?: Json
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sheet_rows_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: true
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "sheet_rows_external_id_fkey"
       columns: ["external_id"]
 isOneToOne: true
@@ -489,7 +495,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_booking_stats":
+            "apply_sheet_changes":
+{ Args: { "p_link_id": string,"p_ops": Json }; Returns: Json
+                           },
+"claim_sheet_sync":
+{ Args: { "p_link_id": string }; Returns: string
+                           },
+"finish_sheet_sync":
+{ Args: { "p_error": string,"p_link_id": string,"p_started": string }; Returns: boolean
+                           },
+"admin_booking_stats":
 { Args: { "p_weeks"?: number }; Returns: {
               "bookings": number,"cancelled": number,"hours": number,"no_shows": number,"paid_amount": number,"venue_id": string,"venue_name": string,"week_start": string
             }[]

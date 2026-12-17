@@ -290,3 +290,20 @@ Owners can connect a sheet to a venue and import its reservations. The section o
 3. Open it, then Keys, Add key, JSON. Keep the downloaded file out of the repository.
 4. Base64-encode it onto one line (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("key.json"))`
 5. Put the result in `GOOGLE_SERVICE_ACCOUNT_KEY` in `.env.local` (and in the hosting settings for production), and restart `pnpm dev`. `SUPABASE_SERVICE_ROLE_KEY` must be set too.
+
+### Keeping sheets in step (two-way sync)
+
+Connected sheets sync both ways: app bookings and cancellations are written to the `Reservations` tab, and rows added, edited or deleted there change the reservations in the app. The database wins when both sides changed. Without the steps below, sync only runs when an owner presses **Sync now**.
+
+1. Choose a random secret of 16+ characters and set it as `SHEET_SYNC_SECRET` in `.env.local` and the hosting settings.
+2. Push the migration `20270102000001_sheet_sync.sql` (`pnpm supabase db push --remote -p <db password>`) **before** deploying the app code.
+3. In the Supabase SQL editor, store the endpoint and the same secret in Vault, so the database can reach the app:
+
+   ```sql
+   select vault.create_secret('https://YOUR-SITE/api/sheets/sync', 'sheet_sync_url');
+   select vault.create_secret('THE-SAME-SECRET', 'sheet_sync_secret');
+   ```
+
+   The URL must be reachable from Supabase's servers (not `localhost`). A booking change then syncs within seconds, and a check of every sheet runs every 5 minutes to pick up edits made in the sheet.
+4. Google's per-minute Sheets API limits are shared by all venues (one service account). Check the current limits before connecting many venues; the 5-minute check handles 40 venues per run, oldest first.
+

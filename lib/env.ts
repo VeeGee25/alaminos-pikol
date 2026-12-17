@@ -35,6 +35,8 @@ export function serverEnv() {
       SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
       /** Service account JSON key (or its base64) for Google Sheets; the feature is hidden without it. */
       GOOGLE_SERVICE_ACCOUNT_KEY: z.string().optional(),
+      /** Shared secret the database and cron send to /api/sheets/sync. Without it that route refuses everything. */
+      SHEET_SYNC_SECRET: z.string().min(16).optional(),
     })
     .parse(process.env);
 }

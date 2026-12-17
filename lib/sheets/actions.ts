@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatManila } from "@/lib/time";
 import { createSheetsClient } from "./google";
 import { importSheet } from "./import";
+import { syncVenue } from "./sync";
 import { parseRows, previewRows, spreadsheetIdFrom, type Taken } from "./parse";
 import { readReservations, SheetError, verifyAndPrepare } from "./setup";
 
@@ -194,6 +195,19 @@ export async function runImport(_prev: SheetFormState, fd: FormData): Promise<Sh
   } catch (e) {
     return problem(e);
   }
+}
+
+export async function syncNow(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { admin, sheets, link } = ctx;
+  if (link?.status !== "active") return { error: "Connect a sheet first." };
+
+  const outcome = await syncVenue(admin, sheets, link);
+  refresh();
+  if (outcome.status === "busy") return { message: "A sync is already running. Give it a moment." };
+  if (outcome.status === "error") return { error: outcome.message };
+  return { message: "Synced." };
 }
 
 export async function disconnectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {

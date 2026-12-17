@@ -50,7 +50,7 @@ export function headerMatches(header: Cell[]): boolean {
   });
 }
 
-function text(c: Cell): string {
+export function text(c: Cell): string {
   return c === null || c === undefined ? "" : String(c).trim();
 }
 
@@ -88,7 +88,7 @@ function parseHour(c: Cell): number | null {
   return (n % 12) + (suffix === "pm" ? 12 : 0);
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Every filled row below the header. A row with no date, start, end or name is

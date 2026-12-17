@@ -114,7 +114,8 @@ export default function PrivacyPage() {
           Venue owners can optionally connect a Google Sheet to manage bookings. This does not use your Google
           login. You share your own sheet with our service account as an editor, and we read and write only that
           sheet, to import reservations and to update booking rows. We do not browse your Drive or access any other
-          file. You can stop at any time by removing our service account from the sheet&apos;s sharing settings or
+          file. Rows we add for bookings made in the app show the player&apos;s name, date, time and court, and nothing
+          else (no phone number, email or payment details). You can stop at any time by removing our service account from the sheet&apos;s sharing settings or
           disconnecting it in the app.
         </p>
       </Section>

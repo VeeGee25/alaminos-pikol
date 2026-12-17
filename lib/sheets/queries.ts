@@ -8,9 +8,17 @@ export async function getSheetLink(venueId: string): Promise<SheetLinkView | nul
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("sheet_links")
-    .select("spreadsheet_id, status, verification_code")
+    .select("spreadsheet_id, status, verification_code, last_synced_at, last_error")
     .eq("venue_id", venueId)
     .maybeSingle();
   if (error) throw error;
-  return data && { spreadsheetId: data.spreadsheet_id, verified: data.status === "active", code: data.verification_code };
+  return (
+    data && {
+      spreadsheetId: data.spreadsheet_id,
+      verified: data.status === "active",
+      code: data.verification_code,
+      lastSyncedAt: data.last_synced_at,
+      lastError: data.last_error,
+    }
+  );
 }
