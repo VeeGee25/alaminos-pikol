@@ -58,6 +58,44 @@ export async function verifyAndPrepare(client: SheetsClient, spreadsheetId: stri
   await client.batchUpdate(spreadsheetId, formatRequests(sheetId, courtNames));
 }
 
+/**
+ * Adds the Reservations tab (header, formats, court drop-down) to a sheet the
+ * service account can edit. An existing tab is kept as is if its header matches.
+ */
+export async function createReservationsTab(client: SheetsClient, spreadsheetId: string, courtNames: string[]) {
+  const tabs = await client.tabs(spreadsheetId);
+  const existing = tabs.find((t) => t.title === TAB_NAME);
+  let sheetId: number;
+  let copied: Cell[][] = [];
+  if (!existing) {
+    // The owner's own schedule: another tab already laid out like ours. It is copied, never changed.
+    for (const tab of tabs) {
+      const rows = await client.read(spreadsheetId, `'${tab.title}'!A1:F${MAX_ROWS + 2}`);
+      if (rows.length > 0 && headerMatches([...(rows[0] ?? []).slice(0, 6), "Status", ""])) {
+        copied = rows.slice(1).filter((r) => r.some((c) => text(c) !== "")).map((r) => r.slice(0, 6));
+        break;
+      }
+    }
+  }
+  if (existing) {
+    const header = (await client.read(spreadsheetId, tabRange("A1:H1")))[0] ?? [];
+    if (header.some((c) => String(c ?? "").trim() !== "") && !headerMatches(header)) {
+      throw new SheetError(`Your sheet already has a "${TAB_NAME}" tab with other columns. Rename it, then try again.`);
+    }
+    sheetId = existing.sheetId;
+  } else {
+    const result = await client.addSheet(spreadsheetId, TAB_NAME);
+    sheetId = result.sheetId;
+  }
+  await client.write(spreadsheetId, [{ range: tabRange("A1:H1"), values: [[...HEADERS]] }]);
+  await client.batchUpdate(spreadsheetId, formatRequests(sheetId, courtNames));
+  // Written after the formats, so dates and times show properly. The sync imports these rows.
+  if (copied.length > 0) {
+    if (copied.length > MAX_ROWS) throw new SheetError(`Keep the schedule under ${MAX_ROWS} rows.`);
+    await client.write(spreadsheetId, [{ range: tabRange(`A2:F${copied.length + 1}`), values: copied }]);
+  }
+}
+
 function formatRequests(sheetId: number, courtNames: string[]): object[] {
   const column = (index: number) => ({ sheetId, startRowIndex: 1, startColumnIndex: index, endColumnIndex: index + 1 });
   const format = (index: number, type: "DATE" | "TIME", pattern: string) => ({

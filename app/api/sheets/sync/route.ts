@@ -4,6 +4,7 @@ import { z } from "zod";
 import { serverEnv } from "@/lib/env";
 import { createSheetsClient } from "@/lib/sheets/google";
 import { syncVenue } from "@/lib/sheets/sync";
+import { ensureWatch } from "@/lib/sheets/watch";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Room for a few dozen venues in one run. */
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   if (!admin || !sheets) return NextResponse.json({ error: "Sheets sync isn't set up" }, { status: 503 });
 
   after(async () => {
-    let query = admin.from("sheet_links").select("id, venue_id, spreadsheet_id").eq("status", "active");
+    let query = admin.from("sheet_links").select("id, venue_id, spreadsheet_id, watch_channel_id, watch_resource_id, watch_expires_at").eq("status", "active");
     if (body.data.venue_id) query = query.eq("venue_id", body.data.venue_id);
     // The longest-waiting first, so a large number of venues all get a turn.
     const { data: links, error } = await query
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     const deadline = Date.now() + BUDGET_MS;
     for (const link of links) {
       if (Date.now() > deadline) break;
+      await ensureWatch(admin, sheets, link);
       await syncVenue(admin, sheets, link);
     }
   });

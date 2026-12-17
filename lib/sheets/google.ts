@@ -12,6 +12,13 @@ export interface SheetsClient {
   read(spreadsheetId: string, range: string): Promise<Cell[][]>;
   write(spreadsheetId: string, data: Array<{ range: string; values: Cell[][] }>): Promise<void>;
   batchUpdate(spreadsheetId: string, requests: object[]): Promise<void>;
+  addSheet(spreadsheetId: string, title: string): Promise<{ sheetId: number }>;
+  /** Asks Google Drive to call `address` when the file changes. */
+  watch(
+    spreadsheetId: string,
+    channel: { id: string; token: string; address: string; expiresAt: number },
+  ): Promise<{ resourceId: string; expiresAt: number }>;
+  stopWatch(channel: { id: string; resourceId: string }): Promise<void>;
 }
 
 const keySchema = z.object({ client_email: z.email(), private_key: z.string().min(1) });
@@ -41,7 +48,7 @@ async function accessToken(key: z.infer<typeof keySchema>): Promise<string> {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const unsigned = `${part({ alg: "RS256", typ: "JWT" })}.${part({
     iss: key.client_email,
-    scope: "https://www.googleapis.com/auth/spreadsheets",
+    scope: "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly",
     aud: TOKEN_URL,
     iat: now,
     exp: now + 3600,
@@ -103,6 +110,40 @@ export function createSheetsClient(): SheetsClient | null {
     },
     async batchUpdate(id, requests) {
       await call(`${id}:batchUpdate`, { requests });
+    },
+    async watch(id, channel) {
+      // Drive's own API; it needs the Drive API enabled on the Google project.
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}/watch?supportsAllDrives=true`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await accessToken(key!)}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: channel.id,
+          type: "web_hook",
+          address: channel.address,
+          token: channel.token,
+          expiration: String(channel.expiresAt),
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`Drive watch ${res.status}: ${await res.text()}`);
+      const body = (await res.json()) as { resourceId: string; expiration?: string };
+      return { resourceId: body.resourceId, expiresAt: Number(body.expiration ?? channel.expiresAt) };
+    },
+    async stopWatch(channel) {
+      await fetch("https://www.googleapis.com/drive/v3/channels/stop", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await accessToken(key!)}`, "Content-Type": "application/json" },
+        body: JSON.stringify(channel),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      }).catch(() => undefined);
+    },
+    async addSheet(id, title) {
+      const body = await call<{ replies: Array<{ addSheet: { properties: { sheetId: number } } }> }>(`${id}:batchUpdate`, {
+        requests: [{ addSheet: { properties: { title } } }],
+      });
+      return { sheetId: body.replies[0].addSheet.properties.sheetId };
     },
   };
 }

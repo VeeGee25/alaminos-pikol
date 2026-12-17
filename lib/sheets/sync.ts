@@ -32,9 +32,10 @@ function must<T>(result: { data: T | null; error: unknown }): T {
   return result.data as T;
 }
 
-async function runOnce(admin: Admin, sheets: SheetsClient, link: SyncLink): Promise<string | undefined> {
+async function runOnce(admin: Admin, sheets: SheetsClient, link: SyncLink, includePast: boolean): Promise<string | undefined> {
   const now = new Date();
-  const since = new Date(now.getTime() - BOOKING_LOOKBACK).toISOString();
+  // The first sync after connecting also writes the venue's past bookings.
+  const since = new Date(includePast ? 0 : now.getTime() - BOOKING_LOOKBACK).toISOString();
 
   const courts = must(await admin.from("courts").select("id, name").eq("venue_id", link.venue_id));
   const courtIds = courts.map((c) => c.id);
@@ -120,7 +121,12 @@ async function runOnce(admin: Admin, sheets: SheetsClient, link: SyncLink): Prom
 }
 
 /** Syncs one venue's sheet. Never throws: the outcome is also saved on the link. */
-export async function syncVenue(admin: Admin, sheets: SheetsClient, link: SyncLink): Promise<SyncOutcome> {
+export async function syncVenue(
+  admin: Admin,
+  sheets: SheetsClient,
+  link: SyncLink,
+  options: { includePast?: boolean } = {},
+): Promise<SyncOutcome> {
   const claim = async () => {
     const { data, error } = await admin.rpc("claim_sheet_sync", { p_link_id: link.id });
     if (error) throw error;
@@ -133,7 +139,7 @@ export async function syncVenue(admin: Admin, sheets: SheetsClient, link: SyncLi
     for (let pass = 1; ; pass++) {
       let error: string | null = null;
       try {
-        error = (await runOnce(admin, sheets, link)) ?? null;
+        error = (await runOnce(admin, sheets, link, options.includePast === true && pass === 1)) ?? null;
       } catch (e) {
         if (e instanceof SheetError) error = e.message;
         else {

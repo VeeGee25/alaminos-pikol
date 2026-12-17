@@ -11,8 +11,9 @@ import { formatManila } from "@/lib/time";
 import { createSheetsClient } from "./google";
 import { importSheet } from "./import";
 import { syncVenue } from "./sync";
+import { ensureWatch } from "./watch";
 import { parseRows, previewRows, spreadsheetIdFrom, type Taken } from "./parse";
-import { readReservations, SheetError, verifyAndPrepare } from "./setup";
+import { createReservationsTab, readReservations, SheetError, verifyAndPrepare } from "./setup";
 
 export interface SheetPreview {
   counts: { new: number; imported: number; conflict: number; error: number };
@@ -64,18 +65,32 @@ async function context(fd: FormData) {
 export async function connectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
   const ctx = await context(fd);
   if ("error" in ctx) return { error: ctx.error };
-  const { venue, admin, link } = ctx;
-  if (link) return { error: "A sheet is already connected. Disconnect it first." };
+  const { venue, admin, sheets, link } = ctx;
+  if (link?.status === "active") return { error: "A sheet is already connected. Disconnect it first." };
+  // A link left half-finished by the old verify step is replaced.
+  if (link) await admin.from("sheet_links").delete().eq("id", link.id);
   if (venue.courts.length === 0) return { error: "Add a court first." };
   const spreadsheetId = spreadsheetIdFrom(String(fd.get("sheet_url") ?? ""));
   if (!spreadsheetId) return { error: "Paste the full link, starting with https://docs.google.com/spreadsheets/." };
 
+  // Sharing the sheet with the service account is the owner's consent: set the tab up straight away.
+  try {
+    await createReservationsTab(sheets, spreadsheetId, venue.courts.map((c) => c.name));
+  } catch (e) {
+    return problem(e);
+  }
   const { error } = await admin.from("sheet_links").insert({
     venue_id: venue.id,
     spreadsheet_id: spreadsheetId,
+    status: "active",
     verification_code: `PIKOL-${randomBytes(3).toString("hex").toUpperCase()}`,
   });
+  if (error?.code === "23505") return { error: "That sheet is already connected to another venue." };
   if (error) return problem(error);
+  // First sync, so bookings already in the app show up in the sheet straight away.
+  const { data: created } = await admin.from("sheet_links").select("id, venue_id, spreadsheet_id, watch_channel_id, watch_resource_id, watch_expires_at").eq("venue_id", venue.id).maybeSingle();
+  if (created) await ensureWatch(admin, sheets, created);
+  if (created) await syncVenue(admin, sheets, created, { includePast: true });
   refresh();
   return {};
 }
@@ -213,6 +228,14 @@ export async function syncNow(_prev: SheetFormState, fd: FormData): Promise<Shee
 export async function disconnectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
   const ctx = await context(fd);
   if ("error" in ctx) return { error: ctx.error };
+  const { data: watched } = await ctx.admin
+    .from("sheet_links")
+    .select("watch_channel_id, watch_resource_id")
+    .eq("venue_id", ctx.venue.id)
+    .maybeSingle();
+  if (watched?.watch_channel_id && watched.watch_resource_id) {
+    await ctx.sheets.stopWatch({ id: watched.watch_channel_id, resourceId: watched.watch_resource_id });
+  }
   const { error } = await ctx.admin.rpc("disconnect_sheet", {
     p_venue_id: ctx.venue.id,
     p_remove_reservations: fd.get("remove") === "on",

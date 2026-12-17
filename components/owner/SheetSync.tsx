@@ -124,7 +124,7 @@ export function SheetSync({ venueId, link, serviceEmail }: { venueId: string; li
   if (!link) {
     return (
       <div className="space-y-3">
-        <p className="text-sm">{share} Then paste the sheet&apos;s link below.</p>
+        <p className="text-sm">{share} Then paste the sheet&apos;s link below. We create the Reservations tab for you.</p>
         <ActionForm action={connectSheet} venueId={venueId} label="Connect sheet" busy="Connecting…">
           <div>
             <Label htmlFor="sheet-url">Sheet link</Label>

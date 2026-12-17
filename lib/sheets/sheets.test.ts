@@ -3,7 +3,7 @@ import { manilaDateHourToUtc } from "../time";
 import type { SheetsClient } from "./google";
 import { importSheet, type ImportRow } from "./import";
 import { HEADERS, parseRows, previewRows, spreadsheetIdFrom, type Cell } from "./parse";
-import { verifyAndPrepare } from "./setup";
+import { createReservationsTab, verifyAndPrepare } from "./setup";
 
 const COURTS = [
   { id: "c1", name: "Court 1" },
@@ -98,6 +98,12 @@ function fakeSheet(tabs: Record<string, Cell[][]>) {
     },
     write: async (_id, data) => void writes.push(...data),
     batchUpdate: async (_id, reqs) => void requests.push(...reqs),
+    watch: async () => ({ resourceId: "r", expiresAt: 0 }),
+    stopWatch: async () => undefined,
+    addSheet: async (_id, title) => {
+      tabs[title] = [];
+      return { sheetId: titles().length - 1 };
+    },
   };
   return { client, writes, requests };
 }
@@ -160,5 +166,34 @@ describe("importSheet", () => {
       ["'Reservations'!G2:H2", "Booked", "new-1"],
       ["'Reservations'!G4:H4", "Conflict", ""],
     ]);
+  });
+});
+
+describe("createReservationsTab", () => {
+  it("adds the tab with the header when the sheet has none", async () => {
+    const sheet = fakeSheet({ Sheet1: [] });
+    await createReservationsTab(sheet.client, "s", ["Court 1"]);
+    expect(sheet.writes[0].values[0][0]).toBe("Date");
+    expect(sheet.requests.length).toBeGreaterThan(0);
+  });
+
+  it("refuses an existing Reservations tab with other columns", async () => {
+    const sheet = fakeSheet({ Reservations: [["Foo", "Bar"]] });
+    await expect(createReservationsTab(sheet.client, "s", ["Court 1"])).rejects.toThrow("other columns");
+  });
+});
+
+describe("createReservationsTab with an existing schedule", () => {
+  it("copies the rows of a tab laid out like ours and leaves that tab alone", async () => {
+    const source: Cell[][] = [
+      ["Date", "Start", "End", "Court", "Name", "Notes", "Status"],
+      [46000, 0.25, 0.3, "Court 1", "Rita", "", "Booked"],
+      [],
+    ];
+    const sheet = fakeSheet({ Schedule: source });
+    await createReservationsTab(sheet.client, "s", ["Court 1"]);
+    const rows = sheet.writes.find((w) => w.range.endsWith("A2:F2"));
+    expect(rows?.values).toEqual([[46000, 0.25, 0.3, "Court 1", "Rita", ""]]);
+    expect(source).toHaveLength(3);
   });
 });

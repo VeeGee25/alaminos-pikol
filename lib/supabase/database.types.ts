@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"sheet_links": {
                   Row: {
-                    "created_at": string,"dirty_at": string | null,"id": string,"last_error": string | null,"last_synced_at": string | null,"locked_until": string | null,"spreadsheet_id": string,"status": Database["public"]['Enums']["sheet_link_status"],"updated_at": string,"venue_id": string,"verification_code": string
+                    "created_at": string,"dirty_at": string | null,"id": string,"last_error": string | null,"last_synced_at": string | null,"locked_until": string | null,"spreadsheet_id": string,"status": Database["public"]['Enums']["sheet_link_status"],"updated_at": string,"venue_id": string,"verification_code": string,"watch_channel_id": string | null,"watch_expires_at": string | null,"watch_resource_id": string | null,"watch_token": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dirty_at"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"locked_until"?: string | null,"spreadsheet_id": string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id": string,"verification_code": string
+                    "created_at"?: string,"dirty_at"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"locked_until"?: string | null,"spreadsheet_id": string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id": string,"verification_code": string,"watch_channel_id"?: string | null,"watch_expires_at"?: string | null,"watch_resource_id"?: string | null,"watch_token"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"dirty_at"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"locked_until"?: string | null,"spreadsheet_id"?: string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id"?: string,"verification_code"?: string
+                    "created_at"?: string,"dirty_at"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"locked_until"?: string | null,"spreadsheet_id"?: string,"status"?: Database["public"]['Enums']["sheet_link_status"],"updated_at"?: string,"venue_id"?: string,"verification_code"?: string,"watch_channel_id"?: string | null,"watch_expires_at"?: string | null,"watch_resource_id"?: string | null,"watch_token"?: string | null
                   }
                   Relationships: [
                     {
@@ -405,14 +405,14 @@ isOneToOne: true
                   ]
                 },"sheet_rows": {
                   Row: {
-                    "booking_id": string | null,"created_at": string,"external_id": string | null,"link_id": string,"row_id": string,"synced": Json
+                    "booking_id": string | null,"created_at": string,"external_id": string | null,"link_id": string,"row_id": string,"synced": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_id"?: string | null,"created_at"?: string,"external_id"?: string | null,"link_id": string,"row_id": string,"synced"?: Json
+                    "booking_id"?: string | null,"created_at"?: string,"external_id"?: string | null,"link_id": string,"row_id": string,"synced"?: NonNullable<Json>
                   }
                   Update: {
-                    "booking_id"?: string | null,"created_at"?: string,"external_id"?: string | null,"link_id"?: string,"row_id"?: string,"synced"?: Json
+                    "booking_id"?: string | null,"created_at"?: string,"external_id"?: string | null,"link_id"?: string,"row_id"?: string,"synced"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -495,16 +495,7 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "apply_sheet_changes":
-{ Args: { "p_link_id": string,"p_ops": Json }; Returns: Json
-                           },
-"claim_sheet_sync":
-{ Args: { "p_link_id": string }; Returns: string
-                           },
-"finish_sheet_sync":
-{ Args: { "p_error": string,"p_link_id": string,"p_started": string }; Returns: boolean
-                           },
-"admin_booking_stats":
+            "admin_booking_stats":
 { Args: { "p_weeks"?: number }; Returns: {
               "bookings": number,"cancelled": number,"hours": number,"no_shows": number,"paid_amount": number,"venue_id": string,"venue_name": string,"week_start": string
             }[]
@@ -538,6 +529,9 @@ isOneToOne: false
 "admin_set_venue_suspended":
 { Args: { "p_note"?: string,"p_suspended": boolean,"p_venue_id": string }; Returns: undefined
                            },
+"apply_sheet_changes":
+{ Args: { "p_link_id": string,"p_ops": Json }; Returns: Json
+                           },
 "approve_owner_application":
 { Args: { "p_id": string,"p_note"?: string }; Returns: undefined
                            },
@@ -555,6 +549,9 @@ isOneToOne: false
                            },
 "cancel_reason_label":
 { Args: { "p_reason": Database["public"]['Enums']["cancel_reason"] }; Returns: string
+                           },
+"claim_sheet_sync":
+{ Args: { "p_link_id": string }; Returns: string
                            },
 "closure_conflicts":
 { Args: { "p_court_ids": (string)[],"p_ends_at": string,"p_starts_at": string,"p_venue_id": string }; Returns: number
@@ -607,6 +604,9 @@ isOneToOne: false
                            },
 "external_reservation_price":
 { Args: { "p_court_id": string,"p_ends_at": string,"p_starts_at": string }; Returns: number
+                           },
+"finish_sheet_sync":
+{ Args: { "p_error": string,"p_link_id": string,"p_started": string }; Returns: boolean
                            },
 "first_name":
 { Args: { "p_full_name": string }; Returns: string
@@ -802,6 +802,9 @@ isOneToOne: false
                            },
 "set_venue_schedule":
 { Args: { "p_hours": Json,"p_rates": Json,"p_venue_id": string }; Returns: number
+                           },
+"sheet_sync_tick":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "skill_level_label":
 { Args: { "p_level": Database["public"]['Enums']["skill_level"] }; Returns: string
