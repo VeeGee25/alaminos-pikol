@@ -1,0 +1,52 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import type { FormState } from "@/lib/auth/actions";
+import { setOwnerEmail } from "@/lib/admin/actions";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { FormMessages } from "@/components/ui/FormMessages";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+
+/**
+ * Edit button for an owner who has never signed in: set or fix their email and
+ * send them the set-password link. The admin never sees or sets a password.
+ */
+export function EditOwnerEmail({ userId, email }: { userId: string; email: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, action] = useActionState<FormState, FormData>(setOwnerEmail, {});
+  const saved = Boolean(state.message) && !state.error && !state.fieldErrors;
+
+  if (!open) {
+    return (
+      <div className="space-y-2">
+        {saved && <FormMessages state={state} />}
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Edit email
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="space-y-3 rounded-card border border-border bg-surface p-3" noValidate>
+      <FormMessages state={state} />
+      <input type="hidden" name="user_id" value={userId} />
+      <Field
+        id={`email-${userId}`}
+        name="email"
+        label="Owner's email"
+        type="email"
+        autoComplete="off"
+        hint="We email them a link to set their own password."
+        defaultValue={state.values?.email ?? email}
+        errors={state.fieldErrors?.email}
+      />
+      <div className="flex gap-2">
+        <SubmitButton pendingText="Sending…">Save and send link</SubmitButton>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {saved ? "Close" : "Cancel"}
+        </Button>
+      </div>
+    </form>
+  );
+}

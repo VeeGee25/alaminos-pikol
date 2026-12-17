@@ -234,6 +234,44 @@ export async function createClaimLink(_prev: ClaimLinkState, fd: FormData): Prom
   return { claim: { url: await claimUrl(token), userId: id.data } };
 }
 
+/**
+ * Set or correct the email of an owner who has never signed in, and send them
+ * the set-password email there. Refused once they've signed in: changing the
+ * email of an account in use would hand it to whoever controls the new address.
+ */
+export async function setOwnerEmail(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/users");
+  const values = { email: str(fd, "email") };
+  const id = z.guid().safeParse(str(fd, "user_id"));
+  const parsed = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")).safeParse(values.email);
+  if (!parsed.success || isPlaceholderEmail(parsed.data)) {
+    return { fieldErrors: { email: ["Enter a valid email address"] }, values };
+  }
+  const service = createAdminClient();
+  if (!id.success || !service) return { error: "Could not save the email.", values };
+
+  const { data: account } = await service.auth.admin.getUserById(id.data);
+  const user = account.user;
+  if (!user || user.last_sign_in_at) return { error: "This account has already been used, so its email can't be changed here.", values };
+  const { data: profile } = await service.from("profiles").select("role").eq("id", id.data).maybeSingle();
+  if (profile?.role !== "owner") return { error: "Only owner accounts can be edited here.", values };
+
+  const email = parsed.data;
+  const { error: updateError } = await service.auth.admin.updateUserById(id.data, { email });
+  if (updateError) {
+    console.error("setOwnerEmail: update failed", { code: updateError.code, status: updateError.status, message: updateError.message });
+    return { fieldErrors: { email: ["Couldn't use that email. It may already have an account: try another."] }, values };
+  }
+  const { error } = await service.auth.admin.inviteUserByEmail(email);
+  if (error) {
+    console.error("setOwnerEmail: invite failed", { code: error.code, status: error.status, message: error.message });
+    if (error.code === "over_email_send_rate_limit") return { error: "Too many emails were sent just now. Try again later.", values };
+    return { error: "The email was saved but the invite wasn't sent. Try again.", values };
+  }
+  refresh();
+  return { message: `Saved. We sent a set-password link to ${email}.` };
+}
+
 export async function cancelClaimLink(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireRole("admin", "/admin/users");
   const id = z.guid().safeParse(str(fd, "user_id"));

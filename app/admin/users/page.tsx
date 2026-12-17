@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { UserControls } from "@/components/admin/ModerationForms";
 import { ClaimControls } from "@/components/admin/ClaimLink";
+import { EditOwnerEmail } from "@/components/admin/EditOwnerEmail";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
-import { displayEmail } from "@/lib/claims/placeholder";
+import { displayEmail, isPlaceholderEmail } from "@/lib/claims/placeholder";
 import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, getOwnerClaims, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
@@ -155,6 +156,9 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                     )}
                   </dl>
                   {claim && u.role === "owner" && !u.is_suspended && <ClaimControls userId={u.id} active={claim.active} />}
+                  {u.role === "owner" && !u.last_sign_in_at && (
+                    <EditOwnerEmail userId={u.id} email={isPlaceholderEmail(u.email) ? "" : (u.email ?? "")} />
+                  )}
                   {u.id !== userId && (
                     <UserControls userId={u.id} name={name} role={u.role} suspended={u.is_suspended} returnTo={returnTo} />
                   )}
