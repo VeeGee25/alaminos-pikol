@@ -5,6 +5,7 @@ import { UserControls } from "@/components/admin/ModerationForms";
 import { ClaimControls } from "@/components/admin/ClaimLink";
 import { EditOwnerEmail } from "@/components/admin/EditOwnerEmail";
 import { Alert } from "@/components/ui/Alert";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,7 +14,7 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
 import { displayEmail, isPlaceholderEmail } from "@/lib/claims/placeholder";
-import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, getOwnerClaims, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
+import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, getAvatarUrls, getOwnerClaims, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { Icon, type IconName } from "@/components/layout/Icon";
@@ -54,7 +55,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
   const { users, total } = await getAdminUsers(filter);
   const pages = Math.max(1, Math.ceil(total / ADMIN_USERS_PAGE_SIZE));
   const returnTo = pageHref(filter, filter.page);
-  const claims = await getOwnerClaims(users.map((u) => u.id));
+  const [claims, avatars] = await Promise.all([getOwnerClaims(users.map((u) => u.id)), getAvatarUrls(users.map((u) => u.id))]);
 
   return (
     <div className="space-y-5">
@@ -103,9 +104,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                   <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-72 rotate-12 bg-gradient-to-br from-primary-light/70 to-transparent" />
                   <div className="relative flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-4">
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary">
-                        <Icon name="users" className="h-7 w-7" />
-                      </span>
+                      <Avatar src={avatars.get(u.id)} name={u.full_name ?? displayEmail(u.email)} className="!h-14 !w-14 shrink-0 !rounded-2xl text-lg" />
                       <div className="min-w-0">
                         <p className="text-xl font-bold leading-tight">
                           {u.full_name || <span className="text-muted">No name yet</span>}
@@ -151,7 +150,7 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                         </span>
                         <div>
                           <dt className="text-sm text-muted">{s.label}</dt>
-                          <dd className={`text-lg font-bold leading-tight ${s.bad ? "text-error" : ""}`}>{s.value}</dd>
+                          <dd className={`text-sm font-semibold leading-tight ${s.bad ? "text-error" : ""}`}>{s.value}</dd>
                         </div>
                       </div>
                     ))}

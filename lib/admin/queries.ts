@@ -90,6 +90,15 @@ export async function getAdminUsers(f: AdminUserFilter): Promise<{ users: AdminU
   return { users: data, total: data.length > 0 ? Number(data[0].total_count) : 0 };
 }
 
+/** Profile pictures for these accounts (admins read every profile through RLS). */
+export async function getAvatarUrls(userIds: string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("profiles").select("id, avatar_url").in("id", userIds);
+  if (error) throw error;
+  return new Map(data.flatMap((p) => (p.avatar_url ? [[p.id, p.avatar_url] as [string, string]] : [])));
+}
+
 /** Which of these accounts are still waiting to be claimed, and whether their link works. */
 export async function getOwnerClaims(userIds: string[]): Promise<Map<string, { active: boolean }>> {
   if (userIds.length === 0) return new Map();
