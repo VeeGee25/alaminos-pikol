@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  verification: { google: "V9ZR5a97e-VwB5JUz2K7R1ufiGXWJtnWRFjFFhhpN5g" },
 };
 
 export const viewport: Viewport = {
