@@ -199,27 +199,49 @@ export function newRuleKey(): string {
   return `rule-${keySeq}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-/** Expand UI rules (several days each) into one stored row per weekday. */
+/**
+ * Expand UI rules (several days each) into stored rows, one per weekday. A rule
+ * ending past midnight (`end` > 24) is split: Fri 18–26 → Fri 18–24 + Sat 0–2.
+ */
 export function expandRates(rules: RateRule[]): StoredRate[] {
   const out: StoredRate[] = [];
   for (const rule of rules) {
+    const label = rule.label.trim() ? rule.label.trim() : null;
     for (const weekday of rule.days) {
-      out.push({
-        weekday,
-        start: rule.start,
-        end: rule.end,
-        rate: rule.rate,
-        label: rule.label.trim() ? rule.label.trim() : null,
-      });
+      if (rule.end <= 24) {
+        out.push({ weekday, start: rule.start, end: rule.end, rate: rule.rate, label });
+      } else {
+        out.push({ weekday, start: rule.start, end: 24, rate: rule.rate, label });
+        out.push({ weekday: (weekday + 1) % 7, start: 0, end: rule.end - 24, rate: rule.rate, label });
+      }
     }
   }
   return sortRanges(out);
 }
 
-/** Group stored rows with the same time range, rate and label into UI rules. */
+/**
+ * Group stored rows with the same time range, rate and label into UI rules.
+ * A "…–24" row followed by the next day's "0–…" row with the same rate and
+ * label is rejoined into one overnight rule.
+ */
 export function groupRates(stored: StoredRate[]): RateRule[] {
+  const rows = sortRanges(stored);
+  const sameRate = (a: StoredRate, b: StoredRate) => Number(a.rate) === Number(b.rate) && (a.label ?? "") === (b.label ?? "");
+  const consumed = new Set<StoredRate>();
+  const endOf = new Map<StoredRate, number>();
+  // Pair the late-night rows first: the next day's "0–…" row may sort before them.
+  for (const r of rows) {
+    if (r.end !== 24 || r.start === 0) continue;
+    const next = (r.weekday + 1) % 7;
+    const carry = rows.find((n) => n.weekday === next && n.start === 0 && n.end < 24 && !consumed.has(n) && sameRate(r, n));
+    if (carry) {
+      consumed.add(carry);
+      endOf.set(r, 24 + carry.end);
+    }
+  }
+  const joined: StoredRate[] = rows.filter((r) => !consumed.has(r)).map((r) => ({ ...r, end: endOf.get(r) ?? r.end }));
   const groups = new Map<string, RateRule>();
-  for (const r of sortRanges(stored)) {
+  for (const r of joined) {
     const k = `${r.start}|${r.end}|${Number(r.rate)}|${r.label ?? ""}`;
     const g = groups.get(k);
     if (g) g.days.push(r.weekday);
@@ -241,7 +263,8 @@ export function validateRules(rules: RateRule[]): string[] {
   rules.forEach((r, i) => {
     const n = `Rate ${i + 1}`;
     if (r.days.length === 0) errors.push(`${n}: pick at least one day.`);
-    if (!(r.end > r.start) || r.start < 0 || r.end > 24) errors.push(`${n}: end time must be after start time.`);
+    if (!(r.end > r.start) || r.start < 0 || r.start > 23 || r.end - r.start > 24 || r.end > 47)
+      errors.push(`${n}: end time must be after start time (up to 24 hours, it may run past midnight).`);
     if (!(r.rate > 0) || r.rate >= 100000) errors.push(`${n}: enter an hourly rate above ₱0.`);
     if (r.label.length > 40) errors.push(`${n}: label is too long.`);
   });

@@ -233,13 +233,13 @@ function RuleRow({
           value={rule.start}
           options={HOURS}
           format={hour12}
-          onChange={(start) => onChange({ ...rule, start, end: Math.max(rule.end, start + 1) })}
+          onChange={(start) => onChange({ ...rule, start, end: Math.min(Math.max(rule.end, start + 1), start + 24) })}
         />
         <span className="text-sm text-muted">to</span>
         <HourSelect
           label={`Rate ${n} ends`}
           value={rule.end}
-          options={Array.from({ length: 24 - rule.start }, (_, k) => rule.start + 1 + k)}
+          options={Array.from({ length: 24 }, (_, k) => rule.start + 1 + k)}
           format={endLabel}
           onChange={(end) => onChange({ ...rule, end })}
         />

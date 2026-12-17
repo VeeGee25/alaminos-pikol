@@ -110,6 +110,24 @@ describe("rates", () => {
     ]);
   });
 
+  it("splits a rate that runs past midnight and regroups it", () => {
+    const rules = [rule([5, 6], 18, 26, 400, "Night")];
+    expect(validateRules(rules)).toEqual([]);
+    const stored = expandRates(rules);
+    expect(stored.map((r) => [r.weekday, r.start, r.end])).toEqual([
+      [0, 0, 2],
+      [5, 18, 24],
+      [6, 0, 2],
+      [6, 18, 24],
+    ]);
+    const regrouped = groupRates(stored);
+    expect(regrouped.map((r) => [r.days.sort(), r.start, r.end, r.rate])).toEqual([[[5, 6], 18, 26, 400]]);
+  });
+
+  it("flags an overnight rate that collides with the next day's rate", () => {
+    expect(validateRules([rule([5], 18, 26, 400), rule([6], 0, 3, 200)])).toEqual(["Saturday: two rates cover the same hour."]);
+  });
+
   it("finds pricing gaps across two bands", () => {
     const hours = every(6, 22);
     const rates = expandRates([rule([0, 1, 2, 3, 4, 5, 6], 6, 17, 200)]);

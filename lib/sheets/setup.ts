@@ -3,7 +3,7 @@
  * the Google client as an argument so it can be tested without Google.
  */
 import type { SheetsClient } from "./google";
-import { headerMatches, HEADERS, MAX_ROWS, TAB_NAME, type Cell } from "./parse";
+import { headerMatches, HEADERS, MAX_ROWS, TAB_NAME, text, type Cell } from "./parse";
 
 /** A problem the owner can fix, shown to them as is. */
 export class SheetError extends Error {}
@@ -18,6 +18,8 @@ export async function readReservations(client: SheetsClient, spreadsheetId: stri
   }
   // One row past the limit, to tell "full" from "too many".
   const values = await client.read(spreadsheetId, tabRange(`A1:H${MAX_ROWS + 2}`));
+  // Rows holding only empty strings (a formula returning "", a stray space) aren't data.
+  while (values.length > 1 && values[values.length - 1].every((c) => text(c) === "")) values.pop();
   if (values.length > MAX_ROWS + 1) throw new SheetError(`Keep the tab under ${MAX_ROWS} rows.`);
   if (!headerMatches(values[0] ?? [])) {
     throw new SheetError(`Row 1 of the "${TAB_NAME}" tab must read: ${HEADERS.slice(0, -1).join(", ")}.`);
