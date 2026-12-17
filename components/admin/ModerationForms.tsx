@@ -110,12 +110,15 @@ export function UserControls({
   role,
   suspended,
   returnTo,
+  leading,
 }: {
   userId: string;
   name: string;
   role: "player" | "owner" | "admin";
   suspended: boolean;
   returnTo: string;
+  /** Extra control shown first in the row (e.g. Edit email). */
+  leading?: ReactNode;
 }) {
   const [suspendState, suspendAction] = useActionState<FormState, FormData>(setUserSuspended, {});
   const [roleState, roleAction] = useActionState<FormState, FormData>(setUserRole, {});
@@ -127,10 +130,11 @@ export function UserControls({
       <FormMessages state={roleState} />
       <FormMessages state={suspendState} />
       <FormMessages state={deleteState} />
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {leading}
         <form
           action={roleAction}
-          className="flex items-end gap-2"
+          className="flex flex-1 items-center gap-2"
           onSubmit={(e) => {
             const next = new FormData(e.currentTarget).get("role");
             if (next === role) {
@@ -145,17 +149,17 @@ export function UserControls({
           }}
         >
           <input type="hidden" name="user_id" value={userId} />
-          <div>
-            <Label htmlFor={roleId} className="text-xs text-muted">
-              Role
-            </Label>
-            <Select id={roleId} name="role" defaultValue={role} className="min-w-28">
-              <option value="player">Player</option>
-              <option value="owner">Owner</option>
-              <option value="admin">Admin</option>
-            </Select>
-          </div>
+          <Label htmlFor={roleId} className="text-sm text-muted">
+            Role
+          </Label>
+          <Select id={roleId} name="role" defaultValue={role} className="min-w-36">
+            <option value="player">Player</option>
+            <option value="owner">Owner</option>
+            <option value="admin">Admin</option>
+          </Select>
+          <span className="flex-1" />
           <SubmitButton variant="secondary" pendingText="Saving…">
+            <Icon name="bookmark" className="h-5 w-5" />
             Save role
           </SubmitButton>
         </form>
@@ -169,7 +173,8 @@ export function UserControls({
         >
           <input type="hidden" name="user_id" value={userId} />
           <input type="hidden" name="suspended" value={suspended ? "false" : "true"} />
-          <SubmitButton variant={suspended ? "secondary" : "danger"} pendingText="Saving…">
+          <SubmitButton variant={suspended ? "secondary" : "danger-soft"} pendingText="Saving…">
+            <Icon name={suspended ? "check" : "pause"} className="h-5 w-5" />
             {suspended ? "Restore account" : "Suspend account"}
           </SubmitButton>
         </form>
@@ -187,6 +192,7 @@ export function UserControls({
           <input type="hidden" name="user_id" value={userId} />
           <input type="hidden" name="return_to" value={returnTo} />
           <SubmitButton variant="danger" pendingText="Deleting…">
+            <Icon name="trash" className="h-5 w-5" />
             Delete account
           </SubmitButton>
         </form>

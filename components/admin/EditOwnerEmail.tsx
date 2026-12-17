@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { setOwnerEmail } from "@/lib/admin/actions";
+import { Icon } from "@/components/layout/Icon";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -22,13 +23,14 @@ export function EditOwnerEmail({ userId, email }: { userId: string; email: strin
       <div className="space-y-2">
         {saved && <FormMessages state={state} />}
         <Button variant="secondary" onClick={() => setOpen(true)}>
+          <Icon name="pencil" className="h-5 w-5" />
           Edit email
         </Button>
       </div>
     );
   }
   return (
-    <form action={action} className="space-y-3 rounded-card border border-border bg-surface p-3" noValidate>
+    <form action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="user_id" value={userId} />
       <Field

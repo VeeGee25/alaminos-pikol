@@ -16,7 +16,7 @@ import { displayEmail, isPlaceholderEmail } from "@/lib/claims/placeholder";
 import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, getOwnerClaims, type AdminUserFilter, type UserRole } from "@/lib/admin/queries";
 import { formatManila } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
-import { Icon } from "@/components/layout/Icon";
+import { Icon, type IconName } from "@/components/layout/Icon";
 
 export const metadata: Metadata = { title: "Users · Admin" };
 
@@ -99,68 +99,79 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
             const claim = claims.get(u.id);
             return (
               <li key={u.id}>
-                <Card className="space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <Icon name="user" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
+                <Card className="relative space-y-5 overflow-hidden p-5 sm:p-6">
+                  <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-72 rotate-12 bg-gradient-to-br from-primary-light/70 to-transparent" />
+                  <div className="relative flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary">
+                        <Icon name="users" className="h-7 w-7" />
+                      </span>
                       <div className="min-w-0">
-                      <p className="font-semibold">
-                        {u.full_name || <span className="text-muted">No name yet</span>}
-                        {u.id === userId && <span className="ml-2 text-sm font-normal text-muted">(you)</span>}
-                      </p>
-                      <p className="break-all text-sm text-muted">
-                        {displayEmail(u.email)}
-                        {u.mobile_number && (
-                          <>
-                            {" · "}
-                            <a href={`tel:${u.mobile_number}`} className="text-primary hover:underline">
-                              {u.mobile_number}
-                            </a>
-                          </>
-                        )}
-                      </p>
+                        <p className="text-xl font-bold leading-tight">
+                          {u.full_name || <span className="text-muted">No name yet</span>}
+                          {u.id === userId && <span className="ml-2 text-sm font-normal text-muted">(you)</span>}
+                        </p>
+                        <p className="break-all text-sm text-muted">
+                          {displayEmail(u.email)}
+                          {u.mobile_number && (
+                            <>
+                              {" · "}
+                              <a href={`tel:${u.mobile_number}`} className="text-primary hover:underline">
+                                {u.mobile_number}
+                              </a>
+                            </>
+                          )}
+                        </p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      <Badge tone={u.role === "admin" ? "accent" : u.role === "owner" ? "success" : "neutral"}>
+                    <div className="flex flex-wrap gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${
+                          u.role === "admin" ? "bg-accent/15 text-accent" : u.role === "owner" ? "bg-primary-light text-primary" : "bg-border/50 text-muted"
+                        }`}
+                      >
+                        <Icon name={u.role === "admin" ? "shield" : u.role === "owner" ? "crown" : "user"} className="h-4 w-4" />
                         {ROLE_LABEL[u.role]}
-                      </Badge>
+                      </span>
                       {u.is_suspended && <Badge tone="error">Suspended</Badge>}
                       {claim && <Badge tone="neutral">Not claimed</Badge>}
                     </div>
                   </div>
-                  <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                    <div>
-                      <dt className="inline text-muted">Joined </dt>
-                      <dd className="inline">{formatManila(u.created_at, "MMM d, yyyy")}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline text-muted">Last sign-in </dt>
-                      <dd className="inline">{u.last_sign_in_at ? formatManila(u.last_sign_in_at, "MMM d, yyyy") : "never"}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline text-muted">Bookings </dt>
-                      <dd className="inline">{Number(u.booking_count)}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline text-muted">No-shows </dt>
-                      <dd className={Number(u.no_show_count) > 0 ? "inline font-semibold text-error" : "inline"}>
-                        {Number(u.no_show_count)}
-                      </dd>
-                    </div>
-                    {Number(u.venue_count) > 0 && (
-                      <div>
-                        <dt className="inline text-muted">Venues </dt>
-                        <dd className="inline">{Number(u.venue_count)}</dd>
+                  <dl className="relative grid grid-cols-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-y-0">
+                    {[
+                      { icon: "calendar", label: "Joined", value: formatManila(u.created_at, "MMM d, yyyy") },
+                      { icon: "clock", label: "Last sign-in", value: u.last_sign_in_at ? formatManila(u.last_sign_in_at, "MMM d, yyyy") : "Never" },
+                      { icon: "calendar", label: "Bookings", value: String(Number(u.booking_count)) },
+                      { icon: "eyeOff", label: "No-shows", value: String(Number(u.no_show_count)), bad: Number(u.no_show_count) > 0 },
+                      { icon: "pin", label: "Venues", value: String(Number(u.venue_count)) },
+                    ].map((s, i) => (
+                      <div key={s.label} className={`flex items-center gap-3 ${i > 0 ? "lg:border-l lg:border-border lg:pl-5" : ""} ${i < 4 ? "lg:pr-5" : ""}`}>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+                          <Icon name={s.icon as IconName} className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <dt className="text-sm text-muted">{s.label}</dt>
+                          <dd className={`text-lg font-bold leading-tight ${s.bad ? "text-error" : ""}`}>{s.value}</dd>
+                        </div>
                       </div>
-                    )}
+                    ))}
                   </dl>
                   {claim && u.role === "owner" && !u.is_suspended && <ClaimControls userId={u.id} active={claim.active} />}
-                  {u.role === "owner" && !u.last_sign_in_at && (
-                    <EditOwnerEmail userId={u.id} email={isPlaceholderEmail(u.email) ? "" : (u.email ?? "")} />
-                  )}
                   {u.id !== userId && (
-                    <UserControls userId={u.id} name={name} role={u.role} suspended={u.is_suspended} returnTo={returnTo} />
+                    <div className="relative border-t border-border pt-5">
+                      <UserControls
+                        userId={u.id}
+                        name={name}
+                        role={u.role}
+                        suspended={u.is_suspended}
+                        returnTo={returnTo}
+                        leading={
+                          u.role === "owner" && !u.last_sign_in_at ? (
+                            <EditOwnerEmail userId={u.id} email={isPlaceholderEmail(u.email) ? "" : (u.email ?? "")} />
+                          ) : undefined
+                        }
+                      />
+                    </div>
                   )}
                 </Card>
               </li>
