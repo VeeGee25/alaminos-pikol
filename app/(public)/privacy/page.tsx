@@ -27,7 +27,7 @@ export default function PrivacyPage() {
     <article className="mx-auto max-w-3xl space-y-8 leading-relaxed">
       <header className="space-y-3">
         <h1 className="text-3xl font-bold">Privacy policy</h1>
-        <p className="text-sm text-muted">Last updated: December 14, 2026</p>
+        <p className="text-sm text-muted">Last updated: December 17, 2026</p>
         <p>
           Alaminos Pikol is a pickleball court booking service for Alaminos. This page explains what we collect, why,
           who can see it and how to have it deleted.
@@ -60,6 +60,63 @@ export default function PrivacyPage() {
             details your browser gives us.
           </li>
         </ul>
+      </Section>
+
+      <Section id="google-user-data" title="Google user data">
+        <p>
+          When you choose &quot;Continue with Google&quot;, Alaminos Pikol asks Google only for the basic sign-in scopes
+          (<code>openid</code>, <code>email</code> and <code>profile</code>). We do not request access to your Gmail,
+          Google Drive, Calendar, Contacts or any other Google service.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Data we access:</strong> your Google account name, email address and profile picture.
+          </li>
+          <li>
+            <strong>How we use it:</strong> to create your account and sign you in, to show your name and photo in the
+            app, and to send booking emails and notifications to your email address. Nothing else.
+          </li>
+          <li>
+            <strong>How we share it:</strong> we do not sell it, do not share it for advertising, and do not transfer
+            it to anyone except the service providers listed below who host and run the app for us, or where the law
+            requires it. Venue owners see your name and contact details only for bookings made at their venue.
+          </li>
+          <li>
+            <strong>How we protect it:</strong> it is stored in our Supabase database behind access rules, transmitted
+            over HTTPS, and available only to you, the venue for your bookings, and our administrators.
+          </li>
+          <li>
+            <strong>How long we keep it, and how to delete it:</strong> until you delete your account. See{" "}
+            <a href="#data-deletion" className="font-medium underline">
+              Deleting your data
+            </a>
+            .
+          </li>
+        </ul>
+        <p>
+          Alaminos Pikol&apos;s use and transfer of information received from Google APIs to any other app will adhere
+          to the{" "}
+          <a
+            href="https://developers.google.com/terms/api-services-user-data-policy#limited-use"
+            className="font-medium underline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements. We do not use Google user data to train AI or machine learning
+          models, and no person reads it except as needed for support, security or legal reasons.
+        </p>
+      </Section>
+
+      <Section title="Google Sheets sync (venue owners)">
+        <p>
+          Venue owners can optionally connect a Google Sheet to manage bookings. This does not use your Google
+          login. You share your own sheet with our service account as an editor, and we read and write only that
+          sheet, to import reservations and to update booking rows. We do not browse your Drive or access any other
+          file. You can stop at any time by removing our service account from the sheet&apos;s sharing settings or
+          disconnecting it in the app.
+        </p>
       </Section>
 
       <Section title="How we use it">
