@@ -116,9 +116,7 @@ export default function PrivacyPage() {
           sheet, to import reservations and to update booking rows. We do not browse your Drive or access any other
           file. Rows we add for bookings made in the app show the player&apos;s name, date, time and court, and nothing
           else (no phone number, email or payment details). You can stop at any time by removing our service account from the sheet&apos;s sharing settings or
-          disconnecting it in the app. If an owner asks us to convert their existing schedule, the contents of the
-          tabs in their sheet (including the names written there) are sent to Anthropic, our AI provider, to turn them
-          into booking rows. They are not used to train models.
+          disconnecting it in the app.
         </p>
       </Section>
 

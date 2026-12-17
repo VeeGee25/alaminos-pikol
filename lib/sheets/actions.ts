@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatManila } from "@/lib/time";
-import { convertSheet, rowKey, templateCells } from "./ai-convert";
+import { convertSheet, rowKey, templateCells } from "./convert";
 import { createSheetsClient } from "./google";
 import { importSheet } from "./import";
 import { syncVenue } from "./sync";
@@ -234,7 +234,8 @@ export async function convertSchedule(_prev: SheetFormState, fd: FormData): Prom
   if (link?.status !== "active") return { error: "Connect a sheet first." };
 
   try {
-    const converted = await convertSheet(sheets, link.spreadsheet_id, venue.courts.map((c) => c.name));
+    const result = await convertSheet(sheets, link.spreadsheet_id, venue.courts.map((c) => c.name));
+    const converted = result.rows;
     const values = await readReservations(sheets, link.spreadsheet_id);
     // Pressing the button twice must not add the same bookings twice.
     const have = new Set(
@@ -257,7 +258,8 @@ export async function convertSchedule(_prev: SheetFormState, fd: FormData): Prom
     }
     await syncVenue(admin, sheets, link);
     refresh();
-    return { message: `Added ${fresh.length} bookings from your other tabs and imported them. Check the Status column for any that clash or can't be read.` };
+    const left = result.skipped.length > 0 ? ` Some rows couldn't be read, for example: ${result.skipped.slice(0, 3).join("; ")}.` : "";
+    return { message: `Added ${fresh.length} bookings from your other tabs and imported them. Check the Status column for any that clash.${left}` };
   } catch (e) {
     return problem(e);
   }
