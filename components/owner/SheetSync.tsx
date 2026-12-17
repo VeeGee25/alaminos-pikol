@@ -119,10 +119,13 @@ export function SheetSync({
   venueId,
   link,
   serviceEmail,
+  helperEmail,
 }: {
   venueId: string;
   link: SheetLinkView | null;
   serviceEmail: string;
+  /** Where to also share the sheet if the owner wants us to fill it in for them. */
+  helperEmail?: string;
 }) {
   const share = (
     <>
@@ -134,6 +137,12 @@ export function SheetSync({
     return (
       <div className="space-y-3">
         <p className="text-sm">{share} Then paste the sheet&apos;s link below. We create the Reservations tab for you.</p>
+        {helperEmail && (
+          <p className="text-sm text-muted">
+            Want us to move your existing schedule into it for you? Also share the sheet with{" "}
+            <span className="break-all font-semibold">{helperEmail}</span> as an Editor and tell us.
+          </p>
+        )}
         <ActionForm action={connectSheet} venueId={venueId} label="Connect sheet" busy="Connecting…">
           <div>
             <Label htmlFor="sheet-url">Sheet link</Label>

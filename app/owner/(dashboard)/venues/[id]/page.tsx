@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { describeGaps, isOpen24x7, pricingGaps, venueSchedule } from "@/lib/schedule";
 import { serviceAccount } from "@/lib/sheets/google";
+import { ADMIN_SHEET_EMAIL } from "@/lib/sheets/prompt";
 import { getSheetLink } from "@/lib/sheets/queries";
 import { getOwnerVenue } from "@/lib/venues/queries";
 
@@ -232,7 +233,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
 
       {sheetAccount && (
         <EditorSection id="sheet" icon="layers" title="Google Sheet" description="Bring in the reservations you already keep in a spreadsheet.">
-          <SheetSync venueId={venue.id} link={sheetLink} serviceEmail={sheetAccount.client_email} />
+          <SheetSync venueId={venue.id} link={sheetLink} serviceEmail={sheetAccount.client_email} helperEmail={ADMIN_SHEET_EMAIL} />
         </EditorSection>
       )}
     </div>

@@ -39,15 +39,13 @@ function problem(error: unknown): SheetFormState {
 async function context(fd: FormData) {
   const venueId = z.guid().safeParse(fd.get("venue_id"));
   if (!venueId.success) return { error: "Venue not found." } as const;
-  const { userId } = await requireRole("owner", `/owner/venues/${venueId.data}`);
+  const { userId, profile } = await requireRole("owner", `/owner/venues/${venueId.data}`);
 
+  // Admins set sheets up for owners; everyone else only for their own venue.
   const supabase = await createClient();
-  const { data: venue } = await supabase
-    .from("venues")
-    .select("id, courts(id, name)")
-    .eq("id", venueId.data)
-    .eq("owner_id", userId)
-    .maybeSingle();
+  let query = supabase.from("venues").select("id, courts(id, name)").eq("id", venueId.data).is("deleted_at", null);
+  if (profile.role !== "admin") query = query.eq("owner_id", userId);
+  const { data: venue } = await query.maybeSingle();
   if (!venue) return { error: "Venue not found." } as const;
 
   // The service role bypasses RLS: everything below is limited to this venue.

@@ -32,7 +32,6 @@ const menuItem = "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium
 function VenueMenu({ venue }: { venue: AdminVenue }) {
   const isPublic = venue.is_published && !venue.is_suspended;
   const phone = venue.owner?.mobile_number;
-  if (!isPublic && !phone) return <span />;
   return (
     <details className="relative justify-self-end">
       <summary
@@ -42,6 +41,9 @@ function VenueMenu({ venue }: { venue: AdminVenue }) {
         <Icon name="dots" className="h-6 w-6 stroke-[3]" />
       </summary>
       <div className="absolute right-0 z-20 mt-1 w-48 rounded-xl border border-border bg-surface p-1 shadow-lg">
+        <Link href={`/admin/venues/${venue.id}/sheet`} className={menuItem}>
+          Google Sheet
+        </Link>
         {isPublic && (
           <Link href={`/venues/${venue.slug}`} className={menuItem}>
             View venue page
