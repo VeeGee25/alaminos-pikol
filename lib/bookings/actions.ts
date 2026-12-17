@@ -22,6 +22,7 @@ const createBookingSchema = z.object({
   hours: z.number().int().min(1).max(12),
   paymentMethod: z.enum(["gcash_qr", "pay_at_venue"]),
   returnTo: z.string().max(300),
+  displayName: z.string().trim().max(40, "Keep the name under 40 characters.").optional(),
 });
 
 export type CreateBookingInput = z.input<typeof createBookingSchema>;
@@ -33,7 +34,9 @@ export type CreateBookingInput = z.input<typeof createBookingSchema>;
  */
 export async function createBooking(input: CreateBookingInput): Promise<{ error?: string }> {
   const parsed = createBookingSchema.safeParse(input);
-  if (!parsed.success) return { error: "Pick your hours and a payment method." };
+  if (!parsed.success) {
+    return { error: parsed.error.issues.some((i) => i.path[0] === "displayName") ? "Keep the name under 40 characters." : "Pick your hours and a payment method." };
+  }
   const { courtId, startsAt, hours, paymentMethod } = parsed.data;
   const returnTo = safeNextPath(parsed.data.returnTo);
 
@@ -47,6 +50,7 @@ export async function createBooking(input: CreateBookingInput): Promise<{ error?
     p_starts_at: startsAt,
     p_hours: hours,
     p_payment_method: paymentMethod,
+    p_display_name: parsed.data.displayName || undefined,
   });
   if (error || !data) return { error: dbMessage(error) };
   redirect(`/bookings/${data}?new=1`);

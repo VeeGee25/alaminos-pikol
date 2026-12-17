@@ -18,6 +18,8 @@ import { useNowSeconds } from "@/lib/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 
 interface Props {
   courtId: string;
@@ -51,6 +53,7 @@ export function BookingSheet(props: Props) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const now = useNowSeconds();
@@ -87,7 +90,7 @@ export function BookingSheet(props: Props) {
     }
     setError(null);
     startTransition(async () => {
-      const result = await createBooking({ courtId, startsAt, hours, paymentMethod: method, returnTo: props.returnPath });
+      const result = await createBooking({ courtId, startsAt, hours, paymentMethod: method, displayName, returnTo: props.returnPath });
       if (result?.error) setError(result.error);
     });
   }
@@ -148,6 +151,19 @@ export function BookingSheet(props: Props) {
             </p>
           </div>
         )}
+
+        <div>
+          <Label htmlFor="booking-display-name">Name on the calendar (optional)</Label>
+          <Input
+            id="booking-display-name"
+            value={displayName}
+            maxLength={40}
+            placeholder="e.g. Team Smash or Kuya Ben"
+            autoComplete="off"
+            onChange={(e) => setDisplayName(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-muted">Shown to signed-in players and the venue. Leave empty to show your first name.</p>
+        </div>
 
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-semibold">How will you pay?</legend>

@@ -41,7 +41,7 @@ export async function getCalendarBookings(courtIds: string[], fromDate: string, 
   const app = supabase
     .from("bookings")
     .select(
-      "id, court_id, starts_at, ends_at, status, respond_by, payment_status, is_open_play, player:profiles!bookings_booked_by_fkey(full_name)",
+      "id, court_id, starts_at, ends_at, status, respond_by, payment_status, is_open_play, display_name, player:profiles!bookings_booked_by_fkey(full_name)",
     )
     .in("court_id", courtIds)
     .in("status", LIVE_STATUSES)
@@ -60,7 +60,7 @@ export async function getCalendarBookings(courtIds: string[], fromDate: string, 
     startsAt: new Date(b.starts_at).toISOString(),
     endsAt: new Date(b.ends_at).toISOString(),
     status: effectiveStatus(b.status, b.respond_by, now),
-    playerName: b.player?.full_name ?? null,
+    playerName: b.display_name ?? b.player?.full_name ?? null,
     isOpenPlay: b.is_open_play,
     paymentStatus: b.payment_status,
   }));
