@@ -10,8 +10,13 @@ import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export function AddCourtForm({ venueId, suggestedName }: { venueId: string; suggestedName: string }) {
-  const [state, action] = useActionState<FormState, FormData>(createCourt, {});
   const [open, setOpen] = useState(false);
+  // Close the form once the court is added; it appears in the list and the owner carries on.
+  const [state, action] = useActionState<FormState, FormData>(async (prev, fd) => {
+    const result = await createCourt(prev, fd);
+    if (result.message) setOpen(false);
+    return result;
+  }, {});
   const v = state.values;
 
   if (!open) {

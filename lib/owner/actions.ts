@@ -258,7 +258,8 @@ export async function createCourt(_prev: FormState, fd: FormData): Promise<FormS
     .select("id")
     .single();
   if (error || !data) return { error: dbMessage(error), values: { name: raw.name, surface: raw.surface } };
-  redirect(`/owner/courts/${data.id}?created=1`);
+  refresh();
+  return { message: `${parsed.data.name} added.` };
 }
 
 export async function updateCourtDetails(_prev: FormState, fd: FormData): Promise<FormState> {
