@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { addVenuePhoto, deleteVenuePhoto, moveVenuePhoto } from "@/lib/owner/actions";
 import { BUCKETS, venuePhotoUrl } from "@/lib/storage";
 import { Button } from "@/components/ui/Button";
+import { DeleteButton } from "@/components/ui/DeleteButton";
 import { FormError } from "@/components/ui/FormError";
 import { FileUpload } from "./FileUpload";
 
@@ -60,17 +61,16 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
                     →
                   </Button>
                 </div>
-                <Button
+                <DeleteButton
                   variant="ghost"
                   className="px-3 text-error hover:bg-error-soft"
                   aria-label={`Delete photo ${i + 1}`}
                   disabled={pending}
-                  onClick={() => {
-                    if (confirm("Delete this photo?")) run(() => deleteVenuePhoto(p.id));
-                  }}
+                  confirmMessage="Delete this photo?"
+                  onConfirm={() => run(() => deleteVenuePhoto(p.id))}
                 >
                   Delete
-                </Button>
+                </DeleteButton>
               </div>
             </li>
           ))}

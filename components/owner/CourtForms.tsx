@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useId, useRef } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { deleteCourt, setBookableUntil, setCourtActive, updateCourtDetails } from "@/lib/owner/actions";
 import { bookingWindowPresets, formatManila, manilaDateString } from "@/lib/time";
+import { DeleteButton } from "@/components/ui/DeleteButton";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -143,33 +144,11 @@ export function CourtActiveForm({ courtId, active, problems }: { courtId: string
   );
 }
 
-const HOLD_MS = 3000;
-
-/** Delete needs a press-and-hold of 3 seconds, so it can't happen by a stray tap. */
+/** Delete: hold 3 seconds on a phone, a confirmation on desktop. */
 export function DeleteCourtForm({ courtId, venueId, active }: { courtId: string; venueId: string; active: boolean }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(deleteCourt, {});
-  const formRef = useRef<HTMLFormElement>(null);
-  const timer = useRef<number | null>(null);
-  const [holding, setHolding] = useState(false);
-
-  function start() {
-    if (active || pending || timer.current !== null) return;
-    setHolding(true);
-    timer.current = window.setTimeout(() => {
-      timer.current = null;
-      setHolding(false);
-      formRef.current?.requestSubmit();
-    }, HOLD_MS);
-  }
-  function cancel() {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-    setHolding(false);
-  }
-  useEffect(() => cancel, []);
-
+  const [state, action] = useActionState<FormState, FormData>(deleteCourt, {});
   return (
-    <form ref={formRef} action={action} className="space-y-3">
+    <form action={action} className="space-y-3">
       <FormMessages state={state} />
       <input type="hidden" name="court_id" value={courtId} />
       <input type="hidden" name="venue_id" value={venueId} />
@@ -178,31 +157,13 @@ export function DeleteCourtForm({ courtId, venueId, active }: { courtId: string;
           ? "Make the court inactive before deleting it."
           : "Deleting removes the court and its hours and rates. Press and hold the button for 3 seconds."}
       </p>
-      <button
-        type="button"
-        disabled={active || pending}
-        onPointerDown={start}
-        onPointerUp={cancel}
-        onPointerLeave={cancel}
-        onPointerCancel={cancel}
-        onKeyDown={(e) => {
-          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-            e.preventDefault();
-            start();
-          }
-        }}
-        onKeyUp={cancel}
-        onBlur={cancel}
-        onContextMenu={(e) => e.preventDefault()}
-        className="relative inline-flex min-h-11 touch-none select-none items-center justify-center overflow-hidden rounded-xl bg-error px-5 font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-40"
+      <DeleteButton
+        disabled={active}
+        pendingText="Deleting…"
+        confirmMessage="Delete this court? Its hours and rates are removed too. This can't be undone."
       >
-        <span
-          aria-hidden
-          className="absolute inset-y-0 left-0 bg-black/30"
-          style={{ width: holding ? "100%" : "0%", transition: holding ? `width ${HOLD_MS}ms linear` : "none" }}
-        />
-        <span className="relative">{pending ? "Deleting…" : holding ? "Keep holding…" : "Hold to delete court"}</span>
-      </button>
+        Delete court
+      </DeleteButton>
     </form>
   );
 }

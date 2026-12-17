@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { DeleteButton } from "@/components/ui/DeleteButton";
 import { deleteReview } from "@/lib/admin/actions";
 import { replyToReview, setReviewHidden, submitReview } from "@/lib/reviews/actions";
 import { MAX_REPLY, MAX_REVIEW_COMMENT, RATING_WORDS } from "@/lib/reviews/display";
@@ -145,21 +146,16 @@ export function HideReviewButton({ id, hidden, returnTo }: { id: string; hidden:
 export function DeleteReviewButton({ id, returnTo }: { id: string; returnTo: string }) {
   const [state, action] = useActionState<FormState, FormData>(deleteReview, {});
   return (
-    <form
-      action={action}
-      className="space-y-2"
-      onSubmit={(e) => {
-        if (!window.confirm("Delete this review for good? It can't be brought back. Hiding it can be undone.")) {
-          e.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="space-y-2">
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
-      <SubmitButton variant="danger" pendingText="Deleting…">
+      <DeleteButton
+        pendingText="Deleting…"
+        confirmMessage="Delete this review for good? It can't be brought back. Hiding it can be undone."
+      >
         Delete review
-      </SubmitButton>
+      </DeleteButton>
     </form>
   );
 }

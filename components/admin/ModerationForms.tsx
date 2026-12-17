@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@/components/layout/Icon";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 import type { FormState } from "@/lib/auth/actions";
 import { deleteUser, deleteVenue, setUserRole, setUserSuspended, setVenueSuspended } from "@/lib/admin/actions";
+import { DeleteButton } from "@/components/ui/DeleteButton";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -25,6 +26,7 @@ function VenueActionForm({
   title,
   warning,
   pendingText,
+  destructive,
 }: {
   action: (fd: FormData) => void;
   state: FormState;
@@ -35,6 +37,8 @@ function VenueActionForm({
   title: string;
   warning: ReactNode;
   pendingText: string;
+  /** Final button needs a 3-second hold on touch devices. */
+  destructive?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const noteId = useId();
@@ -72,9 +76,13 @@ function VenueActionForm({
           <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Cancel
           </Button>
-          <SubmitButton variant={variant === "secondary" ? "primary" : "danger"} pendingText={pendingText}>
-            {trigger}
-          </SubmitButton>
+          {destructive ? (
+            <DeleteButton pendingText={pendingText}>{trigger}</DeleteButton>
+          ) : (
+            <SubmitButton variant={variant === "secondary" ? "primary" : "danger"} pendingText={pendingText}>
+              {trigger}
+            </SubmitButton>
+          )}
         </div>
       </dialog>
     </form>
@@ -178,23 +186,20 @@ export function UserControls({
             {suspended ? "Restore account" : "Suspend account"}
           </SubmitButton>
         </form>
-        <form
-          action={deleteAction}
-          onSubmit={(e) => {
-            const ok = window.confirm(
-              `Delete ${name}'s account? This can't be undone.\n\n` +
-                "Their upcoming bookings are cancelled and the venues told. Their login, email, phone and photo are erased. " +
-                'Past bookings and reviews stay, shown as "Deleted user".',
-            );
-            if (!ok) e.preventDefault();
-          }}
-        >
+        <form action={deleteAction}>
           <input type="hidden" name="user_id" value={userId} />
           <input type="hidden" name="return_to" value={returnTo} />
-          <SubmitButton variant="danger" pendingText="Deleting…">
+          <DeleteButton
+            pendingText="Deleting…"
+            confirmMessage={
+              `Delete ${name}'s account? This can't be undone.\n\n` +
+              "Their upcoming bookings are cancelled and the venues told. Their login, email, phone and photo are erased. " +
+              'Past bookings and reviews stay, shown as "Deleted user".'
+            }
+          >
             <Icon name="trash" className="h-5 w-5" />
             Delete account
-          </SubmitButton>
+          </DeleteButton>
         </form>
       </div>
     </div>
@@ -219,6 +224,7 @@ export function VenueDeleteForm({ venueId, venueName, returnTo }: { venueId: str
       title={`Delete ${venueName}?`}
       warning="This can't be undone. Its upcoming bookings are cancelled and the players told. Past bookings stay in players' history and the stats."
       pendingText="Deleting…"
+      destructive
     />
   );
 }
