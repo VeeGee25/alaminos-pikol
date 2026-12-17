@@ -187,6 +187,7 @@ export async function inviteCourtOwner(_prev: ClaimLinkState, fd: FormData): Pro
     ? await service.auth.admin.inviteUserByEmail(email, { data: { full_name } })
     : await service.auth.admin.createUser({ email: placeholderEmail(randomUUID()), user_metadata: { full_name } });
   if (error) {
+    console.error("inviteCourtOwner: auth admin call failed", { code: error.code, status: error.status, message: error.message });
     if (error.code === "email_exists") {
       return { error: "That email already has an account. Find it under Users and choose Make owner.", values };
     }
