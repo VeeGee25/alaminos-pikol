@@ -165,9 +165,11 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
                         suspended={u.is_suspended}
                         returnTo={returnTo}
                         leading={
-                          u.role === "owner" && !u.last_sign_in_at ? (
-                            <EditOwnerEmail userId={u.id} email={isPlaceholderEmail(u.email) ? "" : (u.email ?? "")} />
-                          ) : undefined
+                          <EditOwnerEmail
+                            userId={u.id}
+                            email={isPlaceholderEmail(u.email) ? "" : (u.email ?? "")}
+                            invite={u.role === "owner" && !u.last_sign_in_at}
+                          />
                         }
                       />
                     </div>

@@ -13,7 +13,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
  * Edit button for an owner who has never signed in: set or fix their email and
  * send them the set-password link. The admin never sees or sets a password.
  */
-export function EditOwnerEmail({ userId, email }: { userId: string; email: string }) {
+export function EditOwnerEmail({ userId, email, invite = true }: { userId: string; email: string; invite?: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState<FormState, FormData>(setOwnerEmail, {});
   const saved = Boolean(state.message) && !state.error && !state.fieldErrors;
@@ -36,15 +36,15 @@ export function EditOwnerEmail({ userId, email }: { userId: string; email: strin
       <Field
         id={`email-${userId}`}
         name="email"
-        label="Owner's email"
+        label={invite ? "Owner's email" : "Email"}
         type="email"
         autoComplete="off"
-        hint="We email them a link to set their own password."
+        hint={invite ? "We email them a link to set their own password." : "Their password stays the same."}
         defaultValue={state.values?.email ?? email}
         errors={state.fieldErrors?.email}
       />
       <div className="flex gap-2">
-        <SubmitButton pendingText="Sending…">Save and send link</SubmitButton>
+        <SubmitButton pendingText={invite ? "Sending…" : "Saving…"}>{invite ? "Save and send link" : "Save email"}</SubmitButton>
         <Button variant="secondary" onClick={() => setOpen(false)}>
           {saved ? "Close" : "Cancel"}
         </Button>

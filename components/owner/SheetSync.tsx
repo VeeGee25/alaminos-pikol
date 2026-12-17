@@ -3,7 +3,6 @@
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
 import {
   connectSheet,
-  convertSchedule,
   disconnectSheet,
   previewImport,
   runImport,
@@ -178,17 +177,6 @@ export function SheetSync({
             {link.lastSyncedAt && <> Last synced {formatManila(link.lastSyncedAt, "MMM d, h:mm a")}.</>}
           </p>
           <ActionForm action={syncNow} venueId={venueId} label="Sync now" busy="Syncing…" variant="secondary" />
-          {(
-            <div className="space-y-2 rounded-xl border border-border p-4">
-              <p className="text-sm font-semibold">Already keep your schedule in this sheet?</p>
-              <p className="text-sm text-muted">
-                We read your other tabs and add the bookings to the Reservations tab. Each tab needs a header row with a Date, a
-                Start and End (or Time) and a Name column, and a Court column matching your courts. Bookings you already have
-                there aren&apos;t added twice.
-              </p>
-              <ActionForm action={convertSchedule} venueId={venueId} label="Convert my existing schedule" busy="Reading your sheet…" variant="secondary" />
-            </div>
-          )}
           <ImportPanel venueId={venueId} />
         </>
       ) : (

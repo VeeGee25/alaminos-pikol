@@ -131,8 +131,14 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
           <ul className="space-y-2">
             {courts.map((c) => {
               const gaps = describeGaps(pricingGaps(c.hours, c.rates));
+              const problems = [
+                ...(c.hours.length === 0 ? ["Set the venue's opening hours."] : []),
+                ...(gaps.length > 0
+                  ? [`Add venue rates for every open hour (missing: ${gaps.slice(0, 3).join(", ")}${gaps.length > 3 ? "…" : ""}).`]
+                  : []),
+              ];
               return (
-                <CourtRow key={c.id} courtId={c.id} venueId={venue.id} name={c.name} active={c.is_active}>
+                <CourtRow key={c.id} court={c} venueId={venue.id} problems={problems}>
                   {c.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
                   <Badge>{c.is_indoor ? "Indoor" : "Outdoor"}</Badge>
                   {c.has_lights && <Badge>Lights</Badge>}

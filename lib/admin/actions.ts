@@ -252,15 +252,19 @@ export async function setOwnerEmail(_prev: FormState, fd: FormData): Promise<For
 
   const { data: account } = await service.auth.admin.getUserById(id.data);
   const user = account.user;
-  if (!user || user.last_sign_in_at) return { error: "This account has already been used, so its email can't be changed here.", values };
-  const { data: profile } = await service.from("profiles").select("role").eq("id", id.data).maybeSingle();
-  if (profile?.role !== "owner") return { error: "Only owner accounts can be edited here.", values };
+  if (!user) return { error: "Could not find that account.", values };
+  // An account that has signed in keeps its password: just change the email. Otherwise send the set-password link.
+  const used = Boolean(user.last_sign_in_at);
 
   const email = parsed.data;
-  const { error: updateError } = await service.auth.admin.updateUserById(id.data, { email });
+  const { error: updateError } = await service.auth.admin.updateUserById(id.data, used ? { email, email_confirm: true } : { email });
   if (updateError) {
     console.error("setOwnerEmail: update failed", { code: updateError.code, status: updateError.status, message: updateError.message });
     return { fieldErrors: { email: ["Couldn't use that email. It may already have an account: try another."] }, values };
+  }
+  if (used) {
+    refresh();
+    return { message: `Saved. The email is now ${email}.` };
   }
   const { error } = await service.auth.admin.inviteUserByEmail(email);
   if (error) {

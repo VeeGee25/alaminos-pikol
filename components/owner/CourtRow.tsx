@@ -1,30 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState, type ReactNode } from "react";
-import type { FormState } from "@/lib/auth/actions";
-import { deleteCourt } from "@/lib/owner/actions";
+import { useRef, type ReactNode } from "react";
 import { Icon } from "@/components/layout/Icon";
-import { FormError } from "@/components/ui/FormError";
+import { CourtActiveForm, CourtDetailsForm, DeleteCourtForm } from "@/components/owner/CourtForms";
 
 const square = "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface";
 
-/** One court with its edit and delete buttons. An active court can't be deleted. */
+/** One court. The pencil opens a dialog to activate, edit or delete it. */
 export function CourtRow({
-  courtId,
+  court,
   venueId,
-  name,
-  active,
+  problems,
   children,
 }: {
-  courtId: string;
+  court: { id: string; name: string; surface: string | null; is_indoor: boolean; has_lights: boolean; is_active: boolean };
   venueId: string;
-  name: string;
-  active: boolean;
+  /** What stops the court from being activated yet. */
+  problems: string[];
   /** The court's badges. */
   children: ReactNode;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(deleteCourt, {});
+  const dialog = useRef<HTMLDialogElement>(null);
   return (
     <li className="rounded-xl border border-border p-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -32,32 +28,53 @@ export function CourtRow({
           <Icon name="court" className="h-8 w-8" />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-semibold">{name}</p>
+          <p className="font-semibold">{court.name}</p>
           <div className="flex flex-wrap gap-1.5">{children}</div>
         </div>
-        <Link href={`/owner/courts/${courtId}`} aria-label={`Edit ${name}`} className={`${square} text-primary hover:bg-primary-light`}>
-          <Icon name="pencil" />
-        </Link>
-        <form
-          action={action}
-          onSubmit={(e) => {
-            if (!confirm(`Delete ${name}? This can't be undone.`)) e.preventDefault();
-          }}
+        <button
+          type="button"
+          aria-label={`Edit ${court.name}`}
+          aria-haspopup="dialog"
+          onClick={() => dialog.current?.showModal()}
+          className={`${square} text-primary hover:bg-primary-light`}
         >
-          <input type="hidden" name="court_id" value={courtId} />
-          <input type="hidden" name="venue_id" value={venueId} />
-          <button
-            type="submit"
-            aria-label={`Delete ${name}`}
-            title={active ? "Make the court inactive before deleting it" : "Delete court"}
-            disabled={active || pending}
-            className={`${square} text-error hover:bg-error-soft disabled:cursor-not-allowed disabled:opacity-40`}
-          >
-            <Icon name="trash" />
-          </button>
-        </form>
+          <Icon name="pencil" />
+        </button>
       </div>
-      <FormError message={state.error} />
+      <dialog
+        ref={dialog}
+        aria-label={`Edit ${court.name}`}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current?.close();
+        }}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40"
+      >
+        <div className="space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">Edit {court.name}</h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => dialog.current?.close()}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-primary-light"
+            >
+              ✕
+            </button>
+          </div>
+          <section className="space-y-2">
+            <h3 className="font-semibold">Availability</h3>
+            <CourtActiveForm courtId={court.id} active={court.is_active} problems={problems} />
+          </section>
+          <section className="space-y-2 border-t border-border pt-5">
+            <h3 className="font-semibold">Court details</h3>
+            <CourtDetailsForm court={court} />
+          </section>
+          <section className="space-y-2 border-t border-border pt-5">
+            <h3 className="font-semibold">Delete court</h3>
+            <DeleteCourtForm courtId={court.id} venueId={venueId} active={court.is_active} />
+          </section>
+        </div>
+      </dialog>
     </li>
   );
 }
