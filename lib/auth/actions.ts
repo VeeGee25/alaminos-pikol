@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { OAUTH_PROVIDERS } from "@/lib/config";
@@ -226,6 +226,11 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     .eq("id", session.userId);
   if (error) return { error: "Could not save your profile. Please try again.", values };
 
+  // The "Complete your profile" banner lives in the root layout; drop cached
+  // layouts so it disappears on every page, not just after a hard reload.
+  revalidatePath("/", "layout");
+
   if (mode === "onboarding") redirect(next);
+  refresh();
   return { message: "Profile saved.", values: { ...values, mobile_number: parsed.data.mobile_number } };
 }
