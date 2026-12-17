@@ -6,7 +6,7 @@ import { addDaysToDateString, manilaDateHourToUtc } from "../time";
 
 export const TAB_NAME = "Reservations";
 export const HEADERS = ["Date", "Start", "End", "Court", "Name", "Notes", "Status", "ID"] as const;
-export const MAX_ROWS = 2000;
+export const MAX_ROWS = 5000;
 
 export type Cell = string | number | boolean | null | undefined;
 
