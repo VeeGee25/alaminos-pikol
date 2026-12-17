@@ -25,9 +25,13 @@ import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { describeGaps, isOpen24x7, pricingGaps, venueSchedule } from "@/lib/schedule";
+import { aiEnabled } from "@/lib/sheets/ai-convert";
 import { serviceAccount } from "@/lib/sheets/google";
 import { getSheetLink } from "@/lib/sheets/queries";
 import { getOwnerVenue } from "@/lib/venues/queries";
+
+// The AI conversion of a long schedule can take a couple of minutes.
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Edit venue" };
 
@@ -232,7 +236,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
 
       {sheetAccount && (
         <EditorSection id="sheet" icon="layers" title="Google Sheet" description="Bring in the reservations you already keep in a spreadsheet.">
-          <SheetSync venueId={venue.id} link={sheetLink} serviceEmail={sheetAccount.client_email} />
+          <SheetSync venueId={venue.id} link={sheetLink} serviceEmail={sheetAccount.client_email} aiEnabled={aiEnabled()} />
         </EditorSection>
       )}
     </div>

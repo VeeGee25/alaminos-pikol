@@ -8,11 +8,12 @@ import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatManila } from "@/lib/time";
+import { convertSheet, rowKey, templateCells } from "./ai-convert";
 import { createSheetsClient } from "./google";
 import { importSheet } from "./import";
 import { syncVenue } from "./sync";
 import { ensureWatch } from "./watch";
-import { parseRows, previewRows, spreadsheetIdFrom, type Taken } from "./parse";
+import { MAX_ROWS, parseRows, previewRows, spreadsheetIdFrom, TAB_NAME, type Taken } from "./parse";
 import { createReservationsTab, readReservations, SheetError, verifyAndPrepare } from "./setup";
 
 export interface SheetPreview {
@@ -223,6 +224,43 @@ export async function syncNow(_prev: SheetFormState, fd: FormData): Promise<Shee
   if (outcome.status === "busy") return { message: "A sync is already running. Give it a moment." };
   if (outcome.status === "error") return { error: outcome.message };
   return { message: "Synced." };
+}
+
+/** Reads the owner's other tabs, whatever their layout, and adds the bookings to the Reservations tab. */
+export async function convertSchedule(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const ctx = await context(fd);
+  if ("error" in ctx) return { error: ctx.error };
+  const { venue, admin, sheets, link } = ctx;
+  if (link?.status !== "active") return { error: "Connect a sheet first." };
+
+  try {
+    const converted = await convertSheet(sheets, link.spreadsheet_id, venue.courts.map((c) => c.name));
+    const values = await readReservations(sheets, link.spreadsheet_id);
+    // Pressing the button twice must not add the same bookings twice.
+    const have = new Set(
+      parseRows(values, venue.courts).rows.map((r) =>
+        rowKey(formatManila(r.startsAt, "yyyy-MM-dd"), Number(formatManila(r.startsAt, "H")), Number(formatManila(r.endsAt, "H")), venue.courts.find((c) => c.id === r.courtId)?.name ?? ""),
+      ),
+    );
+    const fresh = converted.filter((r) => !have.has(rowKey(r.date, r.start_hour, r.end_hour, r.court)));
+    if (fresh.length === 0) {
+      return { message: converted.length === 0 ? "We found no bookings to add in the other tabs." : "Everything found is already in the Reservations tab." };
+    }
+    if (values.length - 1 + fresh.length > MAX_ROWS) {
+      return { error: `That would pass the ${MAX_ROWS}-row limit of the Reservations tab.` };
+    }
+    const first = values.length + 1;
+    const cells = fresh.map(templateCells);
+    for (let i = 0; i < cells.length; i += 500) {
+      const part = cells.slice(i, i + 500);
+      await sheets.write(link.spreadsheet_id, [{ range: `'${TAB_NAME}'!A${first + i}:F${first + i + part.length - 1}`, values: part }]);
+    }
+    await syncVenue(admin, sheets, link);
+    refresh();
+    return { message: `Added ${fresh.length} bookings from your other tabs and imported them. Check the Status column for any that clash or can't be read.` };
+  } catch (e) {
+    return problem(e);
+  }
 }
 
 export async function disconnectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {

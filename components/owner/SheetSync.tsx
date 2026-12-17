@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
 import {
   connectSheet,
+  convertSchedule,
   disconnectSheet,
   previewImport,
   runImport,
@@ -114,7 +115,17 @@ function ImportPanel({ venueId }: { venueId: string }) {
   );
 }
 
-export function SheetSync({ venueId, link, serviceEmail }: { venueId: string; link: SheetLinkView | null; serviceEmail: string }) {
+export function SheetSync({
+  venueId,
+  link,
+  serviceEmail,
+  aiEnabled = false,
+}: {
+  venueId: string;
+  link: SheetLinkView | null;
+  serviceEmail: string;
+  aiEnabled?: boolean;
+}) {
   const share = (
     <>
       Share your sheet with <span className="break-all font-semibold">{serviceEmail}</span> as an <b>Editor</b>.
@@ -160,6 +171,17 @@ export function SheetSync({ venueId, link, serviceEmail }: { venueId: string; li
             {link.lastSyncedAt && <> Last synced {formatManila(link.lastSyncedAt, "MMM d, h:mm a")}.</>}
           </p>
           <ActionForm action={syncNow} venueId={venueId} label="Sync now" busy="Syncing…" variant="secondary" />
+          {aiEnabled && (
+            <div className="space-y-2 rounded-xl border border-border p-4">
+              <p className="text-sm font-semibold">Already keep your schedule in this sheet?</p>
+              <p className="text-sm text-muted">
+                We read your other tabs, whatever their layout, and add the bookings to the Reservations tab. This can take a minute
+                or two. Bookings you already have there aren&apos;t added twice. Player names from your sheet are sent to our AI
+                provider to do this.
+              </p>
+              <ActionForm action={convertSchedule} venueId={venueId} label="Convert my existing schedule" busy="Reading your sheet…" variant="secondary" />
+            </div>
+          )}
           <ImportPanel venueId={venueId} />
         </>
       ) : (

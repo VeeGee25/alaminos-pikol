@@ -9,7 +9,8 @@ import { SheetError } from "./setup";
 
 export interface SheetsClient {
   tabs(spreadsheetId: string): Promise<Array<{ sheetId: number; title: string }>>;
-  read(spreadsheetId: string, range: string): Promise<Cell[][]>;
+  /** `formatted` returns the text as displayed (for reading by a person or model) instead of raw numbers. */
+  read(spreadsheetId: string, range: string, formatted?: boolean): Promise<Cell[][]>;
   write(spreadsheetId: string, data: Array<{ range: string; values: Cell[][] }>): Promise<void>;
   batchUpdate(spreadsheetId: string, requests: object[]): Promise<void>;
   addSheet(spreadsheetId: string, title: string): Promise<{ sheetId: number }>;
@@ -98,9 +99,11 @@ export function createSheetsClient(): SheetsClient | null {
       );
       return body.sheets.map((s) => s.properties);
     },
-    async read(id, range) {
+    async read(id, range, formatted) {
       // Raw numbers for dates and times, so the sheet's locale doesn't matter.
-      const query = "valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER";
+      const query = formatted
+        ? "valueRenderOption=FORMATTED_VALUE"
+        : "valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER";
       const body = await call<{ values?: Cell[][] }>(`${id}/values/${encodeURIComponent(range)}?${query}`);
       return body.values ?? [];
     },

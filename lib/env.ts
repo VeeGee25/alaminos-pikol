@@ -36,6 +36,10 @@ export function serverEnv() {
       /** Service account JSON key (or its base64) for Google Sheets; the feature is hidden without it. */
       GOOGLE_SERVICE_ACCOUNT_KEY: z.string().optional(),
       /** Shared secret the database and cron send to /api/sheets/sync. Without it that route refuses everything. */
+      /** Claude API key for converting an owner's own sheet layout into the Reservations template. Optional. */
+      ANTHROPIC_API_KEY: z.string().optional(),
+      /** Model for that conversion. */
+      SHEET_AI_MODEL: z.string().optional(),
       SHEET_SYNC_SECRET: z.string().min(16).optional(),
     })
     .parse(process.env);
