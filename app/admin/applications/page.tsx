@@ -8,6 +8,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { formatManila } from "@/lib/time";
+import { getAllOwners, getOwnerClaims, type AdminUser } from "@/lib/admin/queries";
 import { getApplicationsForAdmin, type ApplicationWithApplicant } from "@/lib/venues/queries";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { EditorSection } from "@/components/owner/EditorSection";
@@ -71,12 +72,39 @@ function ApplicationCard({ a }: { a: ApplicationWithApplicant }) {
   );
 }
 
+function OwnerRow({ o, invited }: { o: AdminUser; invited: boolean }) {
+  const tone = o.is_suspended ? "error" : invited ? "warning" : "success";
+  const label = o.is_suspended ? "Suspended" : invited ? "Invited" : "Active";
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3">
+      <div className="min-w-0">
+        <p className="font-semibold">{o.full_name || o.email}</p>
+        <p className="truncate text-sm text-muted">
+          {o.email}
+          {o.mobile_number ? ` · ${o.mobile_number}` : ""}
+        </p>
+      </div>
+      <div className="flex items-center gap-3 text-sm text-muted">
+        <span>
+          {o.venue_count} {o.venue_count === 1 ? "venue" : "venues"}
+        </span>
+        <Badge tone={tone}>{label}</Badge>
+      </div>
+    </li>
+  );
+}
+
 async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/applications">) {
   const { reviewed: done } = await searchParams;
   await requireRole("admin", "/admin/applications");
   const apps = await getApplicationsForAdmin();
   const pending = apps.filter((a) => a.status === "pending");
   const reviewed = apps.filter((a) => a.status !== "pending");
+  const owners = await getAllOwners();
+  const claims = await getOwnerClaims(owners.map((o) => o.id));
+  const invited = owners.filter((o) => claims.has(o.id) && !o.is_suspended);
+  const suspended = owners.filter((o) => o.is_suspended);
+  const active = owners.filter((o) => !claims.has(o.id) && !o.is_suspended);
 
   return (
     <div className="space-y-6">
@@ -97,6 +125,32 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
           <p className="text-sm text-muted">No pending applications.</p>
         ) : (
           pending.map((a) => <ApplicationCard key={a.id} a={a} />)
+        )}
+      </EditorSection>
+      <EditorSection id="owners" icon="user" title={`Court owners (${owners.length})`}>
+        {owners.length === 0 ? (
+          <p className="text-sm text-muted">No court owners yet.</p>
+        ) : (
+          <div className="space-y-5">
+            {[
+              { title: "Active", list: active, invited: false },
+              { title: "Invited, not yet claimed", list: invited, invited: true },
+              { title: "Suspended", list: suspended, invited: false },
+            ]
+              .filter((g) => g.list.length > 0)
+              .map((g) => (
+                <div key={g.title} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted">
+                    {g.title} ({g.list.length})
+                  </h3>
+                  <ul className="space-y-2">
+                    {g.list.map((o) => (
+                      <OwnerRow key={o.id} o={o} invited={g.invited} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
         )}
       </EditorSection>
       {reviewed.length > 0 && (

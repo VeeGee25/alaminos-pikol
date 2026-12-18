@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { shrinkImage } from "@/lib/shrink-image";
 import { createClient } from "@/lib/supabase/client";
 import { FormError } from "@/components/ui/FormError";
 
@@ -40,20 +41,21 @@ export function FileUpload({
   const [error, setError] = useState<string | null>(null);
 
   async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const picked = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!picked) return;
     setError(null);
-    if (!types.includes(file.type)) {
+    if (!types.includes(picked.type)) {
       setError(`Use a ${types.map((t) => EXT[t]?.toUpperCase() ?? t).join(", ")} file.`);
-      return;
-    }
-    if (file.size > maxBytes) {
-      setError(`File must be ${Math.round(maxBytes / 1024 / 1024)} MB or smaller.`);
       return;
     }
     setBusy(true);
     try {
+      const file = types.includes("image/jpeg") ? await shrinkImage(picked) : picked;
+      if (file.size > maxBytes) {
+        setError(`File must be ${Math.round(maxBytes / 1024 / 1024)} MB or smaller.`);
+        return;
+      }
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXT[file.type] ?? "bin"}`;
       const { error: upErr } = await createClient().storage.from(bucket).upload(path, file, {
         contentType: file.type,

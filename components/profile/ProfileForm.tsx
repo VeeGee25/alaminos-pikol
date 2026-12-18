@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { updateProfile, type FormState } from "@/lib/auth/actions";
+import { shrinkImage } from "@/lib/shrink-image";
 import { createClient } from "@/lib/supabase/client";
 import { AVATAR_MAX_BYTES, AVATAR_TYPES } from "@/lib/validators/profile";
 import { Alert } from "@/components/ui/Alert";
@@ -29,20 +30,21 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
   const values = state.values ?? defaults;
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const picked = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!picked) return;
     setUploadError(null);
-    if (!(AVATAR_TYPES as readonly string[]).includes(file.type)) {
+    if (!(AVATAR_TYPES as readonly string[]).includes(picked.type)) {
       setUploadError("Use a JPG, PNG or WebP image.");
-      return;
-    }
-    if (file.size > AVATAR_MAX_BYTES) {
-      setUploadError("Image must be 2 MB or smaller.");
       return;
     }
     setUploading(true);
     try {
+      const file = await shrinkImage(picked, { maxDimension: 512, above: 200 * 1024 });
+      if (file.size > AVATAR_MAX_BYTES) {
+        setUploadError("Image must be 2 MB or smaller.");
+        return;
+      }
       const supabase = createClient();
       const path = `${userId}/avatar-${Date.now()}.${EXT[file.type]}`;
       const { error } = await supabase.storage.from("avatars").upload(path, file, {

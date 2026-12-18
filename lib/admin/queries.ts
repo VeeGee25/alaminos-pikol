@@ -77,6 +77,14 @@ export async function getOwnerChoices(): Promise<AdminUser[]> {
   return data;
 }
 
+/** Every court owner, suspended ones included, newest first (the database returns at most 200). */
+export async function getAllOwners(): Promise<AdminUser[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_list_users", { p_role: "owner", p_limit: 200 });
+  if (error) throw error;
+  return data;
+}
+
 export async function getAdminUsers(f: AdminUserFilter): Promise<{ users: AdminUser[]; total: number }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_list_users", {

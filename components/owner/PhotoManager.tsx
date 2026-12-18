@@ -25,7 +25,7 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Up to {MAX} photos. The first photo is the cover on search results. JPG, PNG or WebP, 5 MB max.
+        Up to {MAX} photos. The first photo is the cover on search results. JPG, PNG or WebP. Large photos are resized automatically.
       </p>
       {photos.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-busy={pending || undefined}>
