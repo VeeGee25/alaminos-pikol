@@ -200,6 +200,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
             Date
           </label>
           <input
+            key={date}
             id="cal-date"
             name="date"
             type="date"
