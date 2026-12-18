@@ -149,7 +149,7 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
           <PanelHeader title="Today’s Schedule" icon="calendar">
             <MoreLink href="/admin/bookings?view=today">View Bookings</MoreLink>
           </PanelHeader>
-          <dl className="grid grid-cols-2 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-border">
+          <dl className="grid grid-cols-2 gap-y-3 sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] sm:divide-x sm:divide-border">
             {[
               { label: "Total Bookings", value: d.today.total },
               { label: "Courts in Use", value: d.today.courts },
@@ -157,7 +157,7 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
               { label: "Completed", value: d.today.completed },
             ].map((s, i) => (
               <div key={s.label} className={cn("flex flex-col-reverse px-4 py-2", i === 0 && "rounded-xl bg-primary-light/50")}>
-                <dt className="text-sm text-muted">{s.label}</dt>
+                <dt className="whitespace-nowrap text-sm text-muted">{s.label}</dt>
                 <dd className="text-3xl font-bold tabular-nums">{s.value}</dd>
               </div>
             ))}
