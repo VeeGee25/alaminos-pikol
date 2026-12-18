@@ -53,7 +53,7 @@ export function OwnersGuide() {
         type="button"
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
-        className={buttonClasses({ variant: "outline-light" })}
+        className={buttonClasses({ variant: "outline-light", size: "lg", className: "w-full justify-center text-center sm:w-80" })}
       >
         How it works for owners
       </button>

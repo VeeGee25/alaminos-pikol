@@ -44,8 +44,8 @@ export function OwnersSection() {
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap gap-3">
-            <LinkButton href="/owner/apply" variant="accent">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
+            <LinkButton href="/owner/apply" variant="accent" size="lg" className="w-full justify-center text-center sm:w-80">
               Apply as a court owner
             </LinkButton>
             <OwnersGuide />
