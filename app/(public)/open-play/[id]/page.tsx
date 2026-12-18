@@ -74,7 +74,7 @@ async function SessionDetail({ params, searchParams }: Props) {
               </Link>
               , {s.court_name}
               <span className="block text-muted">
-                {s.address}, {s.barangay} · {s.is_indoor ? "Indoor / covered" : "Outdoor"}
+                {[s.address, s.barangay].filter(Boolean).join(", ")} · {s.is_indoor ? "Indoor / covered" : "Outdoor"}
                 {s.has_lights ? " · Lights" : ""}
               </span>
             </dd>

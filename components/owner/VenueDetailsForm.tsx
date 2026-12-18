@@ -35,8 +35,7 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
       </div>
       <Field
         name="address"
-        label="Street address"
-        required
+        label="Street address (optional)"
         defaultValue={v?.address ?? venue.address}
         errors={state.fieldErrors?.address}
       />

@@ -29,8 +29,7 @@ export function NewVenueForm({ submit = createVenue, children, note = "Your venu
       <BarangayInput defaultValue={v.barangay} errors={state.fieldErrors?.barangay} />
       <Field
         name="address"
-        label="Street address"
-        required
+        label="Street address (optional)"
         placeholder="e.g. Quezon Ave. corner Rizal St."
         defaultValue={v.address}
         errors={state.fieldErrors?.address}

@@ -192,7 +192,7 @@ async function BookingDetail({ params, searchParams }: Props) {
             {venue.name}
           </Link>
           <p className="text-muted">
-            {venue.address}, {venue.barangay}
+            {[venue.address, venue.barangay].filter(Boolean).join(", ")}
           </p>
           {venue.contact_number && (
             <p className="mt-1">

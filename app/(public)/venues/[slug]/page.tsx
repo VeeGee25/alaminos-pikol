@@ -36,7 +36,7 @@ type Court = NonNullable<Awaited<ReturnType<typeof getPublicVenue>>>["courts"][n
 
 /** "Quezon Ave, Poblacion" + barangay, without repeating the barangay or city. */
 function fullAddress(address: string, barangay: string) {
-  const parts = [address];
+  const parts = address ? [address] : [];
   if (!address.toLowerCase().includes(barangay.toLowerCase())) parts.push(barangay);
   if (!/alaminos/i.test(address)) parts.push("Alaminos City");
   return parts.join(", ");

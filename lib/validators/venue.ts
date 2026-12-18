@@ -64,7 +64,7 @@ export const ownerInviteSchema = z.object({
 export const venueBasicsSchema = z.object({
   name: z.string().trim().min(2, "Enter the venue name").max(100),
   barangay: z.string().trim().min(2, "Enter the barangay").max(60),
-  address: z.string().trim().min(5, "Enter the street address").max(300),
+  address: z.string().trim().max(300),
   contact_number: optionalMobile,
   description: optionalText(2000),
 });
