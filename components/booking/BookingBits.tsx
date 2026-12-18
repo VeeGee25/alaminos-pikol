@@ -27,8 +27,31 @@ export function LinkTabs({
   items: Array<{ href: string; label: string; active: boolean; icon?: IconName; count?: number }>;
   label: string;
   /** "underline" matches the owner dashboard's section tabs. */
-  variant?: "pill" | "underline";
+  variant?: "pill" | "underline" | "segmented";
 }) {
+  if (variant === "segmented") {
+    return (
+      <nav aria-label={label}>
+        <ul className="grid rounded-full border border-border bg-surface p-0.5 shadow-sm" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+          {items.map((t) => (
+            <li key={t.href}>
+              <Link
+                href={t.href}
+                aria-current={t.active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center justify-center rounded-full px-4 text-base font-semibold",
+                  t.active ? "bg-primary text-white shadow" : "text-primary hover:bg-primary-light",
+                )}
+              >
+                {t.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
+
   return (
     <nav aria-label={label} className="-mx-1 overflow-x-auto">
       <ul className="flex gap-1 px-1">

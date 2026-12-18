@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
@@ -7,7 +8,6 @@ import { OwnerCalendarGrid, OwnerCalendarLegend } from "@/components/owner/Owner
 import { OwnerMonthGrid } from "@/components/owner/OwnerMonthGrid";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
@@ -131,7 +131,8 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         description="Every booking with the player's name. Tap a booking to accept, cancel or record payment."
       />
 
-      <LinkTabs variant="underline"
+      <LinkTabs
+        variant="segmented"
         label="Calendar view"
         items={(["day", "week", "month"] as const).map((v) => ({
           href: href({ venue: venue.id, date, view: v, court: courtParam }),
@@ -156,14 +157,11 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         />
       )}
 
-      <form
-        method="get"
-        action="/owner/calendar"
-        className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-surface p-4 shadow-sm"
-      >
-        <input type="hidden" name="view" value={view} />
-        <input type="hidden" name="court" value={courtParam} />
-        {venues.length > 1 && (
+      {venues.filter((v) => v.courts.length > 0).length > 1 && (
+        <form method="get" action="/owner/calendar" className="flex items-end gap-3">
+          <input type="hidden" name="view" value={view} />
+          <input type="hidden" name="court" value={courtParam} />
+          <input type="hidden" name="date" value={date} />
           <div className="min-w-48 flex-1 sm:flex-none">
             <Label htmlFor="cal-venue">Venue</Label>
             <Select id="cal-venue" name="venue" defaultValue={venue.id}>
@@ -176,46 +174,79 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
                 ))}
             </Select>
           </div>
-        )}
-        {venues.length === 1 && <input type="hidden" name="venue" value={venue.id} />}
-        <div>
-          <Label htmlFor="cal-date">Date</Label>
-          <Input id="cal-date" name="date" type="date" defaultValue={date} className="w-auto" />
-        </div>
-        <Button type="submit" variant="secondary">
-          Show
-        </Button>
-      </form>
+          <Button type="submit" variant="secondary">
+            Show
+          </Button>
+        </form>
+      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm text-muted">
-            {venue.name}
-            {!allCourts && ` · ${court.name}`} · {counts.confirmed} booked
-            {counts.pending > 0 && <span className="font-semibold text-pending"> · {counts.pending} waiting for you</span>}
-            {counts.openPlay > 0 && ` · ${counts.openPlay} Open Play`}
-          </p>
-        </div>
-        <nav aria-label={`Change ${view}`} className="flex gap-2">
-          <LinkButton
-            href={href({ venue: venue.id, date: step(-1), view, court: courtParam })}
-            variant="secondary"
+      <div className="flex items-center gap-2">
+        <Link
+          href={href({ venue: venue.id, date: step(-1), view, court: courtParam })}
+          aria-label={`Previous ${view}`}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-light text-2xl font-bold text-primary hover:bg-sea"
+        >
+          ‹
+        </Link>
+        <form
+          method="get"
+          action="/owner/calendar"
+          className="flex min-w-0 flex-1 items-center rounded-2xl border border-border bg-surface shadow-sm"
+        >
+          <input type="hidden" name="view" value={view} />
+          <input type="hidden" name="court" value={courtParam} />
+          <input type="hidden" name="venue" value={venue.id} />
+          <label htmlFor="cal-date" className="sr-only">
+            Date
+          </label>
+          <input
+            id="cal-date"
+            name="date"
+            type="date"
+            defaultValue={date}
+            className="h-12 min-w-0 flex-1 rounded-l-2xl bg-transparent px-3 text-base font-semibold"
+          />
+          <button type="submit" className="h-12 rounded-r-2xl border-l border-border px-4 text-sm font-semibold text-primary">
+            Go
+          </button>
+        </form>
+        <Link
+          href={href({ venue: venue.id, date: step(1), view, court: courtParam })}
+          aria-label={`Next ${view}`}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-light text-2xl font-bold text-primary hover:bg-sea"
+        >
+          ›
+        </Link>
+        {!atToday && (
+          <Link
+            href={href({ venue: venue.id, date: today, view, court: courtParam })}
+            className="px-2 text-base font-bold text-primary underline underline-offset-4"
           >
-            ← Previous {view}
-          </LinkButton>
-          {!atToday && (
-            <LinkButton href={href({ venue: venue.id, date: today, view, court: courtParam })} variant="ghost">
-              Today
-            </LinkButton>
+            Today
+          </Link>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-2xl font-bold">{allCourts ? "All courts" : court.name}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-booked-soft px-3 py-1 text-base font-bold text-booked">
+            {counts.confirmed} {counts.confirmed === 1 ? "booking" : "bookings"}
+          </span>
+          {counts.pending > 0 && (
+            <span className="rounded-full bg-pending-soft px-3 py-1 text-base font-bold text-pending">
+              {counts.pending} waiting for you
+            </span>
           )}
-          <LinkButton
-            href={href({ venue: venue.id, date: step(1), view, court: courtParam })}
-            variant="secondary"
-          >
-            Next {view} →
-          </LinkButton>
-        </nav>
+          {counts.openPlay > 0 && (
+            <span className="rounded-full bg-openplay-soft px-3 py-1 text-base font-bold text-openplay">
+              {counts.openPlay} Open Play
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-muted">
+          {title} · {venue.name}
+        </p>
       </div>
 
       {view === "month" ? (

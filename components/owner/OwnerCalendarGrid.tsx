@@ -3,6 +3,7 @@ import { cn } from "@/lib/cn";
 import { PAYMENT_STATUS_LABELS } from "@/lib/bookings/status";
 import { cellKind, visibleHours, type CellKind, type GridCell, type GridColumn } from "@/lib/owner/calendar";
 import { hour12, peso } from "@/lib/schedule";
+import { formatManila } from "@/lib/time";
 
 const KIND_CLASS: Record<CellKind, string> = {
   booking: "bg-booked-soft text-booked hover:ring-2 hover:ring-inset hover:ring-booked/50",
@@ -18,12 +19,12 @@ const KIND_CLASS: Record<CellKind, string> = {
 
 export const OWNER_CALENDAR_LEGEND: Array<{ kind: CellKind; label: string; mark: string }> = [
   { kind: "booking", label: "Booked", mark: "●" },
-  { kind: "external", label: "Reserved outside the app", mark: "■" },
-  { kind: "pending", label: "Request (respond now)", mark: "!" },
+  { kind: "external", label: "Outside app", mark: "■" },
+  { kind: "pending", label: "Request", mark: "!" },
   { kind: "open_play", label: "Open Play", mark: "◆" },
   { kind: "closed", label: "Closed", mark: "✕" },
-  { kind: "available", label: "Open, ₱/hour", mark: "" },
-  { kind: "unavailable", label: "Not bookable yet", mark: "–" },
+  { kind: "available", label: "Open", mark: "" },
+  { kind: "unavailable", label: "Not bookable", mark: "–" },
   { kind: "outside", label: "Outside hours", mark: "" },
 ];
 
@@ -52,18 +53,33 @@ function describe(c: GridCell, kind: CellKind): string {
   }
 }
 
+const BAR_CLASS: Partial<Record<CellKind, string>> = {
+  booking: "border-booked",
+  external: "border-booked",
+  pending: "border-yellow-500",
+  open_play: "border-accent",
+};
+
+const MARK: Partial<Record<CellKind, string>> = { booking: "●", external: "■", pending: "!", open_play: "◆" };
+
+function timeRange(startsAt: string, endsAt: string): string {
+  return `${formatManila(new Date(startsAt), "h:mm a")} – ${formatManila(new Date(endsAt), "h:mm a")}`;
+}
+
 function CellBody({ c, kind }: { c: GridCell; kind: CellKind }) {
   const b = c.booking;
   if (b) {
-    if (!c.isBookingStart) return <span aria-hidden="true" className="block h-full border-l-2 border-current/40 pl-1 text-xs opacity-70">↳</span>;
+    if (!c.isBookingStart) return <span aria-hidden="true" className="block h-full pl-2 text-xs opacity-70">↳</span>;
     return (
-      <span className="block min-w-0 leading-tight">
-        <span className="block truncate text-xs font-semibold">
-          {kind === "pending" ? "! " : kind === "open_play" ? "◆ " : kind === "external" ? "■ " : ""}
-          {b.playerName ?? "Player"}
+      <span className="flex min-w-0 items-start gap-2 leading-tight">
+        <span aria-hidden="true" className="w-3 shrink-0 pt-0.5 text-center text-xs font-bold">
+          {MARK[kind]}
         </span>
-        <span className="block truncate text-[11px] opacity-80">
-          {kind === "pending" ? "Request" : kind === "open_play" ? "Open Play" : kind === "external" ? "Outside app" : PAYMENT_STATUS_LABELS[b.paymentStatus]}
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-bold">
+            {kind === "open_play" ? "Open Play" : (b.playerName ?? "Player")}
+          </span>
+          <span className="block truncate text-xs opacity-80">{timeRange(b.startsAt, b.endsAt)}</span>
         </span>
       </span>
     );
@@ -84,20 +100,20 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
   const template = `4.5rem repeat(${columns.length}, minmax(8.5rem, 1fr))`;
 
   return (
-    <div className="max-h-[70vh] overflow-auto rounded-card border border-border bg-surface">
+    <div className="max-h-[70vh] overflow-auto rounded-2xl border border-border bg-surface shadow-sm">
       <div role="table" aria-label="Schedule" className="grid min-w-max text-sm" style={{ gridTemplateColumns: template }}>
         <div role="row" className="contents">
-          <div role="columnheader" className="sticky left-0 top-0 z-20 border-b border-border bg-surface px-2 py-2 text-xs text-muted">
+          <div role="columnheader" className="sticky left-0 top-0 z-20 bg-primary-dark px-4 py-3 font-semibold text-white">
             Time
           </div>
           {columns.map((col) => (
             <div
               key={col.key}
               role="columnheader"
-              className="sticky top-0 z-10 border-b border-l border-border bg-surface px-2 py-2"
+              className="sticky top-0 z-10 border-l border-white/20 bg-primary-dark px-4 py-3 text-white"
             >
               <span className="block truncate font-semibold">{col.label}</span>
-              {col.sublabel && <span className="block truncate text-xs text-muted">{col.sublabel}</span>}
+              {col.sublabel && <span className="block truncate text-xs text-white/70">{col.sublabel}</span>}
             </div>
           ))}
         </div>
@@ -109,8 +125,8 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
               <div
                 role="rowheader"
                 className={cn(
-                  "sticky left-0 z-10 border-b border-border bg-surface px-2 py-1 text-xs tabular-nums",
-                  isNow ? "font-semibold text-primary" : "text-muted",
+                  "sticky left-0 z-10 flex flex-col justify-center border-b border-border bg-surface px-4 py-1 text-sm tabular-nums",
+                  isNow ? "font-bold text-primary" : "font-bold text-text",
                 )}
               >
                 {hour12(hour)}
@@ -120,18 +136,32 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
                 const c = col.cells[hour];
                 const kind = cellKind(c);
                 const label = `${col.label}${col.sublabel ? `, ${col.sublabel}` : ""}, ${describe(c, kind)}`;
+                const hasBooking = !!c.booking;
                 const className = cn(
-                  "flex min-h-12 items-center border-b border-l border-border px-2 py-1",
-                  KIND_CLASS[kind],
+                  "flex min-h-14 items-stretch border-b border-l border-border",
+                  hasBooking ? "bg-surface p-1.5" : cn("items-center px-3 py-1", KIND_CLASS[kind]),
                   c.slotStart === nowSlot && "outline outline-2 -outline-offset-2 outline-primary",
+                );
+                const inner = cn(
+                  "flex w-full items-center rounded-xl border-l-4 px-3 py-2",
+                  KIND_CLASS[kind],
+                  BAR_CLASS[kind],
                 );
                 return c.booking && !c.booking.isExternal ? (
                   <Link key={col.key} role="cell" href={`/owner/bookings/${c.booking.id}`} aria-label={label} className={className}>
-                    <CellBody c={c} kind={kind} />
+                    <span className={inner}>
+                      <CellBody c={c} kind={kind} />
+                    </span>
                   </Link>
                 ) : (
                   <div key={col.key} role="cell" aria-label={label} className={className}>
-                    <CellBody c={c} kind={kind} />
+                    {hasBooking ? (
+                      <span className={inner}>
+                        <CellBody c={c} kind={kind} />
+                      </span>
+                    ) : (
+                      <CellBody c={c} kind={kind} />
+                    )}
                   </div>
                 );
               })}
@@ -145,21 +175,24 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
 
 export function OwnerCalendarLegend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted" aria-label="Legend">
-      {OWNER_CALENDAR_LEGEND.map((l) => (
-        <li key={l.kind} className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "inline-flex h-5 w-6 items-center justify-center rounded border border-border text-[10px] font-bold",
-              KIND_CLASS[l.kind],
-            )}
-          >
-            {l.mark}
-          </span>
-          {l.label}
-        </li>
-      ))}
-    </ul>
+    <section aria-label="Legend" className="space-y-2">
+      <h3 className="text-base font-bold">Status</h3>
+      <ul className="flex flex-wrap gap-2 text-sm text-text">
+        {OWNER_CALENDAR_LEGEND.map((l) => (
+          <li key={l.kind} className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 shadow-sm">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-flex h-6 w-7 items-center justify-center rounded-full border border-border text-xs font-bold",
+                KIND_CLASS[l.kind],
+              )}
+            >
+              {l.mark}
+            </span>
+            {l.label}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
