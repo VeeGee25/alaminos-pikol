@@ -189,6 +189,25 @@ export async function getOwnerWeekCounts(ownerId: string, weekStart: string): Pr
   );
 }
 
+/** All-time count of live bookings and sheet reservations across the owner's courts. */
+export async function getOwnerTotalBookings(ownerId: string): Promise<number> {
+  const supabase = await createClient();
+  const [app, sheet] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select("id, court:courts!inner(venue:venues!inner(owner_id))", { count: "exact", head: true })
+      .eq("court.venue.owner_id", ownerId)
+      .in("status", LIVE_STATUSES),
+    supabase
+      .from("external_reservations")
+      .select("id, court:courts!inner(venue:venues!inner(owner_id))", { count: "exact", head: true })
+      .eq("court.venue.owner_id", ownerId),
+  ]);
+  if (app.error) throw app.error;
+  if (sheet.error) throw sheet.error;
+  return (app.count ?? 0) + (sheet.count ?? 0);
+}
+
 /** Live bookings and sheet reservations that overlap today (Manila), across all the owner's courts, earliest first. */
 export async function getOwnerToday(ownerId: string): Promise<OwnerListItem[]> {
   const supabase = await createClient();

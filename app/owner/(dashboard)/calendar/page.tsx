@@ -114,6 +114,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
   const atToday = view === "month" ? date.slice(0, 7) === today.slice(0, 7) : date === today;
 
   const counts = countBookings(columns);
+  const total = counts.confirmed + counts.pending + counts.openPlay;
   const now = new Date();
   const nowSlot = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000).toISOString();
   const title =
@@ -232,8 +233,13 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         <h2 className="text-2xl font-bold">{allCourts ? "All courts" : court.name}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-booked-soft px-3 py-1 text-base font-bold text-booked">
-            {counts.confirmed} {counts.confirmed === 1 ? "booking" : "bookings"}
+            {total} total {total === 1 ? "booking" : "bookings"}
           </span>
+          {counts.confirmed > 0 && (
+            <span className="rounded-full border border-border bg-surface px-3 py-1 text-base font-semibold text-text">
+              {counts.confirmed} booked
+            </span>
+          )}
           {counts.pending > 0 && (
             <span className="rounded-full bg-pending-soft px-3 py-1 text-base font-bold text-pending">
               {counts.pending} waiting for you

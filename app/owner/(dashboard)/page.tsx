@@ -10,7 +10,7 @@ import { Icon } from "@/components/layout/Icon";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenues } from "@/lib/venues/queries";
-import { getOwnerBookings, getOwnerToday, getOwnerWeekCounts } from "@/lib/bookings/queries";
+import { getOwnerBookings, getOwnerToday, getOwnerTotalBookings, getOwnerWeekCounts } from "@/lib/bookings/queries";
 import { getOwnerPaymentSummary } from "@/lib/payments/queries";
 import { countUnreplied, getOwnerReviews } from "@/lib/reviews/queries";
 import { Stars } from "@/components/reviews/ReviewBits";
@@ -31,7 +31,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
   const { decided, week } = await searchParams;
   const lastWeek = week === "last";
   const monday = startOfManilaWeek(new Date());
-  const [venues, requests, today, payments, recentReviews, unreplied, thisCounts, lastCounts] = await Promise.all([
+  const [venues, requests, today, payments, recentReviews, unreplied, thisCounts, lastCounts, totalBookings] = await Promise.all([
     getOwnerVenues(userId),
     getOwnerBookings(userId, "requests"),
     getOwnerToday(userId),
@@ -40,6 +40,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
     countUnreplied(userId),
     getOwnerWeekCounts(userId, monday),
     getOwnerWeekCounts(userId, addDaysToDateString(monday, -7)),
+    getOwnerTotalBookings(userId),
   ]);
   const sheetAccount = serviceAccount();
   const now = new Date();
@@ -59,7 +60,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
       <LiveBookings alertOnRequest />
       <DecidedBanner value={decided} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Stat
           href="/owner/bookings"
           icon="bell"
@@ -75,6 +76,13 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
           label="Bookings Today"
           value={today.length}
           note={`${sum(thisCounts)} this week`}
+        />
+        <Stat
+          href="/owner/bookings?tab=upcoming"
+          icon="chart"
+          label="Total Bookings"
+          value={totalBookings}
+          note="All time"
         />
         <Stat
           href="/owner/payments"
