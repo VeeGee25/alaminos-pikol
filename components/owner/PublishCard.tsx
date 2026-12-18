@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useOptimistic } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/auth/actions";
 import { setVenuePublished } from "@/lib/owner/actions";
@@ -65,7 +65,13 @@ export function PublishCard({
   suspended: boolean;
   checklist: ChecklistItem[];
 }) {
-  const [state, action] = useActionState<FormState, FormData>(setVenuePublished, {});
+  const [state, formAction] = useActionState<FormState, FormData>(setVenuePublished, {});
+  // Flip the switch immediately; it settles to the saved value (or reverts on error) when the action ends.
+  const [shown, setShown] = useOptimistic(published);
+  async function action(fd: FormData) {
+    setShown(fd.get("publish") === "true");
+    await formAction(fd);
+  }
   const ready = checklist.every((c) => !c.required || c.done);
   const live = published && !suspended;
   const todo = checklist.filter((c) => !c.done);
@@ -95,9 +101,9 @@ export function PublishCard({
         </div>
         <form action={action} className="flex items-center gap-3">
           <input type="hidden" name="venue_id" value={venueId} />
-          <input type="hidden" name="publish" value={published ? "false" : "true"} />
-          <span className="text-sm font-semibold">{published ? "Published" : "Draft"}</span>
-          <Switch on={published} disabled={suspended || (!published && !ready)} />
+          <input type="hidden" name="publish" value={shown ? "false" : "true"} />
+          <span className="text-sm font-semibold">{shown ? "Published" : "Draft"}</span>
+          <Switch on={shown}disabled={suspended || (!published && !ready)} />
         </form>
       </div>
       <FormMessages state={state} />
