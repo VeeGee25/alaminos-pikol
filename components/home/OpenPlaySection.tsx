@@ -74,11 +74,11 @@ export function OpenPlaySection() {
             Whether you come with a group or on your own, you can join open slots in active games. Pick a session, pay your
             share to the host, and just show up.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <LinkButton href="/open-play" variant="accent" size="lg" className="sm:px-10">
+          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
+            <LinkButton href="/open-play" variant="accent" size="lg" className="w-full justify-center text-center sm:w-64">
               Browse Open Play
             </LinkButton>
-            <LinkButton href="/bookings" variant="outline-light" size="lg" className="sm:px-10">
+            <LinkButton href="/bookings" variant="outline-light" size="lg" className="w-full justify-center text-center sm:w-64">
               Host a Session
             </LinkButton>
           </div>
