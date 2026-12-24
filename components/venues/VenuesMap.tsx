@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/layout/Icon";
 import { LinkButton } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -30,11 +30,33 @@ export interface MapVenue {
 export function VenuesMap({ venues, showList = true, className }: { venues: MapVenue[]; showList?: boolean; className?: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = venues.find((v) => v.id === selectedId) ?? null;
+  // Leaflet is only fetched once the map is close to the viewport.
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "400px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
 
   return (
     <div className={cn("grid gap-4", showList && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
-      <div className={cn("relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border", className)} role="region" aria-label="Map of venues">
-        <AllVenuesLeaflet venues={venues} selectedId={selectedId} onSelect={setSelectedId} />
+      <div className={cn("relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border", className)} role="region" aria-label="Map of venues" ref={mapRef}>
+        {near ? (
+          <AllVenuesLeaflet venues={venues} selectedId={selectedId} onSelect={setSelectedId} />
+        ) : (
+          <div className="h-full w-full animate-pulse bg-border/50" />
+        )}
         {selected && (
           <div className="absolute inset-x-3 bottom-3 z-10 sm:left-auto sm:w-80">
             <article aria-live="polite" className="overflow-hidden rounded-card border border-border bg-surface shadow-xl">

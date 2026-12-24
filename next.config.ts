@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // Dev only: let phones on the local network load dev JS (hydration) via this PC's LAN IP.
   allowedDevOrigins: ["192.168.100.234"],
   cacheComponents: true,
+  // Inline the (small, Tailwind) CSS so it no longer blocks first render.
+  experimental: { inlineCss: true },
   async headers() {
     return [
       {
