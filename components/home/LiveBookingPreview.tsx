@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LinkButton } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { hoursLabel } from "@/lib/bookings/status";
@@ -21,7 +21,7 @@ import { cn } from "@/lib/cn";
 import type { FeaturedCourts } from "@/lib/home/queries";
 import { cellStatusLabel, dayCells, dayTabs, defaultDay, rateBands } from "@/lib/home/preview";
 import { hour12, peso } from "@/lib/schedule";
-import { createClient } from "@/lib/supabase/client";
+import type { createClient } from "@/lib/supabase/client";
 import { manilaDateString } from "@/lib/time";
 
 const busyStyles: Partial<Record<CellState, string>> = {
@@ -45,7 +45,30 @@ function Swatch({ className }: { className: string }) {
  */
 export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
   const { courts } = data;
-  const supabase = useMemo(() => createClient(), []);
+  // The server already sent the first week; the Supabase client (large) is only
+  // fetched once the card is near the viewport, for live updates.
+  const sectionRef = useRef<HTMLElement>(null);
+  const [supabase, setSupabase] = useState<ReturnType<typeof createClient> | null>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    let cancelled = false;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        void import("@/lib/supabase/client").then((m) => {
+          if (!cancelled) setSupabase(m.createClient());
+        });
+      },
+      { rootMargin: "400px" },
+    );
+    io.observe(el);
+    return () => {
+      cancelled = true;
+      io.disconnect();
+    };
+  }, []);
   const pickerId = useId();
 
   const [courtId, setCourtId] = useState(courts[0].id);
@@ -60,6 +83,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
 
   // (Re)load the week for the chosen court: on change, on every live update, and each minute.
   useEffect(() => {
+    if (!supabase) return;
     let ignore = false;
     supabase
       .rpc("get_court_week", { p_court_id: courtId, p_week_start: manilaDateString(new Date()) })
@@ -78,6 +102,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
   }, [supabase, courtId, reloadKey]);
 
   useEffect(() => {
+    if (!supabase) return;
     const channel = supabase
       .channel(`court:${courtId}`)
       .on("broadcast", { event: "slots_changed" }, () => setReloadKey((k) => k + 1))
@@ -119,6 +144,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Book a court"
       className="relative mx-auto w-full max-w-md overflow-hidden rounded-card bg-gradient-to-br from-primary via-primary-dark to-primary-deep p-5 text-white shadow-2xl shadow-primary/30 ring-2 ring-accent/70 lg:max-w-none"
     >
