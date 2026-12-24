@@ -141,22 +141,16 @@ export function PickleballScroll() {
         console.warn("Pickleball effect unavailable", error);
       }
     };
-    // Three.js is heavy and the ball only appears below the hero: fetch it on the
-    // first scroll/touch (or after a long idle) so it stays off the initial load.
+    // Three.js is heavy and the ball only appears below the hero, so it is only
+    // fetched (and the scene built) once the visitor actually scrolls.
     let started = false;
     const startLoad = () => {
       if (started) return;
       started = true;
-      cleanupTriggers();
+      window.removeEventListener("scroll", startLoad);
       void load();
     };
-    const triggers = ["scroll", "pointerdown", "keydown", "touchstart"] as const;
-    const fallback = window.setTimeout(startLoad, 10_000);
-    function cleanupTriggers() {
-      window.clearTimeout(fallback);
-      for (const t of triggers) window.removeEventListener(t, startLoad);
-    }
-    for (const t of triggers) window.addEventListener(t, startLoad, { passive: true, once: true });
+    window.addEventListener("scroll", startLoad, { passive: true });
     if (window.scrollY > 0) startLoad();
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -164,7 +158,7 @@ export function PickleballScroll() {
 
     return () => {
       disposed = true;
-      cleanupTriggers();
+      window.removeEventListener("scroll", startLoad);
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       window.removeEventListener("scroll", onScroll);

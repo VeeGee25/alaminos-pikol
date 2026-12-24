@@ -224,9 +224,10 @@ export function ParallaxScene({ className }: { className?: string }) {
     >
       <div className="absolute" style={stageStyle}>
         {SCENE_LAYERS.map((layer, i) => (
-          // eslint-disable-next-line @next/next/no-img-element -- pre-sized static WebP layers; must share one exact box
-          <img
-            key={layer.id}
+          <picture key={layer.id} style={{ display: "contents" }}>
+            {/* Phones render the stage ~1100px wide: a smaller file is plenty and loads much faster. */}
+            <source media="(max-width: 767px)" srcSet={layer.src.replace(".webp", "-sm.webp")} type="image/webp" />
+            <img
             ref={(el) => {
               layerRefs.current[i] = el;
             }}
@@ -256,6 +257,7 @@ export function ParallaxScene({ className }: { className?: string }) {
                   }
             }
           />
+          </picture>
         ))}
       </div>
     </div>

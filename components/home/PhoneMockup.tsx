@@ -23,7 +23,8 @@ export function PhoneMockup() {
   useEffect(() => {
     let cancelled = false;
     let unmount: (() => void) | undefined;
-    // Load three.js only when the section is getting close.
+    // Load three.js only when the section is about to scroll into view (it sits just below the hero,
+    // so a bigger margin would pull it into the initial load).
     const near = new IntersectionObserver(
       async ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -45,7 +46,7 @@ export function PhoneMockup() {
           // No WebGL: the CSS phone stays.
         }
       },
-      { rootMargin: "600px" },
+      { rootMargin: "100px" },
     );
     near.observe(root.current!);
     return () => {
