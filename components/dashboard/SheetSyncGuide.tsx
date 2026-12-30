@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/layout/Icon";
 import { Card } from "@/components/ui/Card";
+import { CopyEmail } from "@/components/ui/CopyEmail";
 import { ADMIN_SHEET_EMAIL } from "@/lib/sheets/prompt";
 
 type Audience = "owner" | "admin";
@@ -34,7 +35,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
  */
 export function SheetSyncGuide({ audience, serviceEmail }: { audience: Audience; serviceEmail: string | null }) {
   const email = serviceEmail ? (
-    <span className="break-all font-semibold text-text">{serviceEmail}</span>
+    <CopyEmail email={serviceEmail} />
   ) : (
     "the service account email shown in the Google Sheet section"
   );
@@ -93,7 +94,7 @@ export function SheetSyncGuide({ audience, serviceEmail }: { audience: Audience;
             </ol>
             <p className="rounded-xl border border-border p-3 text-sm text-muted">
               <b className="text-text">Already have a schedule?</b> We can move it in for you. Also share the sheet with{" "}
-              <span className="break-all font-semibold text-text">{ADMIN_SHEET_EMAIL}</span> as an <b>Editor</b>
+              <CopyEmail email={ADMIN_SHEET_EMAIL} /> as an <b>Editor</b>
               {audience === "owner" ? " and tell us." : ", then open the venue's sheet page under Venues."}
             </p>
           </section>

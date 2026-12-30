@@ -8,6 +8,7 @@ import { EditorSection } from "@/components/owner/EditorSection";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { SheetSync } from "@/components/owner/SheetSync";
 import { Alert } from "@/components/ui/Alert";
+import { CopyEmail } from "@/components/ui/CopyEmail";
 import { requireRole } from "@/lib/auth/guards";
 import { serviceAccount } from "@/lib/sheets/google";
 import { ADMIN_SHEET_EMAIL, chatGptPrompt } from "@/lib/sheets/prompt";
@@ -51,8 +52,8 @@ async function AdminSheetContent({ params }: PageProps<"/admin/venues/[id]/sheet
             <div className="space-y-3">
               <p className="text-sm">
                 Ask the owner to share their sheet as an <b>Editor</b> with both{" "}
-                <span className="break-all font-semibold">{account.client_email}</span> (the app) and{" "}
-                <span className="break-all font-semibold">{ADMIN_SHEET_EMAIL}</span> (so ChatGPT can fill it in). Then paste their link
+                <CopyEmail email={account.client_email} /> (the app) and{" "}
+                <CopyEmail email={ADMIN_SHEET_EMAIL} /> (so ChatGPT can fill it in). Then paste their link
                 here.
               </p>
               <SheetSync venueId={venue.id} link={link} serviceEmail={account.client_email} />

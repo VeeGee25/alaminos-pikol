@@ -14,6 +14,7 @@ import { formatManila } from "@/lib/time";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { CopyEmail } from "@/components/ui/CopyEmail";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Field } from "@/components/ui/Field";
 import { sheetLinkSchema } from "@/lib/validators/forms";
@@ -145,7 +146,7 @@ export function SheetSync({
 }) {
   const share = (
     <>
-      Share your sheet with <span className="break-all font-semibold">{serviceEmail}</span> as an <b>Editor</b>.
+      Share your sheet with <CopyEmail email={serviceEmail} /> as an <b>Editor</b>.
     </>
   );
 
@@ -156,7 +157,7 @@ export function SheetSync({
         {helperEmail && (
           <p className="text-sm text-muted">
             Already have a schedule? We can move it in for you. Also share the sheet with{" "}
-            <span className="break-all font-semibold">{helperEmail}</span> as an Editor and tell us.
+            <CopyEmail email={helperEmail} /> as an Editor and tell us.
           </p>
         )}
         <ActionForm action={connectSheet} venueId={venueId} label="Connect sheet" busy="Connecting…">
