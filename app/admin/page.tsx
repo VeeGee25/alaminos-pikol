@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ActivityList } from "@/components/admin/ActivityList";
 import { BookingTrend } from "@/components/dashboard/BookingTrend";
 import { MoreLink, PanelHeader, QuickActions, Stat, WeekToggle } from "@/components/dashboard/DashboardBits";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import { Icon, type IconName } from "@/components/layout/Icon";
-import { Badge } from "@/components/ui/Badge";
+import type { IconName } from "@/components/layout/Icon";
 import { Card } from "@/components/ui/Card";
-import { getAdminDashboard, type Activity } from "@/lib/admin/dashboard";
+import { getAdminDashboard } from "@/lib/admin/dashboard";
 import { getAdminOverview } from "@/lib/admin/queries";
 import { weekChange } from "@/lib/admin/trend";
 import { requireRole } from "@/lib/auth/guards";
-import { effectiveStatus, statusLabel, statusTone } from "@/lib/bookings/status";
 import { cn } from "@/lib/cn";
 import { APP_NAME } from "@/lib/config";
-import { formatManila, manilaDateString } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { SheetSyncGuide } from "@/components/dashboard/SheetSyncGuide";
 import { serviceAccount } from "@/lib/sheets/google";
@@ -31,8 +29,6 @@ const TABS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/admin/stats", label: "Reports", icon: "chart" },
 ];
 
-const ACTIVITY_ICON: Record<Activity["kind"], IconName> = { booking: "calendar", user: "user", review: "star" };
-
 function Sparkline({ values }: { values: number[] }) {
   const max = Math.max(1, ...values);
   const points = values.map((v, i) => `${(i / (values.length - 1)) * 80},${34 - (v / max) * 30}`).join(" L");
@@ -42,11 +38,6 @@ function Sparkline({ values }: { values: number[] }) {
       <path d={`M${points}`} fill="none" strokeWidth={2} strokeLinejoin="round" className="stroke-leaf" />
     </svg>
   );
-}
-
-function when(at: string): string {
-  const today = manilaDateString(new Date()) === manilaDateString(at);
-  return today ? `Today, ${formatManila(at, "h:mm a")}` : formatManila(at, "MMM d, h:mm a");
 }
 
 async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
@@ -116,31 +107,9 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
 
         <Card>
           <PanelHeader title="Recent Activity" icon="bell">
-            <MoreLink href="/admin/bookings">View All</MoreLink>
+            <MoreLink href="/admin/activity">View All</MoreLink>
           </PanelHeader>
-          {d.activity.length === 0 ? (
-            <p className="text-sm text-muted">Nothing has happened yet.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {d.activity.map((a) => {
-                const status = a.status && effectiveStatus(a.status.status, a.status.respondBy);
-                return (
-                  <li key={`${a.kind}-${a.id}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-light/60 text-primary">
-                      <Icon name={ACTIVITY_ICON[a.kind]} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{a.title}</p>
-                      <p className="truncate text-xs text-muted">
-                        {a.detail} · {when(a.at)}
-                      </p>
-                    </div>
-                    {status && <Badge tone={statusTone(status)}>{statusLabel(status, "owner")}</Badge>}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <ActivityList items={d.activity} />
         </Card>
       </div>
 

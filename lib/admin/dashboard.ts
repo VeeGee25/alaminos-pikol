@@ -1,6 +1,5 @@
 import "server-only";
-import { displayEmail } from "@/lib/claims/placeholder";
-
+import { getAdminActivity, type Activity } from "@/lib/admin/activity";
 import { LIVE_STATUSES, type BookingStatus } from "@/lib/bookings/status";
 import { createClient } from "@/lib/supabase/server";
 import { addDaysToDateString, manilaDateHourToUtc, manilaDateString, startOfManilaWeek, weekDates } from "@/lib/time";
@@ -115,15 +114,6 @@ export async function getAdminBookings({
   return { rows: matches.slice((current - 1) * pageSize, current * pageSize), total: matches.length, page: current };
 }
 
-export interface Activity {
-  id: string;
-  kind: "booking" | "user" | "review";
-  title: string;
-  detail: string;
-  at: string;
-  status?: { status: BookingStatus; respondBy: string | null };
-}
-
 export interface AdminDashboard {
   /** Live bookings per day, Monday first. */
   thisWeek: number[];
@@ -165,7 +155,7 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       }),
     );
 
-  const [thisWeek, lastWeek, newUsers, courts, todays, sheetTodays, bookings, users, reviews] = await Promise.all([
+  const [thisWeek, lastWeek, newUsers, courts, todays, sheetTodays, activity] = await Promise.all([
     perDay(monday),
     perDay(addDaysToDateString(monday, -7)),
     supabase.from("profiles").select("id", HEAD).is("deleted_at", null).gte("created_at", midnight(monday)),
@@ -186,50 +176,11 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       .select("court_id, starts_at, ends_at")
       .gte("starts_at", midnight(today))
       .lt("starts_at", nextMidnight(today)),
-    supabase.from("bookings").select(BOOKING_SELECT).order("created_at", { ascending: false }).limit(4),
-    supabase.rpc("admin_list_users", { p_limit: 4 }),
-    supabase
-      .from("reviews")
-      .select("id, rating, created_at, venue:venues!inner(name)")
-      .order("created_at", { ascending: false })
-      .limit(4),
+    getAdminActivity(1, 4),
   ]);
-  for (const r of [newUsers, courts, todays, sheetTodays, bookings, users, reviews]) if (r.error) throw r.error;
+  for (const r of [newUsers, courts, todays, sheetTodays]) if (r.error) throw r.error;
 
   const rows = [...(todays.data ?? []), ...(sheetTodays.data ?? [])];
-  const recentReviews = (reviews.data ?? []) as unknown as Array<{
-    id: string;
-    rating: number;
-    created_at: string;
-    venue: { name: string };
-  }>;
-  const activity: Activity[] = [
-    ...((bookings.data ?? []) as unknown as AdminBooking[]).map((b) => ({
-      id: b.id,
-      kind: "booking" as const,
-      title: `New booking by ${b.player?.full_name ?? "a player"}`,
-      detail: `${b.court.venue.name} · ${b.court.name}`,
-      at: b.created_at,
-      status: { status: b.status, respondBy: b.respond_by },
-    })),
-    ...(users.data ?? []).map((u) => ({
-      id: u.id,
-      kind: "user" as const,
-      title: "New user registered",
-      detail: displayEmail(u.email),
-      at: u.created_at,
-    })),
-    ...recentReviews.map((r) => ({
-      id: r.id,
-      kind: "review" as const,
-      title: `${r.rating}-star review submitted`,
-      detail: r.venue.name,
-      at: r.created_at,
-    })),
-  ]
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-    .slice(0, 4);
-
   return {
     thisWeek,
     lastWeek,
@@ -241,6 +192,6 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       upcoming: rows.filter((r) => Date.parse(r.starts_at) > now.getTime()).length,
       completed: rows.filter((r) => Date.parse(r.ends_at) <= now.getTime()).length,
     },
-    activity,
+    activity: activity.rows,
   };
 }
