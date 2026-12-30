@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Checkbox } from "@/components/ui/Checkbox";
+import { Toggle } from "@/components/ui/Toggle";
 import { setShake, shakeEnabled, shakeSupported, subscribeShake } from "@/lib/reports/shake";
 
 const never = () => false;
@@ -15,7 +15,7 @@ export function ShakeToggle() {
 
   return (
     <div className="space-y-1">
-      <Checkbox
+      <Toggle
         label="Shake your phone to report a problem"
         checked={enabled}
         onChange={async (e) => {

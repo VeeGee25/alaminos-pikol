@@ -7,7 +7,7 @@ import { emailNotificationsEnabled } from "@/lib/env";
 import { isIos, usePushSubscription, type PushState } from "@/lib/notifications/push-client";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
+import { Toggle } from "@/components/ui/Toggle";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Icon } from "@/components/layout/Icon";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -50,7 +50,7 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
       <form action={action} className="space-y-1">
         <FormMessages state={state} />
         {emailNotificationsEnabled ? (
-          <Checkbox
+          <Toggle
             name="email_enabled"
             defaultChecked={emailEnabled}
             label="Email"
@@ -60,7 +60,7 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
           // Email isn't set up: hide the choice but keep the saved one for when it is.
           <input type="hidden" name="email_enabled" value={emailEnabled ? "on" : ""} />
         )}
-        <Checkbox
+        <Toggle
           name="push_enabled"
           defaultChecked={pushEnabled}
           label="Push notifications"

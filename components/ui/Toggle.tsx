@@ -1,0 +1,25 @@
+import type { InputHTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/cn";
+
+/** Large-tap-target on/off switch with a label. A checkbox underneath, so forms submit it the same way. */
+export function Toggle({
+  label,
+  hint,
+  className,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: string }) {
+  return (
+    <label className={cn("flex min-h-11 cursor-pointer items-start justify-between gap-3 rounded-xl py-2", className)}>
+      <span className="text-sm">
+        <span className="font-medium">{label}</span>
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-closed/40 transition-colors before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-surface before:shadow before:transition-transform checked:bg-primary checked:before:translate-x-5"
+        {...props}
+      />
+    </label>
+  );
+}
