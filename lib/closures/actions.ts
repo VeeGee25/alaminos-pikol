@@ -11,7 +11,7 @@ import { manilaDateHourToUtc } from "@/lib/time";
 import { closureSchema } from "@/lib/validators/forms";
 
 export interface ClosureFormState extends FormState {
-  /** Bookings the closure would cancel; the form asks to confirm when > 0. */
+  /** Bookings the closure would cancel or cut short; the form asks to confirm when > 0. */
   conflicts?: number;
 }
 
@@ -21,7 +21,7 @@ function dbMessage(error: PostgrestError | null): string {
 }
 
 /**
- * Create a closure. First submit checks how many bookings it would cancel; if
+ * Create a closure. First submit checks how many bookings it would affect; if
  * any, the form shows the count and resubmits with confirm=1.
  */
 export async function createClosure(_prev: ClosureFormState, fd: FormData): Promise<ClosureFormState> {
@@ -62,8 +62,8 @@ export async function createClosure(_prev: ClosureFormState, fd: FormData): Prom
 
   const { data, error } = await supabase.rpc("create_closure", { ...args, p_reason: v.reason, p_note: v.note || undefined });
   if (error || !data) return { error: dbMessage(error) };
-  const result = data as { closures: number; cancelled: number };
-  redirect(`/owner/closures?created=${result.closures}&cancelled=${result.cancelled}`);
+  const result = data as { closures: number; cancelled: number; shortened: number };
+  redirect(`/owner/closures?created=${result.closures}&cancelled=${result.cancelled}&shortened=${result.shortened}`);
 }
 
 /** Remove a closure (all of its court rows). Cancelled bookings stay cancelled. */

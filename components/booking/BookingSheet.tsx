@@ -82,6 +82,8 @@ export function BookingSheet(props: Props) {
 
   const startsSoon = now !== null && new Date(startsAt).getTime() / 1000 - now < 30 * 60;
   const cutoffAt = new Date(new Date(startsAt).getTime() - props.cutoffHours * 3600_000);
+  // Booking this close to the start means the cancel window has already closed.
+  const windowClosed = props.cutoffHours > 0 && now !== null && cutoffAt.getTime() / 1000 < now;
 
   function submit() {
     if (!method) {
@@ -202,6 +204,10 @@ export function BookingSheet(props: Props) {
               ? "This venue doesn't allow cancellations. Once your booking is confirmed, it can't be cancelled in the app. You can still withdraw a request before the venue confirms it."
               : props.cutoffHours === 0
               ? "You can cancel in the app any time before your booking starts."
+              : windowClosed
+              ? `This booking starts in less than ${hoursLabel(props.cutoffHours)}, inside the venue's cancellation window, so it can't be cancelled in the app once confirmed.${
+                  startsSoon ? "" : " You can still withdraw the request before the venue confirms it."
+                } If something comes up, contact the venue.`
               : `You can cancel in the app until ${formatManila(cutoffAt, "EEE, MMM d, h a")} (${props.cutoffHours} ${
                   props.cutoffHours === 1 ? "hour" : "hours"
                 } before start). After that, contact the venue.`}

@@ -85,6 +85,14 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             {booking.cancel_note && `: ${booking.cancel_note}`}
           </Alert>
         )}
+        {(status === "accepted" || status === "auto_accepted") && booking.original_ends_at && (
+          <Alert tone="info">
+            {booking.closure_id ? "Ended early by a court closure" : "You ended this booking early"}
+            {booking.cancel_reason && ` · ${CANCEL_REASON_LABELS[booking.cancel_reason]}`}
+            {booking.cancel_note && `: ${booking.cancel_note}`}. Charged {peso(Number(booking.total_amount))} instead of{" "}
+            {peso(Number(booking.original_total))}.
+          </Alert>
+        )}
         {status === "cancelled_by_player" && booking.cancelled_at && (
           <Alert tone="info">The player cancelled on {formatManila(booking.cancelled_at, "MMM d, h:mm a")}.</Alert>
         )}
@@ -103,11 +111,12 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
         {cancellable && (
           <div className="space-y-2 border-t border-border pt-4">
             <p className="text-sm text-muted">
-              Need to cancel? The player sees your reason. To close the court for rain or maintenance, use{" "}
+              Need to cancel? The player sees your reason. A game in progress ends at the current hour and the hours
+              played stay charged. To close the court for rain or maintenance, use{" "}
               <Link href="/owner/closures" className="font-medium text-primary hover:underline">
                 Closures
               </Link>{" "}
-              instead; it cancels every booking in that time at once.
+              instead; it handles every booking in that time at once.
             </p>
             <OwnerCancelForm id={booking.id} />
           </div>

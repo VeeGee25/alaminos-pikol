@@ -78,6 +78,12 @@ export function OwnerBookingCard({ booking, now, returnTo }: { booking: OwnerBoo
           {booking.cancel_note && ` · ${booking.cancel_note}`}
         </p>
       )}
+      {(status === "accepted" || status === "auto_accepted") && booking.original_ends_at && booking.cancel_reason && (
+        <p className="text-sm text-muted">
+          Ended early: {CANCEL_REASON_LABELS[booking.cancel_reason]}
+          {booking.cancel_note && ` · ${booking.cancel_note}`}
+        </p>
+      )}
       {status === "rejected" && booking.rejection_reason && <p className="text-sm text-muted">Rejected: {booking.rejection_reason}</p>}
       {pending && <DecisionForm id={booking.id} returnTo={returnTo} />}
     </article>

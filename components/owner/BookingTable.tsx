@@ -48,6 +48,10 @@ function BookingRow({ item, now, returnTo }: { item: OwnerListItem; now: Date; r
     note = `${booking.closure_id ? "Closure" : "Cancelled"}: ${CANCEL_REASON_LABELS[booking.cancel_reason]}${booking.cancel_note ? ` · ${booking.cancel_note}` : ""}`;
   }
 
+  if ((status === "accepted" || status === "auto_accepted") && booking?.original_ends_at && booking.cancel_reason) {
+    note = `Ended early: ${CANCEL_REASON_LABELS[booking.cancel_reason]}${booking.cancel_note ? ` · ${booking.cancel_note}` : ""}`;
+  }
+
   const paid =
     booking && (status === "accepted" || status === "auto_accepted") && booking.payment_status !== "unpaid"
       ? PAYMENT_STATUS_LABELS[booking.payment_status]

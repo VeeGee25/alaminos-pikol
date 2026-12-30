@@ -23,11 +23,13 @@ import {
   playerCancelState,
   bookingTimeLabel,
   effectiveStatus,
+  hoursLabel,
 } from "@/lib/bookings/status";
 import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
 import { getSessionForBooking } from "@/lib/open-play/queries";
 import { reviewEligibility } from "@/lib/reviews/display";
 import { getMyReviewForVenue } from "@/lib/reviews/queries";
+import { peso } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
@@ -115,6 +117,19 @@ async function BookingDetail({ params, searchParams }: Props) {
             </p>
             {booking.cancel_note && <p className="mt-1">{booking.cancel_note}</p>}
             <p className="mt-1">You don&apos;t need to pay for a cancelled booking.</p>
+          </Alert>
+        )}
+        {live && booking.original_ends_at && (
+          <Alert tone="info">
+            <p className="font-semibold">
+              The venue ended this booking early
+              {booking.cancel_reason && ` · ${CANCEL_REASON_LABELS[booking.cancel_reason]}`}
+            </p>
+            {booking.cancel_note && <p className="mt-1">{booking.cancel_note}</p>}
+            <p className="mt-1">
+              You&apos;re charged {peso(Number(booking.total_amount))} for {hoursLabel(booking.hours)} instead of{" "}
+              {peso(Number(booking.original_total))}. If you already paid more, contact the venue about the difference.
+            </p>
           </Alert>
         )}
         {status === "cancelled_by_player" && booking.cancelled_at && (

@@ -181,12 +181,13 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
       {confirming ? (
         <div className="space-y-3">
           <Alert tone="warning">
-            This closure will cancel {state.conflicts} {state.conflicts === 1 ? "booking" : "bookings"}. Those players will see
-            your reason{note.trim() ? " and note" : ""}.
+            This closure affects {state.conflicts} {state.conflicts === 1 ? "booking" : "bookings"}. A game in progress ends
+            early and is charged only for the hours played; a booking with no hours played is cancelled. Those players will
+            see your reason{note.trim() ? " and note" : ""}.
           </Alert>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" name="confirm" value="1" variant="danger" disabled={pending}>
-              {pending ? "Closing…" : `Close and cancel ${state.conflicts} ${state.conflicts === 1 ? "booking" : "bookings"}`}
+              {pending ? "Closing…" : `Close courts (${state.conflicts} ${state.conflicts === 1 ? "booking" : "bookings"} affected)`}
             </Button>
             <Button variant="ghost" onClick={() => setDismissedFor(state)} disabled={pending}>
               Change details

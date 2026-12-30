@@ -46,7 +46,7 @@ function ClosureItem({ g, removable }: { g: ClosureGroup; removable: boolean }) 
       {g.note && <p className="text-sm">{g.note}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
-          {g.cancelledCount === 0 ? "No bookings were cancelled." : `${g.cancelledCount} ${g.cancelledCount === 1 ? "booking" : "bookings"} cancelled.`}
+          {g.cancelledCount === 0 ? "No bookings were affected." : `${g.cancelledCount} ${g.cancelledCount === 1 ? "booking" : "bookings"} affected.`}
         </p>
         {removable && <DeleteClosureButton ids={g.ids} />}
       </div>
@@ -56,20 +56,23 @@ function ClosureItem({ g, removable }: { g: ClosureGroup; removable: boolean }) 
 
 async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
   const { userId } = await requireRole("owner", "/owner/closures");
-  const { created, cancelled, removed } = await searchParams;
+  const { created, cancelled, shortened, removed } = await searchParams;
   const [venues, closures] = await Promise.all([getOwnerVenueCourts(userId), getOwnerClosures(userId)]);
   const withCourts = venues.filter((v) => v.courts.length > 0);
   const today = manilaDateString(new Date());
   const cancelledN = Number(cancelled ?? 0);
+  const shortenedN = Number(shortened ?? 0);
 
   return (
     <div className="space-y-6">
       {typeof created === "string" && (
         <Alert tone="success">
           Courts closed.{" "}
-          {cancelledN > 0
-            ? `${cancelledN} ${cancelledN === 1 ? "booking was" : "bookings were"} cancelled, and those players can see why.`
-            : "No bookings needed cancelling."}
+          {cancelledN > 0 &&
+            `${cancelledN} ${cancelledN === 1 ? "booking was" : "bookings were"} cancelled, and those players can see why. `}
+          {shortenedN > 0 &&
+            `${shortenedN} ${shortenedN === 1 ? "game in progress was" : "games in progress were"} ended early and charged only for the hours played.`}
+          {cancelledN + shortenedN === 0 && "No bookings needed changing."}
         </Alert>
       )}
 
@@ -79,7 +82,7 @@ async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
         id="close"
         icon="x"
         title="Close courts"
-        description="For rain, maintenance or a private event. Players can't book closed hours, and bookings already in that time are cancelled with your reason."
+        description="For rain, maintenance or a private event. Players can't book closed hours. Bookings in that time are cancelled with your reason; a game in progress is charged for the hours played."
       >
         {withCourts.length === 0 ? (
           <p className="text-sm text-muted">

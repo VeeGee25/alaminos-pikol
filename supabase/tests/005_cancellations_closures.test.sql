@@ -145,7 +145,7 @@ select is(
   2, 'the preview counts the bookings a closure would cancel');
 select is(
   public.create_closure('b5000000-0000-0000-0000-000000000001', null, pg_temp.h(47), pg_temp.h(51), 'rain', 'Typhoon signal'),
-  '{"closures": 2, "cancelled": 2}'::jsonb, 'a venue-wide closure covers every court and cancels overlapping bookings');
+  '{"closures": 2, "cancelled": 2, "shortened": 0}'::jsonb, 'a venue-wide closure covers every court and cancels overlapping bookings');
 select is((select status from public.bookings where court_id = 'c5000000-0000-0000-0000-000000000001' and starts_at = pg_temp.h(48) and booked_by = 'a5000000-0000-0000-0000-000000000004'),
   'cancelled_by_owner'::public.booking_status, 'an accepted booking in the closure is cancelled');
 select is(pg_temp.st('c5000000-0000-0000-0000-000000000002', pg_temp.h(49)), 'cancelled_by_owner'::public.booking_status,

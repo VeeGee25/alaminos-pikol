@@ -122,5 +122,8 @@ export async function ownerCancelBooking(_prev: FormState, fd: FormData): Promis
     refresh();
     return { error: dbMessage(error), values };
   }
-  redirect(`/owner/bookings/${parsed.data.id}?decided=cancelled`);
+  // A game in progress is cut short and stays confirmed instead of cancelled.
+  const { data: after } = await supabase.from("bookings").select("status").eq("id", parsed.data.id).maybeSingle();
+  const decided = after && after.status !== "cancelled_by_owner" ? "ended_early" : "cancelled";
+  redirect(`/owner/bookings/${parsed.data.id}?decided=${decided}`);
 }
