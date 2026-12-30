@@ -8,6 +8,7 @@ import { bookingTimeLabel } from "@/lib/bookings/status";
 import { SKILL_LABELS, pricePerPersonLabel } from "@/lib/open-play/display";
 import { listOpenPlay } from "@/lib/open-play/queries";
 import { CourtSurface } from "./CourtSurface";
+import { Eyebrow } from "./SectionHeading";
 
 /** The next public session with spots left. */
 async function NextSession() {
@@ -66,7 +67,7 @@ export function OpenPlaySection() {
       <Reveal>
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
         <div>
-          <p className="text-base font-bold uppercase tracking-wide text-accent">Open Play</p>
+          <Eyebrow inverse>Open Play</Eyebrow>
           <h2 id="openplay-title" className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">
             Open play, <span className="text-accent">for everyone.</span>
           </h2>
