@@ -31,10 +31,12 @@ export async function claimOwnerAccount(_prev: FormState, fd: FormData): Promise
   const { error: updateError } = await service.auth.admin.updateUserById(claim.userId, { email });
   // Auth reports a taken address as a plain server error, so the message covers both.
   if (updateError) {
+    console.error("claimOwnerAccount: update failed", { code: updateError.code, status: updateError.status, message: updateError.message });
     return { fieldErrors: { email: ["Couldn't use that email. It may already have an account: try another."] }, values };
   }
   const { error } = await service.auth.admin.inviteUserByEmail(email);
   if (error) {
+    console.error("claimOwnerAccount: invite failed", { code: error.code, status: error.status, message: error.message });
     if (error.code === "over_email_send_rate_limit") {
       return { error: "Too many emails were sent just now. Try again later.", values };
     }
