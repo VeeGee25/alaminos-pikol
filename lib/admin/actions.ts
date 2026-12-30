@@ -101,6 +101,39 @@ async function clearFolder(supabase: Supabase, bucket: string, folder: string): 
   if (paths.length) await supabase.storage.from(bucket).remove(paths);
 }
 
+/** A deleted user's problem reports go too, screenshots first. */
+async function deleteReportsBy(supabase: Supabase, userId: string): Promise<void> {
+  const { data } = await supabase.from("problem_reports").select("screenshot_path").eq("user_id", userId);
+  const paths = data?.flatMap((r) => r.screenshot_path ?? []) ?? [];
+  if (paths.length) await supabase.storage.from(BUCKETS.problemScreenshots).remove(paths);
+  await supabase.from("problem_reports").delete().eq("user_id", userId);
+}
+
+/** Mark a problem report resolved, or open it again. */
+export async function setReportResolved(fd: FormData): Promise<void> {
+  await requireRole("admin", "/admin/problems");
+  const id = z.guid().safeParse(str(fd, "id"));
+  if (!id.success) return;
+  const supabase = await createClient();
+  const resolvedAt = str(fd, "resolved") === "true" ? new Date().toISOString() : null;
+  await supabase.from("problem_reports").update({ resolved_at: resolvedAt }).eq("id", id.data);
+  refresh();
+}
+
+/** Delete a problem report and its screenshot for good. */
+export async function deleteReport(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin", "/admin/problems");
+  const id = z.guid().safeParse(str(fd, "id"));
+  if (!id.success) return { error: "Report not found." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("problem_reports").delete().eq("id", id.data).select("screenshot_path");
+  if (error) return { error: dbMessage(error) };
+  const paths = data.flatMap((r) => r.screenshot_path ?? []);
+  if (paths.length) await supabase.storage.from(BUCKETS.problemScreenshots).remove(paths);
+  refresh();
+  return {};
+}
+
 /**
  * Delete a user. The database anonymizes the account: upcoming bookings are
  * cancelled, the login and personal details are erased, and past bookings and
@@ -113,6 +146,7 @@ export async function deleteUser(_prev: FormState, fd: FormData): Promise<FormSt
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_delete_user", { p_user_id: id.data });
   if (error) return { error: dbMessage(error) };
+  await deleteReportsBy(supabase, id.data);
   await Promise.all([clearFolder(supabase, BUCKETS.avatars, id.data), clearFolder(supabase, BUCKETS.ownerDocuments, id.data)]);
   // The user's card disappears, so confirm at page level.
   redirect(withFlag(str(fd, "return_to"), "/admin/users", "deleted", "user"));

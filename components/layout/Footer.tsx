@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { APP_NAME, COPYRIGHT_YEAR, TAGLINE } from "@/lib/config";
+import { ReportProblemButton } from "@/components/reports/ReportProblemButton";
 import { Container } from "./Container";
 import { LogoMark } from "./Logo";
 
@@ -34,6 +35,9 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <ReportProblemButton className="cursor-pointer text-muted hover:text-primary" />
+            </li>
           </ul>
         </nav>
       </Container>

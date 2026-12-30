@@ -6,7 +6,7 @@ import { LiveBookings } from "@/components/booking/LiveBookings";
 import { createClient } from "@/lib/supabase/client";
 
 /** Published for Realtime by the admin_realtime migration. */
-const TABLES = ["profiles", "venues", "courts", "reviews", "owner_applications"];
+const TABLES = ["profiles", "venues", "courts", "reviews", "owner_applications", "problem_reports"];
 const EVERY_MS = 15_000;
 
 /**

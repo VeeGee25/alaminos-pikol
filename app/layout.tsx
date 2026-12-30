@@ -8,6 +8,7 @@ import { AccountBanners } from "@/components/layout/AccountBanners";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { ProblemReporter } from "@/components/reports/ProblemReporter";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -53,6 +54,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         </SiteChrome>
         {modal}
         <ServiceWorkerRegister />
+        <ProblemReporter />
       </body>
     </html>
   );

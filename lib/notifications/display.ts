@@ -12,6 +12,7 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
     case "booking_request":
     case "application_submitted":
     case "payment_proof_submitted":
+    case "problem_reported":
       return { icon: "bell", tone: "pending" };
     case "booking_accepted":
     case "booking_auto_accepted":

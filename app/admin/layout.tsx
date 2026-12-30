@@ -18,6 +18,7 @@ const NAV: NavGroup[] = [
     title: "Operations",
     items: [
       { href: "/admin/reviews", label: "Reviews", icon: "star" },
+      { href: "/admin/problems", label: "Problems", icon: "chat" },
       { href: "/admin/stats", label: "Reports", icon: "chart" },
     ],
   },

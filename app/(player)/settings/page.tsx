@@ -5,6 +5,9 @@ import { ChangeEmailForm } from "@/components/profile/ChangeEmailForm";
 import { ChangePasswordForm } from "@/components/profile/ChangePasswordForm";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { Card } from "@/components/ui/Card";
+import { buttonClasses } from "@/components/ui/Button";
+import { ReportProblemButton } from "@/components/reports/ReportProblemButton";
+import { ShakeToggle } from "@/components/reports/ShakeToggle";
 import { requireUser } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhMobile } from "@/lib/validators/profile";
@@ -59,6 +62,14 @@ async function SettingsContent() {
           <p className="text-sm text-muted">Everything also shows under the bell. Choose how else to reach you.</p>
         </div>
         <NotificationSettings emailEnabled={prefs.email_enabled} pushEnabled={prefs.push_enabled} />
+      </Card>
+      <Card id="report" className="scroll-mt-20 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Help</h2>
+          <p className="text-sm text-muted">Something not working? Tell us about it.</p>
+        </div>
+        <ShakeToggle />
+        <ReportProblemButton className={buttonClasses({ variant: "secondary" })} />
       </Card>
       <SignOutButton />
     </div>

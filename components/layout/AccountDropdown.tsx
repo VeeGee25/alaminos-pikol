@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { signOut } from "@/lib/auth/actions";
 import { forgetPushOnThisDevice } from "@/lib/notifications/push-client";
+import { openProblemReport } from "@/lib/reports/client";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon, type IconName } from "./Icon";
 
@@ -79,6 +80,20 @@ export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
               </Link>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm hover:bg-primary-light"
+              onClick={() => {
+                ref.current?.removeAttribute("open");
+                openProblemReport();
+              }}
+            >
+              <Icon name="chat" />
+              Report a problem
+            </button>
+          </li>
         </ul>
         <form action={signOutHere} className="border-t border-border pt-1">
           <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-primary-light">

@@ -27,7 +27,7 @@ export default function PrivacyPage() {
     <article className="mx-auto max-w-3xl space-y-8 leading-relaxed">
       <header className="space-y-3">
         <h1 className="text-3xl font-bold">Privacy policy</h1>
-        <p className="text-sm text-muted">Last updated: December 17, 2026</p>
+        <p className="text-sm text-muted">Last updated: December 31, 2026</p>
         <p>
           Alaminos Pikol is a pickleball court booking service for Alaminos. This page explains what we collect, why,
           who can see it and how to have it deleted.
@@ -54,6 +54,12 @@ export default function PrivacyPage() {
           <li>
             <strong>Venue owners:</strong> business name, contact number, address, supporting documents, venue details,
             photos, map location and GCash or QR Ph payment details.
+          </li>
+          <li>
+            <strong>Problem reports:</strong> what you write and the page you were on. If you choose to include them,
+            also a picture of that page and details about your device, browser and recent errors. Only our
+            administrators see these, and pictures are deleted after about 90 days. We also keep a scrambled form of
+            your network address to limit spam.
           </li>
           <li>
             <strong>Notifications:</strong> your preferences and, if you turn on push notifications, the subscription

@@ -6,6 +6,7 @@ export const BUCKETS = {
   paymentQr: "payment-qr",
   ownerDocuments: "owner-documents",
   paymentProofs: "payment-proofs",
+  problemScreenshots: "problem-screenshots",
 } as const;
 
 /**
