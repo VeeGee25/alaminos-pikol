@@ -1,4 +1,5 @@
 import { Icon } from "@/components/layout/Icon";
+import { HeroDateInput } from "./HeroDateInput";
 import { HeroDropdown } from "./HeroDropdown";
 import { Button } from "@/components/ui/Button";
 
@@ -36,7 +37,7 @@ export function HeroSearch() {
         <Icon name="calendar" className="h-6 w-6 shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
           <span className={label}>Date</span>
-          <input id="search-date" name="date" type="date" required className={`${control} relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0`} />
+          <HeroDateInput className={`${control} relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0`} />
         </span>
       </label>
       <HeroDropdown
