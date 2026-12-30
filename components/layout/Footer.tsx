@@ -8,7 +8,6 @@ const LINKS = [
   { href: "/open-play", label: "Open Play" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
-  { href: "/credits", label: "Photo credits" },
 ];
 
 export function Footer() {

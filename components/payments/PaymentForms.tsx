@@ -11,10 +11,13 @@ import { FormError } from "@/components/ui/FormError";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
+import { proofSchema, rejectSchema } from "@/lib/validators/forms";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 /** Player: upload a GCash screenshot, enter the reference, send. */
 export function PaymentProofForm({ bookingId }: { bookingId: string }) {
-  const [state, action] = useActionState<FormState, FormData>(submitPaymentProof, {});
+  const [result, action] = useActionState<FormState, FormData>(submitPaymentProof, {});
+  const [state, check] = useLiveErrors(proofSchema, result);
   const [proof, setProof] = useState<{ path: string; preview: string } | null>(null);
 
   // Free the local preview when it's replaced or the form goes away.
@@ -23,7 +26,7 @@ export function PaymentProofForm({ bookingId }: { bookingId: string }) {
   const path = proof?.path ?? state.values?.proof_path ?? "";
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={bookingId} />
       <input type="hidden" name="proof_path" value={path} />
@@ -75,14 +78,15 @@ export function OwnerPaymentActions({
   returnTo: string;
 }) {
   const [confirmState, confirmAction, confirming] = useActionState<FormState, FormData>(confirmPayment, {});
-  const [rejectState, rejectAction, rejectingNow] = useActionState<FormState, FormData>(rejectPayment, {});
+  const [rejectResult, rejectAction, rejectingNow] = useActionState<FormState, FormData>(rejectPayment, {});
+  const [rejectState, check] = useLiveErrors(rejectSchema, rejectResult);
   const [rejecting, setRejecting] = useState(false);
   const [sure, setSure] = useState(false);
-  const showReject = rejecting || !!rejectState.fieldErrors || !!rejectState.error;
+  const showReject = rejecting || !!rejectResult.fieldErrors || !!rejectResult.error;
 
   if (showReject) {
     return (
-      <form action={rejectAction} className="space-y-3" noValidate>
+      <form onChange={check} action={rejectAction} className="space-y-3" noValidate>
         <FormMessages state={rejectState} />
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="return_to" value={returnTo} />

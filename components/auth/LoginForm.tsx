@@ -6,11 +6,14 @@ import { signInWithPassword, type FormState } from "@/lib/auth/actions";
 import { Alert } from "@/components/ui/Alert";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { signInSchema } from "@/lib/validators/auth";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function LoginForm({ next }: { next: string }) {
-  const [state, action] = useActionState<FormState, FormData>(signInWithPassword, {});
+  const [result, action] = useActionState<FormState, FormData>(signInWithPassword, {});
+  const [state, check] = useLiveErrors(signInSchema, result);
   return (
-    <form action={action} className="space-y-3 [@media(max-height:720px)]:space-y-2" noValidate>
+    <form onChange={check} action={action} className="space-y-3 [@media(max-height:720px)]:space-y-2" noValidate>
       <input type="hidden" name="next" value={next} />
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <AuthInput

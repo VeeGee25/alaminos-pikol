@@ -10,6 +10,8 @@ import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { FileUpload } from "./FileUpload";
+import { venuePaymentSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function PaymentForm({
   venueId,
@@ -20,7 +22,8 @@ export function PaymentForm({
   defaults: { gcash_name: string; gcash_number: string; qr_image_path: string };
   qrUrl: string | null;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(updateVenuePayment, {});
+  const [result, action] = useActionState<FormState, FormData>(updateVenuePayment, {});
+  const [state, check] = useLiveErrors(venuePaymentSchema, result);
   const [qr, setQr] = useState<{ path: string; url: string | null }>({ path: defaults.qr_image_path, url: qrUrl });
   const v = state.values;
 
@@ -30,7 +33,7 @@ export function PaymentForm({
   }
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onChange={check} action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <input type="hidden" name="qr_image_path" value={qr.path} />

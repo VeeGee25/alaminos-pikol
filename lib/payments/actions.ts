@@ -8,6 +8,7 @@ import type { FormState } from "@/lib/auth/actions";
 import { getSessionProfile, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
+import { proofSchema, rejectSchema } from "@/lib/validators/forms";
 
 function dbMessage(error: PostgrestError | null): string {
   if (error && ["P0001", "P0002", "42501"].includes(error.code) && error.message) return error.message;
@@ -19,17 +20,6 @@ function ownerReturn(fd: FormData, id: string, result: string): never {
   const base = safeNextPath(String(fd.get("return_to") ?? `/owner/bookings/${id}`)).replace(/[?&]payment=[^&]*/, "");
   redirect(`${base}${base.includes("?") ? "&" : "?"}payment=${result}`);
 }
-
-const proofSchema = z.object({
-  id: z.guid(),
-  reference: z
-    .string()
-    .trim()
-    .min(4, "Enter the reference number from your GCash receipt.")
-    .max(100, "That reference number is too long.")
-    .regex(/^[A-Za-z0-9][A-Za-z0-9 -]*$/, "Use only the letters and numbers of the reference."),
-  proof_path: z.string().min(1, "Upload a screenshot of your payment.").max(300),
-});
 
 /** Player sends GCash proof (screenshot already uploaded to payment-proofs/<id>/). */
 export async function submitPaymentProof(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -77,11 +67,6 @@ export async function confirmPayment(_prev: FormState, fd: FormData): Promise<Fo
   }
   ownerReturn(fd, id.data, "confirmed");
 }
-
-const rejectSchema = z.object({
-  id: z.guid(),
-  note: z.string().trim().min(3, "Tell the player what's wrong with the payment.").max(500, "Keep the note under 500 characters."),
-});
 
 /** Owner rejects proof with a note; the booking goes back to unpaid. */
 export async function rejectPayment(_prev: FormState, fd: FormData): Promise<FormState> {

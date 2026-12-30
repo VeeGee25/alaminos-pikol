@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { changeEmailSchema } from "@/lib/validators/auth";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 /**
  * Edit button for an owner who has never signed in: set or fix their email and
@@ -15,8 +17,9 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
  */
 export function EditOwnerEmail({ userId, email, invite = true }: { userId: string; email: string; invite?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [state, action] = useActionState<FormState, FormData>(setOwnerEmail, {});
-  const saved = Boolean(state.message) && !state.error && !state.fieldErrors;
+  const [result, action] = useActionState<FormState, FormData>(setOwnerEmail, {});
+  const [state, check] = useLiveErrors(changeEmailSchema, result);
+  const saved = Boolean(state.message) && !result.error && !result.fieldErrors;
 
   if (!open) {
     return (
@@ -30,7 +33,7 @@ export function EditOwnerEmail({ userId, email, invite = true }: { userId: strin
     );
   }
   return (
-    <form action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-3" noValidate>
+    <form onChange={check} action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="user_id" value={userId} />
       <Field

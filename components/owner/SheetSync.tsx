@@ -15,8 +15,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormMessages } from "@/components/ui/FormMessages";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
+import { Field } from "@/components/ui/Field";
+import { sheetLinkSchema } from "@/lib/validators/forms";
 
 export interface SheetLinkView {
   spreadsheetId: string;
@@ -65,6 +65,23 @@ function ActionForm({
       </Button>
       {!pending && onResult?.(state)}
     </form>
+  );
+}
+
+/** The sheet link, checked as it's typed or pasted. */
+function SheetLinkField() {
+  const [error, setError] = useState<string>();
+  return (
+    <Field
+      id="sheet-url"
+      name="sheet_url"
+      label="Sheet link"
+      type="url"
+      required
+      placeholder="https://docs.google.com/spreadsheets/d/…"
+      errors={error ? [error] : undefined}
+      onChange={(e) => setError(sheetLinkSchema.safeParse({ sheet_url: e.target.value }).error?.issues[0]?.message)}
+    />
   );
 }
 
@@ -143,10 +160,7 @@ export function SheetSync({
           </p>
         )}
         <ActionForm action={connectSheet} venueId={venueId} label="Connect sheet" busy="Connecting…">
-          <div>
-            <Label htmlFor="sheet-url">Sheet link</Label>
-            <Input id="sheet-url" name="sheet_url" type="url" required placeholder="https://docs.google.com/spreadsheets/d/…" />
-          </div>
+          <SheetLinkField />
         </ActionForm>
       </div>
     );

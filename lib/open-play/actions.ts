@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/auth/actions";
 import { getSessionProfile, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { manilaDateHourToUtc } from "@/lib/time";
-import { MAX_PLAYERS_LIMIT, MAX_PRICE_PER_PERSON, SKILL_LEVELS } from "./display";
+import { ownerHostSchema, playerHostSchema } from "@/lib/validators/forms";
 
 function dbMessage(error: PostgrestError | null): string {
   if (error && ["P0001", "P0002", "42501"].includes(error.code) && error.message) return error.message;
@@ -23,22 +23,6 @@ function fieldErrors(error: z.ZodError) {
   return z.flattenError(error).fieldErrors as Record<string, string[]>;
 }
 
-const detailsShape = {
-  title: z.string().trim().min(3, "Give the session a title (at least 3 characters).").max(80, "Keep the title under 80 characters."),
-  max_players: z.coerce
-    .number({ error: "Enter a number." })
-    .int("Enter a whole number.")
-    .min(2, "At least 2 players, including you.")
-    .max(MAX_PLAYERS_LIMIT, `At most ${MAX_PLAYERS_LIMIT} players.`),
-  price_per_person: z.coerce
-    .number({ error: "Enter an amount (0 for free)." })
-    .min(0, "The price can't be negative.")
-    .max(MAX_PRICE_PER_PERSON, "That price is too high.")
-    .refine((n) => Math.round(n * 100) === n * 100, "Use at most 2 decimals."),
-  skill_level: z.enum(SKILL_LEVELS, { error: "Choose a skill level." }),
-  description: z.string().trim().max(1000, "Keep the description under 1,000 characters."),
-};
-
 const DETAIL_KEYS = ["title", "max_players", "price_per_person", "skill_level", "description"] as const;
 
 function detailValues(fd: FormData): Record<string, string> {
@@ -48,8 +32,6 @@ function detailValues(fd: FormData): Record<string, string> {
 // ---------------------------------------------------------------------------
 // Hosting
 // ---------------------------------------------------------------------------
-
-const playerHostSchema = z.object({ booking_id: z.guid(), ...detailsShape });
 
 /** Player opens their confirmed booking as Open Play. */
 export async function hostOpenPlay(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -76,14 +58,6 @@ export async function hostOpenPlay(_prev: FormState, fd: FormData): Promise<Form
   }
   redirect(`/open-play/${data}?hosted=1`);
 }
-
-const ownerHostSchema = z.object({
-  court_id: z.guid({ error: "Choose a court." }),
-  date: z.iso.date({ error: "Choose a date." }),
-  start_hour: z.coerce.number().int().min(0, "Choose a start time.").max(23, "Choose a start time."),
-  hours: z.coerce.number().int().min(1, "Choose how long.").max(12, "At most 12 hours."),
-  ...detailsShape,
-});
 
 /** Owner books their own court and opens it as Open Play in one step. */
 export async function ownerHostOpenPlay(_prev: FormState, fd: FormData): Promise<FormState> {

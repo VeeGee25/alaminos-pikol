@@ -8,6 +8,7 @@ import { getSessionProfile, requireRole } from "@/lib/auth/guards";
 import type { FormState } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
+import { decisionSchema, ownerCancelSchema } from "@/lib/validators/forms";
 
 /** Messages raised in SQL are written for people; show those, hide the rest. */
 function dbMessage(error: PostgrestError | null, fallback = "Something went wrong. Please try again."): string {
@@ -56,12 +57,6 @@ export async function createBooking(input: CreateBookingInput): Promise<{ error?
   redirect(`/bookings/${data}?new=1`);
 }
 
-const decisionSchema = z.object({
-  id: z.guid(),
-  decision: z.enum(["accept", "reject"]),
-  reason: z.string().trim().max(500),
-});
-
 /** Owner accepts or rejects a pending request (reject needs a reason). */
 export async function decideBooking(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireRole("owner", "/owner");
@@ -92,8 +87,6 @@ export async function decideBooking(_prev: FormState, fd: FormData): Promise<For
   redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}decided=${data}`);
 }
 
-const CANCEL_REASONS = ["rain", "maintenance", "private_event", "emergency", "other"] as const;
-
 /** Player cancels their own booking (rules enforced by player_cancel_booking). */
 export async function cancelMyBooking(_prev: FormState, fd: FormData): Promise<FormState> {
   const id = z.guid().safeParse(String(fd.get("id") ?? ""));
@@ -109,12 +102,6 @@ export async function cancelMyBooking(_prev: FormState, fd: FormData): Promise<F
   }
   redirect(`/bookings/${id.data}?cancelled=1`);
 }
-
-const ownerCancelSchema = z.object({
-  id: z.guid(),
-  reason: z.enum(CANCEL_REASONS, { error: "Choose a reason." }),
-  note: z.string().trim().max(500, "Keep the note under 500 characters."),
-});
 
 /** Owner cancels a confirmed booking with a reason and optional note. */
 export async function ownerCancelBooking(_prev: FormState, fd: FormData): Promise<FormState> {

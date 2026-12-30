@@ -4,13 +4,14 @@ import { useActionState, useId, useState } from "react";
 import { updateProfile, type FormState } from "@/lib/auth/actions";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createClient } from "@/lib/supabase/client";
-import { AVATAR_MAX_BYTES, AVATAR_TYPES } from "@/lib/validators/profile";
+import { AVATAR_MAX_BYTES, AVATAR_TYPES, profileSchema } from "@/lib/validators/profile";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 interface Props {
   mode: "onboarding" | "settings";
@@ -22,7 +23,8 @@ interface Props {
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
-  const [state, action] = useActionState<FormState, FormData>(updateProfile, {});
+  const [result, action] = useActionState<FormState, FormData>(updateProfile, {});
+  const [state, check] = useLiveErrors(profileSchema, result);
   const [avatarUrl, setAvatarUrl] = useState(defaults.avatar_url);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
   }
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onChange={check} action={action} className="space-y-5" noValidate>
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="avatar_url" value={avatarUrl} />

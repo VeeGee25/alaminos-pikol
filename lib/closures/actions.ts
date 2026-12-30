@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth/guards";
 import type { FormState } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { manilaDateHourToUtc } from "@/lib/time";
+import { closureSchema } from "@/lib/validators/forms";
 
 export interface ClosureFormState extends FormState {
   /** Bookings the closure would cancel; the form asks to confirm when > 0. */
@@ -18,22 +19,6 @@ function dbMessage(error: PostgrestError | null): string {
   if (error && ["P0001", "P0002", "42501"].includes(error.code) && error.message) return error.message;
   return "Something went wrong. Please try again.";
 }
-
-const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.");
-
-const closureSchema = z
-  .object({
-    venue_id: z.guid({ error: "Pick a venue." }),
-    court_ids: z.array(z.guid()),
-    all_courts: z.boolean(),
-    start_date: DATE,
-    start_hour: z.coerce.number().int().min(0).max(23),
-    end_date: DATE,
-    end_hour: z.coerce.number().int().min(1).max(24),
-    reason: z.enum(["rain", "maintenance", "private_event", "emergency", "other"], { error: "Choose a reason." }),
-    note: z.string().trim().max(500, "Keep the note under 500 characters."),
-  })
-  .refine((v) => v.all_courts || v.court_ids.length > 0, { path: ["court_ids"], message: "Pick at least one court." });
 
 /**
  * Create a closure. First submit checks how many bookings it would cancel; if

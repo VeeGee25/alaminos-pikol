@@ -12,6 +12,8 @@ import { FormError } from "@/components/ui/FormError";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
+import { reviewSchema, replySchema } from "@/lib/validators/forms";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 /** 1–5 stars as a radio group (keyboard: arrow keys move between stars). */
 function StarPicker({ value, onChange, error }: { value: number; onChange: (n: number) => void; error?: string }) {
@@ -62,10 +64,11 @@ export function ReviewForm({
   returnTo: string;
   existing?: { rating: number; comment: string | null } | null;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(submitReview, {});
+  const [result, action] = useActionState<FormState, FormData>(submitReview, {});
+  const [state, check] = useLiveErrors(reviewSchema, result);
   const [rating, setRating] = useState(() => Number(state.values?.rating) || existing?.rating || 0);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <input type="hidden" name="return_to" value={returnTo} />
@@ -92,9 +95,10 @@ export function ReviewForm({
 
 /** Owner: post or edit the public reply. */
 export function ReplyForm({ id, existing, returnTo }: { id: string; existing: string | null; returnTo: string }) {
-  const [state, action] = useActionState<FormState, FormData>(replyToReview, {});
+  const [result, action] = useActionState<FormState, FormData>(replyToReview, {});
+  const [state, check] = useLiveErrors(replySchema, result);
   const [open, setOpen] = useState(false);
-  if (!open && !state.error && !state.fieldErrors) {
+  if (!open && !result.error && !result.fieldErrors) {
     return (
       <Button variant={existing ? "ghost" : "secondary"} onClick={() => setOpen(true)}>
         {existing ? "Edit reply" : "Reply"}
@@ -102,7 +106,7 @@ export function ReplyForm({ id, existing, returnTo }: { id: string; existing: st
     );
   }
   return (
-    <form action={action} className="space-y-3" noValidate>
+    <form onChange={check} action={action} className="space-y-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />

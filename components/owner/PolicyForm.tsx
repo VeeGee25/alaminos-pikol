@@ -10,16 +10,19 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
+import { venuePolicySchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function PolicyForm({ venueId, defaults }: { venueId: string; defaults: { cutoff: number; note: string } }) {
-  const [state, action] = useActionState<FormState, FormData>(updateVenuePolicy, {});
+  const [result, action] = useActionState<FormState, FormData>(updateVenuePolicy, {});
+  const [state, check] = useLiveErrors(venuePolicySchema, result);
   const v = state.values;
   // An older custom value slots in by size; "No cancellation" stays last.
   const options = CUTOFF_OPTIONS.includes(defaults.cutoff)
     ? CUTOFF_OPTIONS
     : [...CUTOFF_OPTIONS.filter((h) => h >= 0), defaults.cutoff].sort((a, b) => a - b).concat(NO_CANCELLATION);
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onChange={check} action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <div>

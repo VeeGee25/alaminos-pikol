@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { ChangeEmailForm } from "@/components/profile/ChangeEmailForm";
+import { ChangePasswordForm } from "@/components/profile/ChangePasswordForm";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
@@ -44,6 +45,13 @@ async function SettingsContent() {
           </p>
         </div>
         <ChangeEmailForm pendingEmail={auth.user?.new_email} />
+      </Card>
+      <Card id="password" className="scroll-mt-20 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Password</h2>
+          <p className="text-sm text-muted">Changing it signs you out on your other devices.</p>
+        </div>
+        <ChangePasswordForm />
       </Card>
       <Card id="notifications" className="scroll-mt-20 space-y-4">
         <div>

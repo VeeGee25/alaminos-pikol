@@ -14,6 +14,18 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { closureSchema } from "@/lib/validators/forms";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+
+const closureOptions = {
+  read: (data: FormData) => ({
+    ...Object.fromEntries(data),
+    court_ids: data.getAll("court_ids"),
+    all_courts: data.has("all_courts"),
+    ...(data.has("all_day") ? { start_hour: "0", end_hour: "24" } : {}),
+  }),
+  related: { start_date: ["end_date"], start_hour: ["end_date"], end_hour: ["end_date"], all_day: ["end_date"] },
+};
 
 const START_HOURS = Array.from({ length: 24 }, (_, h) => h);
 const END_HOURS = Array.from({ length: 24 }, (_, h) => h + 1);
@@ -25,7 +37,8 @@ const END_HOURS = Array.from({ length: 24 }, (_, h) => h + 1);
  * selects.
  */
 export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; today: string }) {
-  const [state, action, pending] = useActionState<ClosureFormState, FormData>(createClosure, {});
+  const [result, action, pending] = useActionState<ClosureFormState, FormData>(createClosure, {});
+  const [state, check] = useLiveErrors(closureSchema, result, closureOptions);
   const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
   const [allCourts, setAllCourts] = useState(true);
   const [courtIds, setCourtIds] = useState<string[]>([]);
@@ -55,7 +68,7 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form onChange={check} onSubmit={onSubmit} className="space-y-4" noValidate>
       <FormMessages state={state} />
 
       <div className="grid gap-4 sm:grid-cols-2">

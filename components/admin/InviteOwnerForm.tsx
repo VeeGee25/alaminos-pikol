@@ -7,9 +7,12 @@ import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { inviteCourtOwner, type ClaimLinkState } from "@/lib/admin/actions";
+import { ownerInviteSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function InviteOwnerForm() {
-  const [state, action] = useActionState<ClaimLinkState, FormData>(inviteCourtOwner, {});
+  const [result, action] = useActionState<ClaimLinkState, FormData>(inviteCourtOwner, {});
+  const [state, check] = useLiveErrors(ownerInviteSchema, result);
   const v = state.values ?? {};
   if (state.claim) {
     return (
@@ -20,7 +23,7 @@ export function InviteOwnerForm() {
     );
   }
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <Field name="full_name" label="Full name" required defaultValue={v.full_name} errors={state.fieldErrors?.full_name} />
       <Field

@@ -21,6 +21,8 @@ export const signUpSchema = z
   .refine((v) => v.password === v.confirm_password, {
     path: ["confirm_password"],
     message: "Passwords don't match",
+    // Also check while other fields are still invalid.
+    when: () => true,
   });
 
 export const changeEmailSchema = z.object({ email: emailSchema });
@@ -32,6 +34,20 @@ export const updatePasswordSchema = z
   .refine((v) => v.password === v.confirm_password, {
     path: ["confirm_password"],
     message: "Passwords don't match",
+    // Also check while other fields are still invalid.
+    when: () => true,
+  });
+
+export const changePasswordSchema = z
+  .object({
+    current_password: z.string().min(1, "Enter your current password"),
+    password: passwordSchema,
+    confirm_password: z.string(),
+  })
+  .refine((v) => v.password === v.confirm_password, {
+    path: ["confirm_password"],
+    message: "Passwords don't match",
+    when: () => true,
   });
 
 /**

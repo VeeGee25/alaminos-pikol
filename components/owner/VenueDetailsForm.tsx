@@ -12,6 +12,8 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { BarangayInput } from "./BarangayInput";
 import { LocationPicker } from "./LocationPicker";
+import { venueDetailsSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 type Venue = Pick<
   VenueRow,
@@ -19,11 +21,12 @@ type Venue = Pick<
 >;
 
 export function VenueDetailsForm({ venue }: { venue: Venue }) {
-  const [state, action] = useActionState<FormState, FormData>(updateVenueDetails, {});
+  const [result, action] = useActionState<FormState, FormData>(updateVenueDetails, {});
+  const [state, check] = useLiveErrors(venueDetailsSchema, result, { read: (data) => ({ ...Object.fromEntries(data), amenities: data.getAll("amenities") }) });
   const v = state.values;
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onChange={check} action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venue.id} />
 

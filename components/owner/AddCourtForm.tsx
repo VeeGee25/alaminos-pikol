@@ -8,15 +8,18 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { courtSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function AddCourtForm({ venueId, suggestedName }: { venueId: string; suggestedName: string }) {
   const [open, setOpen] = useState(false);
   // Close the form once the court is added; it appears in the list and the owner carries on.
-  const [state, action] = useActionState<FormState, FormData>(async (prev, fd) => {
+  const [result, action] = useActionState<FormState, FormData>(async (prev, fd) => {
     const result = await createCourt(prev, fd);
     if (result.message) setOpen(false);
     return result;
   }, {});
+  const [state, check] = useLiveErrors(courtSchema, result);
   const v = state.values;
 
   if (!open) {
@@ -28,7 +31,7 @@ export function AddCourtForm({ venueId, suggestedName }: { venueId: string; sugg
   }
 
   return (
-    <form action={action} className="space-y-4 rounded-xl bg-background p-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4 rounded-xl bg-background p-4" noValidate>
       <p className="text-sm font-semibold">Add a court</p>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />

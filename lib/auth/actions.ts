@@ -2,13 +2,16 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createClient as createBareClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { publicEnv } from "@/lib/env";
 import { OAUTH_PROVIDERS } from "@/lib/config";
 import { requestOrigin } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile, postAuthRedirectPath } from "@/lib/auth/guards";
 import {
   changeEmailSchema,
+  changePasswordSchema,
   forgotPasswordSchema,
   safeNextPath,
   signInSchema,
@@ -120,6 +123,46 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
   }
 
   redirect(await postAuthRedirectPath("/"));
+}
+
+/** Change password from Settings. The current one is checked first. */
+export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = changePasswordSchema.safeParse({
+    current_password: str(formData, "current_password"),
+    password: str(formData, "password"),
+    confirm_password: str(formData, "confirm_password"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const { current_password, password } = parsed.data;
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user?.email) redirect("/login?next=/settings");
+
+  // A throwaway client, so checking the password doesn't touch this session's cookies.
+  const check = createBareClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: wrong } = await check.auth.signInWithPassword({ email: data.user.email, password: current_password });
+  if (wrong) {
+    if (wrong.code === "invalid_credentials") {
+      return { fieldErrors: { current_password: ["That isn't your current password."] } };
+    }
+    return { error: "Could not check your current password. Please wait a while and try again." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password, current_password });
+  if (error) {
+    if (error.code === "same_password") {
+      return { fieldErrors: { password: ["Choose a password different from your current one."] } };
+    }
+    if (error.code === "weak_password") return { fieldErrors: { password: [error.message] } };
+    return { error: "Could not change your password. Please try again." };
+  }
+
+  // Sign out other devices (and the session the check above just made).
+  await supabase.auth.signOut({ scope: "others" });
+  return { message: "Password changed. Your other devices have been signed out." };
 }
 
 // ---------------------------------------------------------------------------

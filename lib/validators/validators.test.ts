@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPhMobile, normalizePhMobile, profileSchema } from "./profile";
-import { safeNextPath, signUpSchema } from "./auth";
+import { changePasswordSchema, safeNextPath, signUpSchema } from "./auth";
 
 describe("normalizePhMobile", () => {
   it.each([
@@ -38,6 +38,13 @@ describe("signUpSchema", () => {
     expect(signUpSchema.safeParse({ email: "a@b.co", password: "short", confirm_password: "short" }).success).toBe(false);
     expect(signUpSchema.safeParse({ email: "a@b.co", password: "longenough", confirm_password: "different1" }).success).toBe(false);
     expect(signUpSchema.safeParse({ email: "A@B.co", password: "longenough", confirm_password: "longenough" }).data?.email).toBe("a@b.co");
+  });
+});
+
+describe("as-you-type checks", () => {
+  it("reports a password mismatch while other fields are still invalid", () => {
+    const r = changePasswordSchema.safeParse({ current_password: "", password: "short", confirm_password: "other" });
+    expect(r.error?.issues.map((i) => i.path[0])).toContain("confirm_password");
   });
 });
 

@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/auth/actions";
 import { getSessionProfile, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
-import { MAX_REPLY, MAX_REVIEW_COMMENT } from "./display";
+import { replySchema, reviewSchema } from "@/lib/validators/forms";
 
 function dbMessage(error: PostgrestError | null): string {
   if (error && ["P0001", "P0002", "42501"].includes(error.code) && error.message) return error.message;
@@ -18,16 +18,6 @@ function dbMessage(error: PostgrestError | null): string {
 function str(fd: FormData, key: string): string {
   return String(fd.get(key) ?? "");
 }
-
-const reviewSchema = z.object({
-  venue_id: z.guid(),
-  rating: z.coerce
-    .number({ error: "Choose a rating from 1 to 5 stars." })
-    .int("Choose a rating from 1 to 5 stars.")
-    .min(1, "Choose a rating from 1 to 5 stars.")
-    .max(5, "Choose a rating from 1 to 5 stars."),
-  comment: z.string().trim().max(MAX_REVIEW_COMMENT, "Keep the comment under 1,000 characters."),
-});
 
 /** Any signed-in user posts, or edits, their review of a venue. */
 export async function submitReview(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -54,11 +44,6 @@ export async function submitReview(_prev: FormState, fd: FormData): Promise<Form
   revalidatePath("/");
   redirect(`${back}${back.includes("?") ? "&" : "?"}reviewed=1`);
 }
-
-const replySchema = z.object({
-  id: z.guid(),
-  reply: z.string().trim().min(2, "Write a reply first.").max(MAX_REPLY, "Keep the reply under 1,000 characters."),
-});
 
 /** Owner posts (or edits) the public reply to a review. */
 export async function replyToReview(_prev: FormState, fd: FormData): Promise<FormState> {

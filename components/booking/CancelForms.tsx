@@ -10,6 +10,8 @@ import { FormMessages } from "@/components/ui/FormMessages";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { TextareaField } from "@/components/ui/Textarea";
+import { ownerCancelSchema } from "@/lib/validators/forms";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 /** Player: "Cancel booking" → confirm. */
 export function PlayerCancelForm({ id }: { id: string }) {
@@ -42,9 +44,10 @@ export function PlayerCancelForm({ id }: { id: string }) {
 
 /** Owner: cancel a confirmed booking with a reason (+ optional note). */
 export function OwnerCancelForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(ownerCancelBooking, {});
+  const [result, action, pending] = useActionState<FormState, FormData>(ownerCancelBooking, {});
+  const [state, check] = useLiveErrors(ownerCancelSchema, result);
   const [open, setOpen] = useState(false);
-  const show = open || !!state.error || !!state.fieldErrors;
+  const show = open || !!result.error || !!result.fieldErrors;
 
   if (!show) {
     return (
@@ -54,7 +57,7 @@ export function OwnerCancelForm({ id }: { id: string }) {
     );
   }
   return (
-    <form action={action} className="space-y-3" noValidate>
+    <form onChange={check} action={action} className="space-y-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
       <div>

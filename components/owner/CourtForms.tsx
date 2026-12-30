@@ -11,15 +11,21 @@ import { FormMessages } from "@/components/ui/FormMessages";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { courtSchema, bookableUntilSchema } from "@/lib/validators/venue";
+import { z } from "zod";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+
+const bookableSchema = z.object({ bookable_until: bookableUntilSchema });
 
 export function CourtDetailsForm({
   court,
 }: {
   court: { id: string; name: string; surface: string | null; is_indoor: boolean; has_lights: boolean };
 }) {
-  const [state, action] = useActionState<FormState, FormData>(updateCourtDetails, {});
+  const [result, action] = useActionState<FormState, FormData>(updateCourtDetails, {});
+  const [state, check] = useLiveErrors(courtSchema, result);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="court_id" value={court.id} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -55,13 +61,14 @@ export function BookableUntilForm({
   /** The courts currently have different windows; saving lines them up. */
   mixed: boolean;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(setBookableUntil, {});
+  const [result, action] = useActionState<FormState, FormData>(setBookableUntil, {});
+  const [state, check] = useLiveErrors(bookableSchema, result);
   const inputRef = useRef<HTMLInputElement>(null);
   const presetId = useId();
   const presets = bookingWindowPresets(manilaDateString(new Date()));
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <p className="text-sm text-muted">

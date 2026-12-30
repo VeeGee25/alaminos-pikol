@@ -6,11 +6,16 @@ import { reviewOwnerApplication } from "@/lib/admin/actions";
 import { Button } from "@/components/ui/Button";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { TextareaField } from "@/components/ui/Textarea";
+import { reviewNoteSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+
+const noteSchema = reviewNoteSchema.pick({ note: true });
 
 export function ReviewForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(reviewOwnerApplication, {});
+  const [result, action, pending] = useActionState<FormState, FormData>(reviewOwnerApplication, {});
+  const [state, check] = useLiveErrors(noteSchema, result);
   return (
-    <form action={action} className="space-y-3" noValidate>
+    <form onChange={check} action={action} className="space-y-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
       <TextareaField

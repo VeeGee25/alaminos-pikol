@@ -6,11 +6,14 @@ import { claimOwnerAccount } from "@/lib/claims/actions";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { claimSchema } from "@/lib/validators/forms";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function ClaimForm({ token, name }: { token: string; name: string }) {
-  const [state, action] = useActionState<FormState, FormData>(claimOwnerAccount, {});
+  const [result, action] = useActionState<FormState, FormData>(claimOwnerAccount, {});
+  const [state, check] = useLiveErrors(claimSchema, result);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <p className="text-sm text-muted">
         {name ? `Hi ${name}. ` : ""}A court owner account is ready for you. Add your email and we&apos;ll send you a link
         to set your password.

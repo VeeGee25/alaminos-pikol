@@ -10,14 +10,17 @@ import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { FileUpload } from "./FileUpload";
+import { ownerApplicationSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function ApplicationForm({ userId, defaults }: { userId: string; defaults: { contact_number: string } }) {
-  const [state, action] = useActionState<FormState, FormData>(submitOwnerApplication, {});
+  const [result, action] = useActionState<FormState, FormData>(submitOwnerApplication, {});
+  const [state, check] = useLiveErrors(ownerApplicationSchema, result);
   const [doc, setDoc] = useState<{ path: string; name: string } | null>(null);
   const v = state.values ?? {};
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onChange={check} action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="document_path" value={doc?.path ?? ""} />
       <Field

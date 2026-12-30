@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
+import { playerHostSchema, ownerHostSchema } from "@/lib/validators/forms";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 function SelectField({
   id,
@@ -118,9 +120,10 @@ function SessionDetailsFields({ state, idPrefix, defaultMax }: { state: FormStat
 
 /** Player: open a confirmed booking as Open Play. */
 export function HostOpenPlayForm({ bookingId }: { bookingId: string }) {
-  const [state, action] = useActionState<FormState, FormData>(hostOpenPlay, {});
+  const [result, action] = useActionState<FormState, FormData>(hostOpenPlay, {});
+  const [state, check] = useLiveErrors(playerHostSchema, result);
   const [open, setOpen] = useState(false);
-  if (!open && !state.error && !state.fieldErrors) {
+  if (!open && !result.error && !result.fieldErrors) {
     return (
       <Button variant="accent" onClick={() => setOpen(true)}>
         Host Open Play
@@ -128,7 +131,7 @@ export function HostOpenPlayForm({ bookingId }: { bookingId: string }) {
     );
   }
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="booking_id" value={bookingId} />
       <SessionDetailsFields state={state} idPrefix="host" defaultMax={4} />
@@ -217,7 +220,8 @@ function VacantTimes({
 
 /** Owner: book one of their courts and open it as Open Play. */
 export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOption[]; today: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(ownerHostOpenPlay, {});
+  const [result, action, pending] = useActionState<FormState, FormData>(ownerHostOpenPlay, {});
+  const [state, check] = useLiveErrors(ownerHostSchema, result);
   const fe = state.fieldErrors ?? {};
   const [courtId, setCourtId] = useState(courts[0]?.id ?? "");
   const [date, setDate] = useState(today);
@@ -229,7 +233,7 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
   const free = vacantHoursFrom(days, date, start);
 
   return (
-    <form
+    <form onChange={check}
       action={action}
       // Submitting by hand keeps what was typed: a form action resets the fields.
       onSubmit={(e) => {

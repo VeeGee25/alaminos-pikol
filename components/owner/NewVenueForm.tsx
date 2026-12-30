@@ -9,6 +9,8 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { BarangayInput } from "./BarangayInput";
 import { LocationPicker } from "./LocationPicker";
+import { venueCreateSchema } from "@/lib/validators/venue";
+import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 interface Props {
   /** Admins pass their own action to create the venue for an owner. */
@@ -19,10 +21,11 @@ interface Props {
 }
 
 export function NewVenueForm({ submit = createVenue, children, note = "Your venue stays hidden until you publish it." }: Props) {
-  const [state, action] = useActionState<FormState, FormData>(submit, {});
+  const [result, action] = useActionState<FormState, FormData>(submit, {});
+  const [state, check] = useLiveErrors(venueCreateSchema, result);
   const v = state.values ?? {};
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onChange={check} action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       {children?.(state)}
       <Field name="name" label="Venue name" required defaultValue={v.name} errors={state.fieldErrors?.name} />
