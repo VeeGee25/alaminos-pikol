@@ -4,11 +4,10 @@ import { useActionState, useEffect, useId, useRef, type ReactNode } from "react"
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 import type { FormState } from "@/lib/auth/actions";
-import { deleteUser, deleteVenue, setUserRole, setUserSuspended, setVenueSuspended } from "@/lib/admin/actions";
+import { deleteVenue, setVenueSuspended } from "@/lib/admin/actions";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Label } from "@/components/ui/Label";
-import { Select } from "@/components/ui/Select";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Textarea } from "@/components/ui/Textarea";
 
@@ -108,101 +107,6 @@ export function VenueSuspendForm({ venueId, venueName, suspended }: { venueId: s
       }
       pendingText="Saving…"
     />
-  );
-}
-
-/** Suspend / restore, delete an account and change its role. Hidden for your own account. */
-export function UserControls({
-  userId,
-  name,
-  role,
-  suspended,
-  returnTo,
-  leading,
-}: {
-  userId: string;
-  name: string;
-  role: "player" | "owner" | "admin";
-  suspended: boolean;
-  returnTo: string;
-  /** Extra control shown first in the row (e.g. Edit email). */
-  leading?: ReactNode;
-}) {
-  const [suspendState, suspendAction] = useActionState<FormState, FormData>(setUserSuspended, {});
-  const [roleState, roleAction] = useActionState<FormState, FormData>(setUserRole, {});
-  const [deleteState, deleteAction] = useActionState<FormState, FormData>(deleteUser, {});
-  const roleId = useId();
-
-  return (
-    <div className="space-y-2">
-      <FormMessages state={roleState} />
-      <FormMessages state={suspendState} />
-      <FormMessages state={deleteState} />
-      <div className="flex flex-wrap items-center gap-2">
-        {leading}
-        <form
-          action={roleAction}
-          className="flex flex-1 items-center gap-2"
-          onSubmit={(e) => {
-            const next = new FormData(e.currentTarget).get("role");
-            if (next === role) {
-              e.preventDefault();
-              return;
-            }
-            const warning =
-              next === "admin"
-                ? `Make ${name} an admin? Admins can see and change everything.`
-                : `Change ${name}'s role to ${next}?`;
-            if (!window.confirm(warning)) e.preventDefault();
-          }}
-        >
-          <input type="hidden" name="user_id" value={userId} />
-          <Label htmlFor={roleId} className="text-sm text-muted">
-            Role
-          </Label>
-          <Select id={roleId} name="role" defaultValue={role} className="min-w-36">
-            <option value="player">Player</option>
-            <option value="owner">Owner</option>
-            <option value="admin">Admin</option>
-          </Select>
-          <span className="flex-1" />
-          <SubmitButton variant="secondary" pendingText="Saving…">
-            <Icon name="bookmark" className="h-5 w-5" />
-            Save role
-          </SubmitButton>
-        </form>
-        <form
-          action={suspendAction}
-          onSubmit={(e) => {
-            if (!suspended && !window.confirm(`Suspend ${name}? They won't be able to book, join Open Play or review.`)) {
-              e.preventDefault();
-            }
-          }}
-        >
-          <input type="hidden" name="user_id" value={userId} />
-          <input type="hidden" name="suspended" value={suspended ? "false" : "true"} />
-          <SubmitButton variant={suspended ? "secondary" : "danger-soft"} pendingText="Saving…">
-            <Icon name={suspended ? "check" : "pause"} className="h-5 w-5" />
-            {suspended ? "Restore account" : "Suspend account"}
-          </SubmitButton>
-        </form>
-        <form action={deleteAction}>
-          <input type="hidden" name="user_id" value={userId} />
-          <input type="hidden" name="return_to" value={returnTo} />
-          <DeleteButton
-            pendingText="Deleting…"
-            confirmMessage={
-              `Delete ${name}'s account? This can't be undone.\n\n` +
-              "Their upcoming bookings are cancelled and the venues told. Their login, email, phone and photo are erased. " +
-              'Past bookings and reviews stay, shown as "Deleted user".'
-            }
-          >
-            <Icon name="trash" className="h-5 w-5" />
-            Delete account
-          </DeleteButton>
-        </form>
-      </div>
-    </div>
   );
 }
 

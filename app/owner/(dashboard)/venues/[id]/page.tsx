@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddCourtForm } from "@/components/owner/AddCourtForm";
+import { CopyBookingLink } from "@/components/owner/CopyBookingLink";
 import { BookableUntilForm } from "@/components/owner/CourtForms";
 import { CourtRow } from "@/components/owner/CourtRow";
 import { EditorSection } from "@/components/owner/EditorSection";
@@ -81,10 +82,13 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {live && (
-              <LinkButton href={`/venues/${venue.slug}`} variant="secondary">
-                <Icon name="eye" className="h-4 w-4" />
-                View venue
-              </LinkButton>
+              <>
+                <LinkButton href={`/venues/${venue.slug}`} variant="secondary">
+                  <Icon name="eye" className="h-4 w-4" />
+                  View venue
+                </LinkButton>
+                <CopyBookingLink path={`/venues/${venue.slug}`} />
+              </>
             )}
             <SaveChangesButton />
           </div>
