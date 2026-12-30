@@ -152,10 +152,10 @@ export function SheetSync({
   if (!link) {
     return (
       <div className="space-y-3">
-        <p className="text-sm">{share} Then paste the sheet&apos;s link below. We create the Reservations tab for you.</p>
+        <p className="text-sm">{share} Then paste the sheet&apos;s link below and press Connect sheet. We add a Reservations tab for you.</p>
         {helperEmail && (
           <p className="text-sm text-muted">
-            Want us to move your existing schedule into it for you? Also share the sheet with{" "}
+            Already have a schedule? We can move it in for you. Also share the sheet with{" "}
             <span className="break-all font-semibold">{helperEmail}</span> as an Editor and tell us.
           </p>
         )}
@@ -184,10 +184,9 @@ export function SheetSync({
           <Alert tone="success">Sheet connected. {sheetLink}</Alert>
           {link.lastError && <Alert tone="error">{link.lastError}</Alert>}
           <p className="text-sm text-muted">
-            Put your reservations in the <b>Reservations</b> tab, one per row: Date, Start, End, Court, Name and Notes. New rows,
-            edits and deletions you make there update your court calendar within a few minutes, and bookings made in the app appear
-            in the sheet. Row status shows in the Status column. Cancel an app booking in the app, not in the sheet: editing or
-            deleting its row there puts it back. Signed-in players see each name on the court calendar as you wrote it.
+            In the <b>Reservations</b> tab, add one reservation per row: Date, Start, End, Court, Name and Notes. Changes reach the
+            app within about 5 minutes. Cancel app bookings here in the app, not in the sheet. Signed-in players see each name on
+            the court calendar as you wrote it.
             {link.lastSyncedAt && <> Last synced {formatManila(link.lastSyncedAt, "MMM d, h:mm a")}.</>}
           </p>
           <ActionForm action={syncNow} venueId={venueId} label="Sync now" busy="Syncing…" variant="secondary" />

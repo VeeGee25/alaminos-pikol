@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/layout/Icon";
 import { Card } from "@/components/ui/Card";
+import { ADMIN_SHEET_EMAIL } from "@/lib/sheets/prompt";
 
 type Audience = "owner" | "admin";
 
@@ -58,58 +59,49 @@ export function SheetSyncGuide({ audience, serviceEmail }: { audience: Audience;
 
         <div className="mt-5 space-y-6 border-t border-border pt-5">
           <p className="text-sm text-muted">
-            A connected sheet works both ways. Bookings made in the app show up as rows in your sheet, and reservations you type
-            into the sheet block those hours in the app, so nobody can book a time you already gave away.
-            {audience === "admin" && " Each owner connects their own sheet from their venue page, so this is the guide to share with them."}
+            Bookings from the app appear in your sheet, and reservations you type in the sheet block those hours in the app.
+            {audience === "admin" && " Owners connect their own sheet, so share this guide with them."}
           </p>
 
           <section className="space-y-3">
             <h3 className="font-bold">Connect a sheet</h3>
             <ol className="space-y-4">
-              <Step n={1} title="Open your venue's Google Sheet section">
+              <Step n={1} title="Share your sheet">
+                <p>
+                  In your Google Sheet, press <b>Share</b> and add {email} as an <b>Editor</b>.
+                </p>
+              </Step>
+              <Step n={2} title="Open the Google Sheet section">
                 <p>
                   {audience === "owner" ? (
                     <>
-                      Go to <Link href="/owner/venues" className="font-medium text-primary hover:underline">Venues</Link>, open your
-                      venue and find <b>Google Sheet</b>.
+                      Go to <Link href="/owner/venues" className="font-medium text-primary hover:underline">Venues</Link> and open
+                      your venue.
                     </>
                   ) : (
-                    <>The owner goes to <b>Venues</b>, opens the venue and finds <b>Google Sheet</b>.</>
+                    <>The owner goes to <b>Venues</b> and opens the venue.</>
                   )}{" "}
-                  Add at least one court first.
-                </p>
-              </Step>
-              <Step n={2} title="Share your sheet with us">
-                <p>
-                  Create a Google Sheet (or use one you have). Press <b>Share</b> and add {email} as an <b>Editor</b>. That is how
-                  we read and write your sheet. We can&apos;t see anything else in your Google Drive.
+                  Add your courts first.
                 </p>
               </Step>
               <Step n={3} title="Paste the link and connect">
                 <p>
-                  Copy the sheet&apos;s address from your browser, paste it into <b>Sheet link</b> and press <b>Connect sheet</b>.
-                </p>
-              </Step>
-              <Step n={4} title="Prove it's yours">
-                <p>
-                  The page shows a code like <span className="font-mono">PIKOL-1A2B3C</span>. In your sheet, add a new tab named exactly
-                  that, then press <b>Verify</b>. The tab becomes your <b>Reservations</b> tab, with the columns already set up.
-                </p>
-              </Step>
-              <Step n={5} title="Bring in what you already have">
-                <p>
-                  If you already have reservations in the sheet, press <b>Check the sheet</b> to preview them, then{" "}
-                  <b>Import reservations</b>. Rows that clash, or can&apos;t be read, are skipped and explained in the Status column.
+                  Paste the sheet&apos;s address into <b>Sheet link</b> and press <b>Connect sheet</b>. We add a{" "}
+                  <b>Reservations</b> tab for you, and that&apos;s it.
                 </p>
               </Step>
             </ol>
+            <p className="rounded-xl border border-border p-3 text-sm text-muted">
+              <b className="text-text">Already have a schedule?</b> We can move it in for you. Also share the sheet with{" "}
+              <span className="break-all font-semibold text-text">{ADMIN_SHEET_EMAIL}</span> as an <b>Editor</b>
+              {audience === "owner" ? " and tell us." : ", then open the venue's sheet page under Venues."}
+            </p>
           </section>
 
           <section className="space-y-3">
             <h3 className="font-bold">Adding reservations in the sheet</h3>
             <p className="text-sm text-muted">
-              One reservation per row, in the <b>Reservations</b> tab. Fill in the first six columns; we fill in Status and the hidden
-              ID.
+              In the <b>Reservations</b> tab, use one row per reservation. Fill in these six columns only.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[32rem] text-left text-sm">
@@ -135,31 +127,23 @@ export function SheetSyncGuide({ audience, serviceEmail }: { audience: Audience;
               </table>
             </div>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-              <li>Times are whole hours (6:00 PM, not 6:30), between 1 and 12 hours long, in Philippine time.</li>
-              <li>An End at or before the Start means the next day, so 10 PM to 2 AM works.</li>
-              <li>Pick the court from the dropdown. A venue with one court can leave it empty.</li>
-              <li>Use the date format shown (2027-01-31), or let Google turn it into a date for you.</li>
+              <li>Use whole hours (6:00 PM, not 6:30), in Philippine time. 10 PM to 2 AM works.</li>
+              <li>Write the date like 2027-01-31 and pick the court from the list.</li>
+              <li>Edit a row to change a reservation, or delete it to free the hours.</li>
             </ul>
           </section>
 
           <section className="space-y-3">
-            <h3 className="font-bold">How the sync works</h3>
+            <h3 className="font-bold">Good to know</h3>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
               <li>
-                Changes in the app reach the sheet within seconds. Changes you make in the sheet reach the app within about 5 minutes. For
-                an instant update, press <b>Sync now</b> on the venue page.
+                Sheet changes reach the app within about 5 minutes. Press <b>Sync now</b> on the venue page to update right away.
               </li>
-              <li>New rows reserve the hours. Edit a row to change that reservation, or delete the row to free the hours.</li>
               <li>
-                Bookings from players are added as rows by the app. <b>Cancel them in the app</b>, so the player is told. If you edit or
-                delete one of these rows in the sheet, it is put back.
+                <b>Cancel app bookings in the app</b>, not in the sheet, so the player is told.
               </li>
-              <li>Sorting or filtering the sheet is fine. Please keep the tab name and the header row as they are.</li>
-              <li>
-                If many reservations disappear from the sheet at once, the sync stops and shows a message instead of deleting them. Restore
-                the rows, or delete the reservations in the app.
-              </li>
-              <li>Reservations that are already in the past are left alone.</li>
+              <li>Don&apos;t rename the tab or change the top row. Sorting and filtering are fine.</li>
+              <li>Signed-in players see each name on the court calendar as you wrote it.</li>
             </ul>
           </section>
 
