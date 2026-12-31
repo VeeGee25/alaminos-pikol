@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/bookings/week";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
+import { Icon } from "@/components/layout/Icon";
 import { BookingSheet } from "./BookingSheet";
 
 export interface CourtCalendarProps {
@@ -271,15 +272,23 @@ export function CourtCalendar(props: CourtCalendarProps) {
               : "This court isn't taking bookings yet."}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => goToWeek(addDaysToDateString(weekStart, -7))} disabled={!canPrev} aria-label="Previous week">
-            ‹
+        <div className="grid w-full grid-cols-[auto_1fr_auto] gap-2 md:flex md:w-auto md:items-center">
+          <Button variant="secondary" className="min-w-14" onClick={() => goToWeek(addDaysToDateString(weekStart, -7))} disabled={!canPrev} aria-label="Previous week">
+            <Icon name="chevronLeft" />
           </Button>
-          <Button variant="secondary" onClick={() => goToWeek(thisWeek)} disabled={weekStart === thisWeek}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              // Already on this week: just go back to today, keeping the picked hours.
+              if (weekStart === thisWeek) setActiveDay(Math.max(0, dates.indexOf(today)));
+              else goToWeek(thisWeek);
+            }}
+          >
+            <Icon name="calendar" />
             This week
           </Button>
-          <Button variant="secondary" onClick={() => goToWeek(addDaysToDateString(weekStart, 7))} disabled={!canNext} aria-label="Next week">
-            ›
+          <Button variant="secondary" className="min-w-14" onClick={() => goToWeek(addDaysToDateString(weekStart, 7))} disabled={!canNext} aria-label="Next week">
+            <Icon name="chevronRight" />
           </Button>
           <label className="sr-only" htmlFor={`date-${courtId}`}>
             Jump to date
@@ -289,7 +298,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
             type="date"
             min={today}
             max={bookableUntil ?? undefined}
-            className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+            className="col-span-3 min-h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-4 text-sm md:w-auto"
             onChange={(e) => {
               const v = e.target.value;
               if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
@@ -302,26 +311,31 @@ export function CourtCalendar(props: CourtCalendarProps) {
       </div>
 
       {props.rateLines.length > 0 && (
-        <p className="text-sm text-muted">
-          <span className="font-medium text-text">Rates:</span>{" "}
-          {props.rateLines.map((l, i) => (
-            <span key={i}>
-              {i > 0 && " · "}
-              {l.days !== "Every day" && `${l.days} `}
-              {l.range} {l.rate}
-            </span>
-          ))}
-        </p>
+        <div className="flex items-center gap-3 rounded-xl bg-primary-light px-4 py-3 text-primary-dark shadow-sm">
+          <Icon name="coins" className="h-6 w-6 shrink-0 text-primary" />
+          <ul className="min-w-0 space-y-1 text-sm">
+            {props.rateLines.map((l, i) => (
+              <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+                {i === 0 && <span className="text-base font-bold">Rates:</span>}
+                <span>
+                  {l.days !== "Every day" && `${l.days} `}
+                  {l.range}
+                </span>
+                <span className="text-lg font-bold text-primary">{l.rate}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <Legend />
 
-      <p className="text-sm font-semibold" aria-live="polite">
+      <p className="text-base font-bold" aria-live="polite">
         {weekLabel}
       </p>
 
       {/* Mobile: one day at a time */}
-      <div role="tablist" aria-label="Day" className="-mx-1 flex gap-1 overflow-x-auto px-1 md:hidden">
+      <div role="tablist" aria-label="Day" className="-mx-1 flex gap-2 overflow-x-auto p-1 pb-2 md:hidden">
         {dates.map((d, i) => (
           <button
             key={d}
@@ -330,12 +344,12 @@ export function CourtCalendar(props: CourtCalendarProps) {
             aria-selected={i === activeDay}
             onClick={() => setActiveDay(i)}
             className={cn(
-              "flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center rounded-xl text-xs font-semibold",
-              i === activeDay ? "bg-primary text-on-primary" : "bg-surface text-muted ring-1 ring-border",
+              "flex min-h-16 min-w-13 flex-1 flex-col items-center justify-center rounded-xl text-sm font-medium",
+              i === activeDay ? "bg-primary text-on-primary" : "bg-surface text-text ring-1 ring-border",
             )}
           >
             <span>{WEEKDAY_SHORT[weekdayOfDateString(d)]}</span>
-            <span className="text-sm">{Number(d.slice(8))}</span>
+            <span className="text-base">{Number(d.slice(8))}</span>
           </button>
         ))}
       </div>
@@ -510,10 +524,10 @@ export function CourtCalendar(props: CourtCalendarProps) {
 }
 
 function Legend() {
-  const items: Array<{ text: string; label: string; className: string }> = [
-    { text: "₱", label: "Available", className: CELL_STYLES.available },
-    { text: "✓", label: "Your pick", className: "bg-primary text-on-primary" },
-    { text: "Held", label: "Pending (held)", className: CELL_STYLES.pending },
+  const items: Array<{ text: ReactNode; label: string; className: string }> = [
+    { text: <span className="h-2.5 w-2.5 rounded-full bg-primary" />, label: "Available", className: CELL_STYLES.available },
+    { text: <Icon name="check" className="h-4 w-4" />, label: "Your pick", className: "bg-primary text-on-primary" },
+    { text: "Hold", label: "Pending (held)", className: CELL_STYLES.pending },
     { text: "Join", label: "Open Play (spots left)", className: CELL_STYLES.open_play },
     { text: "Booked", label: "Booked", className: CELL_STYLES.booked },
     { text: "Closed", label: "Closed by the venue", className: CELL_STYLES.closed },
@@ -521,13 +535,13 @@ function Legend() {
     { text: "", label: "Past", className: cn(CELL_STYLES.past, "ring-1 ring-inset ring-border") },
   ];
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-5 gap-y-3 text-xs text-text" aria-label="Legend">
       {items.map((i) => (
-        <li key={i.label} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={cn("inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[0.65rem] font-semibold", i.className)}>
+        <li key={i.label} className="flex items-center gap-2">
+          <span aria-hidden="true" className={cn("inline-flex h-8 min-w-11 items-center justify-center rounded-lg px-2 text-xs font-semibold", i.className)}>
             {i.text}
           </span>
-          {i.label}
+          <span className="max-w-36">{i.label}</span>
         </li>
       ))}
     </ul>
