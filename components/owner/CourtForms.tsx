@@ -113,7 +113,16 @@ export function BookableUntilForm({
           />
         </div>
       </div>
-      <SubmitButton pendingText="Saving…">Save booking window</SubmitButton>
+      <SubmitButton
+        pendingText="Saving…"
+        onClick={(e) => {
+          const next = inputRef.current?.value;
+          if (next && next !== (value ?? "") && !window.confirm(`Let players book up to ${dateLabel(next)}? Opening a new month notifies every player.`))
+            e.preventDefault();
+        }}
+      >
+        Save booking window
+      </SubmitButton>
       {state.fieldErrors?.bookable_until && <p className="text-sm text-error">{state.fieldErrors.bookable_until[0]}</p>}
     </form>
   );
@@ -162,7 +171,7 @@ export function DeleteCourtForm({ courtId, venueId, active }: { courtId: string;
       <p className="text-sm text-muted">
         {active
           ? "Make the court inactive before deleting it."
-          : "Deleting removes the court and its hours and rates. Press and hold the button for 3 seconds."}
+          : "Deleting removes the court and its hours and rates."}
       </p>
       <DeleteButton
         disabled={active}

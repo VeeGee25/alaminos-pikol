@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useSyncExternalStore, useTransition } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { sendTestNotification, updateNotificationPreferences } from "@/lib/notifications/actions";
 import { emailNotificationsEnabled } from "@/lib/env";
@@ -109,6 +109,8 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
   );
 }
 
+const PUSH_PROMPT_KEY = "pikol-push-prompt-later";
+
 /**
  * Owner dashboard: a prominent prompt to turn on push on this device, since a
  * request must be answered within 5 minutes. Hidden once push is on.
@@ -116,7 +118,23 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
 export function OwnerPushPrompt() {
   const push = usePushSubscription();
   const iosOutsideApp = useIosOutsideApp();
-  if (push.state === "loading" || push.state === "on" || push.state === "unconfigured") return null;
+  // Read after mount; storage can be unavailable in private windows.
+  const [dismissed, setDismissed] = useState(true);
+  useEffect(() => {
+    let until = 0;
+    try {
+      until = Number(localStorage.getItem(PUSH_PROMPT_KEY) ?? 0);
+    } catch {}
+    const t = setTimeout(() => setDismissed(Date.now() < until), 0);
+    return () => clearTimeout(t);
+  }, []);
+  function later() {
+    try {
+      localStorage.setItem(PUSH_PROMPT_KEY, String(Date.now() + 7 * 24 * 3600 * 1000));
+    } catch {}
+    setDismissed(true);
+  }
+  if (dismissed || push.state === "loading" || push.state === "on" || push.state === "unconfigured") return null;
   const blocked = blockedReason(push.state, iosOutsideApp);
 
   return (
@@ -139,6 +157,9 @@ export function OwnerPushPrompt() {
           {push.busy ? "Turning on…" : "Turn on"}
         </Button>
       )}
+      <Button variant="ghost" onClick={later} className="shrink-0">
+        Not now
+      </Button>
     </section>
   );
 }

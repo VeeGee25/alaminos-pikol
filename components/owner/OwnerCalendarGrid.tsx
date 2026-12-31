@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Icon } from "@/components/layout/Icon";
+import { AddWalkIn, WalkInDetails } from "@/components/owner/WalkIn";
+import { ScrollToNow } from "@/components/owner/ScrollToNow";
 import { cn } from "@/lib/cn";
 import { PAYMENT_STATUS_LABELS } from "@/lib/bookings/status";
 import { cellKind, visibleHours, type CellKind, type GridCell, type GridColumn } from "@/lib/owner/calendar";
@@ -33,6 +36,7 @@ function describe(c: GridCell, kind: CellKind): string {
   const b = c.booking;
   switch (kind) {
     case "external":
+      if (b?.isWalkIn) return `${time}: walk-in, ${b.playerName}. Open walk-in.`;
       return `${time}: reserved outside the app${b?.playerName ? ` by ${b.playerName}` : ""}`;
     case "booking":
     case "pending":
@@ -56,7 +60,7 @@ function describe(c: GridCell, kind: CellKind): string {
 const BAR_CLASS: Partial<Record<CellKind, string>> = {
   booking: "border-booked",
   external: "border-booked",
-  pending: "border-yellow-500",
+  pending: "border-pending",
   open_play: "border-accent",
 };
 
@@ -90,6 +94,17 @@ function CellBody({ c, kind }: { c: GridCell; kind: CellKind }) {
   return null;
 }
 
+/** Open hours in a row from `hour`, for the walk-in length choices. */
+function openRun(col: GridColumn, hour: number): number {
+  let n = 1;
+  while (n < 12 && hour + n < 24) {
+    const next = col.cells[hour + n];
+    if (next.booking || next.state !== "available") break;
+    n++;
+  }
+  return n;
+}
+
 /**
  * Hours down, columns across (courts for one day, or days for one court).
  * Booked hours link to the booking; the hour column stays put while the grid
@@ -101,6 +116,7 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
 
   return (
     <div className="max-h-[70vh] overflow-auto rounded-2xl border border-border bg-surface shadow-sm">
+      <ScrollToNow />
       <div role="table" aria-label="Schedule" className="grid min-w-max text-sm" style={{ gridTemplateColumns: template }}>
         <div role="row" className="contents">
           <div role="columnheader" className="sticky left-0 top-0 z-20 bg-primary-dark px-4 py-3 font-semibold text-white">
@@ -124,13 +140,14 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
             <div role="row" key={hour} className="contents">
               <div
                 role="rowheader"
+                data-now={isNow ? "" : undefined}
                 className={cn(
                   "sticky left-0 z-10 flex flex-col justify-center border-b border-border bg-surface px-4 py-1 text-sm tabular-nums",
                   isNow ? "font-bold text-primary" : "font-bold text-text",
                 )}
               >
                 {hour12(hour)}
-                {isNow && <span className="block text-[10px] uppercase tracking-wide">Now</span>}
+                {isNow && <span className="block text-xs">Now</span>}
               </div>
               {columns.map((col) => {
                 const c = col.cells[hour];
@@ -147,12 +164,47 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
                   KIND_CLASS[kind],
                   BAR_CLASS[kind],
                 );
+                const when = `${col.label}${col.sublabel ? `, ${col.sublabel}` : ""}, ${hour12(c.hour)}`;
+                // A walk-in can be added from this hour on, including the one under way.
+                const addable = !c.booking && (kind === "available" || (kind === "past" && c.slotStart === nowSlot));
+                if (addable) {
+                  return (
+                    <div key={col.key} role="cell" className={cn(className, "p-0")}>
+                      <AddWalkIn
+                        courtId={col.courtId}
+                        startsAt={c.slotStart}
+                        maxHours={openRun(col, c.hour)}
+                        when={when}
+                        label={`${label}. Add a walk-in.`}
+                        className="flex h-full min-h-14 w-full items-center justify-between gap-2 px-3 py-1 text-left hover:bg-primary-light"
+                      >
+                        <span className="text-xs tabular-nums">{c.rate !== null ? peso(c.rate) : ""}</span>
+                        <Icon name="plus" className="h-4 w-4 text-primary" />
+                      </AddWalkIn>
+                    </div>
+                  );
+                }
+                if (c.booking?.isWalkIn) {
+                  return (
+                    <div key={col.key} role="cell" className={className}>
+                      <WalkInDetails
+                        id={c.booking.id}
+                        name={c.booking.playerName ?? "Walk-in"}
+                        when={`${col.label}, ${timeRange(c.booking.startsAt, c.booking.endsAt)}`}
+                        label={label}
+                        className={cn(inner, "text-left")}
+                      >
+                        <CellBody c={c} kind={kind} />
+                      </WalkInDetails>
+                    </div>
+                  );
+                }
                 return c.booking && !c.booking.isExternal ? (
-                  <Link key={col.key} role="cell" href={`/owner/bookings/${c.booking.id}`} aria-label={label} className={className}>
-                    <span className={inner}>
+                  <div key={col.key} role="cell" className={className}>
+                    <Link href={`/owner/bookings/${c.booking.id}`} aria-label={label} className={inner}>
                       <CellBody c={c} kind={kind} />
-                    </span>
-                  </Link>
+                    </Link>
+                  </div>
                 ) : (
                   <div key={col.key} role="cell" aria-label={label} className={className}>
                     {hasBooking ? (
@@ -175,9 +227,9 @@ export function OwnerCalendarGrid({ columns, nowSlot }: { columns: GridColumn[];
 
 export function OwnerCalendarLegend() {
   return (
-    <section aria-label="Legend" className="space-y-2">
-      <h3 className="text-base font-bold">Status</h3>
-      <ul className="flex flex-wrap gap-2 text-sm text-text">
+    <details>
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">What the colours mean</summary>
+      <ul className="flex flex-wrap gap-2 pt-1 text-sm text-text">
         {OWNER_CALENDAR_LEGEND.map((l) => (
           <li key={l.kind} className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 shadow-sm">
             <span
@@ -193,6 +245,6 @@ export function OwnerCalendarLegend() {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

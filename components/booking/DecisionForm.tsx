@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 import type { FormState } from "@/lib/auth/actions";
 import { decideBooking } from "@/lib/bookings/actions";
 import { Button } from "@/components/ui/Button";
@@ -9,12 +10,32 @@ import { TextareaField } from "@/components/ui/Textarea";
 import { rejectReasonSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
+const QUICK_REASONS = ["The court is already taken.", "The court is closed for weather.", "The court is under maintenance."];
+
+/** A dropped connection must not take the request off the screen. */
+async function send(prev: FormState, fd: FormData): Promise<FormState> {
+  try {
+    return await decideBooking(prev, fd);
+  } catch (error) {
+    unstable_rethrow(error);
+    return { error: "That didn't send. Check your connection and tap again.", values: { reason: String(fd.get("reason") ?? "") } };
+  }
+}
+
 /** Accept, or reject with a reason (asked for only after "Reject"). */
 export function DecisionForm({ id, returnTo }: { id: string; returnTo: string }) {
-  const [result, action, pending] = useActionState<FormState, FormData>(decideBooking, {});
+  const [result, action, pending] = useActionState<FormState, FormData>(send, {});
   const [state, check] = useLiveErrors(rejectReasonSchema, result);
   const [rejecting, setRejecting] = useState(false);
   const showReason = rejecting || !!result.fieldErrors?.reason;
+
+  /** Fills the field as if typed, so it stays editable and its error clears. */
+  function fill(text: string) {
+    const field = document.getElementById(`reason-${id}`);
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
 
   return (
     <form onChange={check} action={action} className="space-y-3" noValidate>
@@ -22,17 +43,30 @@ export function DecisionForm({ id, returnTo }: { id: string; returnTo: string })
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
       {showReason && (
-        <TextareaField
-          id={`reason-${id}`}
-          name="reason"
-          label="Reason for the player"
-          rows={2}
-          maxLength={500}
-          hint="For example: the court is reserved for a tournament."
-          defaultValue={state.values?.reason}
-          errors={state.fieldErrors?.reason}
-          autoFocus
-        />
+        <>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Quick reasons">
+            {QUICK_REASONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => fill(r)}
+                className="min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-primary-light"
+              >
+                {r.replace("The court is ", "").replace(/^./, (c) => c.toUpperCase()).replace(".", "")}
+              </button>
+            ))}
+          </div>
+          <TextareaField
+            id={`reason-${id}`}
+            name="reason"
+            label="Reason for the player"
+            rows={2}
+            maxLength={500}
+            hint="Pick one above or write your own."
+            defaultValue={state.values?.reason}
+            errors={state.fieldErrors?.reason}
+          />
+        </>
       )}
       <div className="flex flex-wrap gap-2">
         {showReason ? (

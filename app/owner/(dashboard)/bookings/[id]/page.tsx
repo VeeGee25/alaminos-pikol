@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import { BookingStatusBadge, DecidedBanner, PriceBreakdown } from "@/components/booking/BookingBits";
+import { BookingStatusBadge, PriceBreakdown } from "@/components/booking/BookingBits";
 import { DecisionForm } from "@/components/booking/DecisionForm";
 import { OwnerCancelForm } from "@/components/booking/CancelForms";
+import { OwnerDecidedBanner } from "@/components/booking/OwnerDecidedBanner";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerPaymentPanel, PaymentBanner, PaymentStatusBadge } from "@/components/payments/PaymentCards";
 import { getPlayerRecord } from "@/lib/payments/queries";
@@ -52,7 +53,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
   return (
     <div className="space-y-5">
       <LiveBookings filter={`id=eq.${booking.id}`} />
-      <DecidedBanner value={decided} />
+      <OwnerDecidedBanner value={decided} booking={booking.id} />
       <PaymentBanner value={payment} />
 
       <Card className="space-y-4">
@@ -71,6 +72,23 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             <p className="text-sm font-semibold text-pending">
               Respond within <ResponseCountdown respondBy={booking.respond_by} />. After that it&apos;s accepted
               automatically.
+            </p>
+            <p className="text-sm">
+              <span className="font-semibold">{player?.full_name ?? "Player"}</span>
+              {player?.mobile_number && (
+                <>
+                  {" · "}
+                  <a href={`tel:${player.mobile_number}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+                    Call {formatPhMobile(player.mobile_number)}
+                  </a>
+                </>
+              )}
+              {record && (record.noShows > 0 || record.unpaidPast > 0) && (
+                <span className="block font-semibold text-error">
+                  {record.noShows} {record.noShows === 1 ? "no-show" : "no-shows"} · {record.unpaidPast} unpaid past{" "}
+                  {record.unpaidPast === 1 ? "booking" : "bookings"}
+                </span>
+              )}
             </p>
             <DecisionForm id={booking.id} returnTo={`/owner/bookings/${booking.id}`} />
           </div>

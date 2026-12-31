@@ -257,3 +257,12 @@ dialog.liquid-glass {
     transform: none;
   }
 }
+
+/* Venue editor: a section with edits says so until it is saved. */
+[data-venue-save] form[data-dirty]::before {
+  content: "Unsaved changes. Save this section to keep them.";
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-pending);
+}

@@ -57,7 +57,7 @@ export function SidebarNav({ label, groups }: NavProps) {
 /** The same links as one scrolling row, for phones and small tablets. */
 export function MobileDashboardNav({ label, groups }: NavProps) {
   return (
-    <nav aria-label={label} className="overflow-x-auto px-3 pb-2">
+    <nav aria-label={label} className="overflow-x-auto px-4 pb-2">
       <ul className="flex gap-1">
         {groups.flatMap((g) => g.items).map((item) => (
           <li key={item.href}>

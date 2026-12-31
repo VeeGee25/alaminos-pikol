@@ -83,8 +83,8 @@ export async function decideBooking(_prev: FormState, fd: FormData): Promise<For
     return { error: dbMessage(error), values: { reason } };
   }
   // The request card disappears once decided, so confirm at page level.
-  const returnTo = safeNextPath(String(fd.get("return_to") ?? "/owner")).replace(/[?&]decided=[^&]*/, "");
-  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}decided=${data}`);
+  const returnTo = safeNextPath(String(fd.get("return_to") ?? "/owner")).replace(/[?&](decided|booking)=[^&]*/g, "");
+  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}decided=${data}&booking=${id}`);
 }
 
 /** Player cancels their own booking (rules enforced by player_cancel_booking). */

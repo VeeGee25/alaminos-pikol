@@ -31,7 +31,7 @@ export function EditorSection({
               <h2 id={`${id}-title`} className="text-lg font-semibold">
                 {title}
               </h2>
-              {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+              {description && <p className="mt-0.5 max-w-prose text-pretty text-sm text-muted">{description}</p>}
             </div>
           </div>
           {action}

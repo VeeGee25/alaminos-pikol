@@ -60,11 +60,18 @@ export async function getPlayerRecord(userId: string): Promise<{ noShows: number
   return { noShows: data[0].no_shows, unpaidPast: data[0].unpaid_past };
 }
 
+/** The same record for several players at once, keyed by user id. */
+export async function getPlayerRecords(userIds: string[]) {
+  const ids = [...new Set(userIds)];
+  const records = await Promise.all(ids.map(getPlayerRecord));
+  return Object.fromEntries(ids.map((id, i) => [id, records[i]]));
+}
+
 /** Short-lived signed URLs for payment proof screenshots (storage RLS decides access). */
 export async function signProofUrls(paths: string[]): Promise<Record<string, string>> {
   if (paths.length === 0) return {};
   const supabase = await createClient();
-  const { data } = await supabase.storage.from(BUCKETS.paymentProofs).createSignedUrls(paths, 600);
+  const { data } = await supabase.storage.from(BUCKETS.paymentProofs).createSignedUrls(paths, 3600);
   const out: Record<string, string> = {};
   for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
   return out;

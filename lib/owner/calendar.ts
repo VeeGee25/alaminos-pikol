@@ -22,6 +22,8 @@ export interface CalBooking {
   paymentStatus: PaymentStatus;
   /** Reserved outside the app: no booking page or payment record. */
   isExternal?: boolean;
+  /** Added by the owner from the calendar; can be removed there. */
+  isWalkIn?: boolean;
 }
 
 export interface GridCell {
@@ -40,6 +42,8 @@ export interface GridColumn {
   /** Column heading (court name, or weekday + date). */
   label: string;
   sublabel?: string;
+  /** The court this column shows. */
+  courtId: string;
   /** Exactly 24 cells, hour 0–23. */
   cells: GridCell[];
 }

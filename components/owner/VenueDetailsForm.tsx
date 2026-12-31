@@ -33,7 +33,7 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="min-w-0 space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field name="name" label="Venue name" required defaultValue={v?.name ?? venue.name} errors={state.fieldErrors?.name} />
+        <Field name="name" label="Venue name *" required defaultValue={v?.name ?? venue.name} errors={state.fieldErrors?.name} />
         <BarangayInput defaultValue={v?.barangay ?? venue.barangay} errors={state.fieldErrors?.barangay} />
       </div>
       <Field

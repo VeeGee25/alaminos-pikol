@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 type FieldErrors = Record<string, string[] | undefined>;
@@ -25,6 +25,15 @@ export function useLiveErrors<S extends object>(
   // Tied to the state it was typed over, so a new server answer replaces it.
   const [live, setLive] = useState<{ state: object; errors: FieldErrors }>({ state, errors: {} });
   const fieldErrors = live.state === state ? { ...state.fieldErrors, ...live.errors } : state.fieldErrors;
+
+  // A failed submit can leave the first problem far above the button: go to it.
+  useEffect(() => {
+    if (!state.fieldErrors) return;
+    const field = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+    field?.scrollIntoView({ block: "center" });
+    field?.focus({ preventScroll: true });
+    // Only a new server answer moves the page, not typing.
+  }, [state]);
 
   function onChange(e: FormEvent<HTMLFormElement>) {
     const { name } = e.target as HTMLInputElement;

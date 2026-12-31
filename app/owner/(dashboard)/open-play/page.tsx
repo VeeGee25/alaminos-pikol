@@ -90,19 +90,6 @@ async function OpenPlayContent() {
         description="Host group sessions on your courts, and see sessions players open on their bookings."
       />
 
-      <EditorSection id="host" icon="plus" title="Host a session">
-        {courts.length === 0 ? (
-          <p className="text-sm text-muted">
-            You need an active court first.{" "}
-            <Link href="/owner/venues" className="font-semibold text-primary hover:underline">
-              Set up your courts
-            </Link>
-          </p>
-        ) : (
-          <OwnerHostOpenPlayForm courts={courts} today={today} />
-        )}
-      </EditorSection>
-
       <EditorSection id="upcoming" icon="users" title={`Upcoming (${upcoming.length})`}>
         {upcoming.length === 0 ? (
           <p className="text-sm text-muted">No upcoming Open Play on your courts.</p>
@@ -114,6 +101,22 @@ async function OpenPlayContent() {
           </ul>
         )}
       </EditorSection>
+
+      <details className="rounded-card border border-border bg-surface p-4" open={upcoming.length === 0}>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-semibold text-primary">+ Host a session</summary>
+        <div className="pt-3">
+        {courts.length === 0 ? (
+          <p className="text-sm text-muted">
+            You need an active court first.{" "}
+            <Link href="/owner/venues" className="font-semibold text-primary hover:underline">
+              Set up your courts
+            </Link>
+          </p>
+        ) : (
+          <OwnerHostOpenPlayForm courts={courts} today={today} />
+        )}
+        </div>
+      </details>
 
       {past.length > 0 && (
         <details className="space-y-3">

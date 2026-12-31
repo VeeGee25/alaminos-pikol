@@ -49,10 +49,12 @@ export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
     };
   }, []);
 
+  // Owners stay inside their dashboard.
+  const base = /^\/owner(\/|$)/.test(pathname) ? "/owner" : "";
   const links: Array<{ href: string; label: string; icon: IconName }> = [
     { href: "/bookings", label: "My bookings", icon: "calendar" },
-    { href: "/notifications", label: "Notifications", icon: "bell" },
-    { href: "/settings", label: "Settings", icon: "settings" },
+    { href: `${base}/notifications`, label: "Notifications", icon: "bell" },
+    { href: `${base}/settings`, label: "Settings", icon: "settings" },
   ];
   if (role === "owner" || role === "admin") links.push({ href: "/owner", label: "Owner dashboard", icon: "store" });
   if (role === "admin") links.push({ href: "/admin", label: "Admin", icon: "shield" });
@@ -60,7 +62,7 @@ export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
   return (
     <details ref={ref} className="relative">
       <summary
-        className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-1 [&::-webkit-details-marker]:hidden"
+        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl px-1 [&::-webkit-details-marker]:hidden"
         aria-label="Account menu"
       >
         <Avatar src={avatarUrl} name={name ?? email} size="sm" />

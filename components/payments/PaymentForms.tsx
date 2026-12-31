@@ -71,8 +71,11 @@ export function OwnerPaymentActions({
   id,
   hasProof,
   returnTo,
+  amount,
 }: {
   id: string;
+  /** Shown in the confirm question, e.g. "₱200". */
+  amount: string;
   /** Proof is waiting for review (otherwise the booking is unpaid). */
   hasProof: boolean;
   returnTo: string;
@@ -118,28 +121,33 @@ export function OwnerPaymentActions({
       <FormMessages state={confirmState} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
-      {!hasProof && sure && <p className="text-sm font-medium">Mark this booking paid? Do this once you&apos;ve received the money.</p>}
+      {sure && (
+        <p className="text-sm font-medium">
+          {hasProof ? `Did ${amount} reach your GCash?` : `Have you received ${amount}?`} Marking it paid can&apos;t be undone.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
-        {hasProof ? (
+        {sure ? (
+          // Keys keep a second tap on the first button from landing on a submit.
           <>
-            <Button type="submit" disabled={confirming}>
-              {confirming ? "Saving…" : "Confirm payment"}
-            </Button>
-            <Button variant="secondary" onClick={() => setRejecting(true)} disabled={confirming}>
-              Reject
-            </Button>
-          </>
-        ) : sure ? (
-          <>
-            <Button type="submit" disabled={confirming}>
+            <Button key="yes" type="submit" disabled={confirming}>
               {confirming ? "Saving…" : "Yes, mark paid"}
             </Button>
-            <Button variant="ghost" onClick={() => setSure(false)} disabled={confirming}>
+            <Button key="no" variant="ghost" onClick={() => setSure(false)} disabled={confirming}>
               Cancel
             </Button>
           </>
+        ) : hasProof ? (
+          <>
+            <Button key="ask" onClick={() => setSure(true)}>
+              Confirm payment
+            </Button>
+            <Button variant="secondary" onClick={() => setRejecting(true)}>
+              Reject
+            </Button>
+          </>
         ) : (
-          <Button variant="secondary" onClick={() => setSure(true)}>
+          <Button key="mark" variant="secondary" onClick={() => setSure(true)}>
             Mark as paid
           </Button>
         )}

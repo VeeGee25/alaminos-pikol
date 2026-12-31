@@ -224,9 +224,17 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
   const [state, check] = useLiveErrors(ownerHostSchema, result);
   const fe = state.fieldErrors ?? {};
   const [courtId, setCourtId] = useState(courts[0]?.id ?? "");
-  const [date, setDate] = useState(today);
-  const [start, setStart] = useState(18);
-  const [hours, setHours] = useState(2);
+  // Start on the next free time, preferring an evening.
+  const [first] = useState(() => {
+    for (const day of courts[0]?.days ?? []) {
+      const range = day.ranges.find((r) => r.end > 18) ?? day.ranges[0];
+      if (range) return { date: day.date, start: Math.max(range.start, range.end > 18 ? 18 : range.start) };
+    }
+    return { date: today, start: 18 };
+  });
+  const [date, setDate] = useState(first.date);
+  const [start, setStart] = useState(first.start);
+  const [hours, setHours] = useState(() => Math.max(1, Math.min(2, vacantHoursFrom(courts[0]?.days ?? [], first.date, first.start))));
   const days = courts.find((c) => c.id === courtId)?.days ?? [];
   // Only dates in the list can be judged; the database checks the rest.
   const listed = days.some((d) => d.date === date);
@@ -239,6 +247,7 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
+        if (!window.confirm(`Book the court on ${date} at ${hour12(start)} for ${hoursLabel(hours)} and list this Open Play publicly?`)) return;
         startTransition(() => action(data));
       }}
       className="space-y-4"

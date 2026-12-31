@@ -27,6 +27,8 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
     getOwnerVenues(userId),
   ]);
   const ratings = new Map(await Promise.all(venues.map(async (v) => [v.id, await getVenueRating(v.id)] as const)));
+  // An empty "needs reply" list only means "all done" if there was something to reply to.
+  const anyReviews = reviews.length > 0 || (tab === "needs_reply" && (await getOwnerReviews(userId, "all", 1)).length > 0);
   const returnTo = tab === "all" ? "/owner/reviews?tab=all" : "/owner/reviews";
 
   return (
@@ -64,7 +66,7 @@ async function ReviewsContent({ searchParams }: PageProps<"/owner/reviews">) {
 
       {reviews.length === 0 ? (
         <Card className="text-center text-sm text-muted">
-          {tab === "needs_reply" ? "You've replied to every review. Nice!" : "No reviews yet. They show up here as people rate your venue."}
+          {tab === "needs_reply" && anyReviews ? "You've replied to every review. Nice!" : "No reviews yet. They show up here as people rate your venue."}
         </Card>
       ) : (
         <ul className="space-y-3">

@@ -32,7 +32,7 @@ export function PageHeader({
         </div>
         {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
-      {description && <p className="text-sm text-muted">{description}</p>}
+      {description && <p className="max-w-prose text-pretty text-sm text-muted">{description}</p>}
     </div>
   );
 }

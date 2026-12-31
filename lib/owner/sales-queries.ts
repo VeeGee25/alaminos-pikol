@@ -45,7 +45,7 @@ export async function getSaleLines(ownerId: string | null, range: PeriodRange, v
     allRows((a, b) => {
       let q = supabase
         .from("external_reservations")
-        .select("starts_at, ends_at, name, total_amount, court:courts!inner(name, venue:venues!inner(id, name, owner_id))")
+        .select("starts_at, ends_at, name, source, total_amount, court:courts!inner(name, venue:venues!inner(id, name, owner_id))")
         .gte("starts_at", from)
         .lt("starts_at", to);
       if (ownerId) q = q.eq("court.venue.owner_id", ownerId);
@@ -82,7 +82,8 @@ export async function getSaleLines(ownerId: string | null, range: PeriodRange, v
       customer: r.name,
       hours: (Date.parse(r.ends_at) - Date.parse(r.starts_at)) / 3_600_000,
       amount: r.total_amount === null ? null : Number(r.total_amount),
-      status: sheetStatus(r.ends_at, now),
+      // A walk-in counts like a booking: upcoming until played, then paid.
+      status: r.source === "walk_in" && sheetStatus(r.ends_at, now) === "sheet" ? "upcoming" : sheetStatus(r.ends_at, now),
       paymentMethod: "",
     });
   }

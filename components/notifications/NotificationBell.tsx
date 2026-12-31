@@ -57,12 +57,12 @@ export function NotificationBell({ userId, initialCount }: Props) {
             void recount();
             if (payload.eventType !== "INSERT") return;
             const row = payload.new as { title: string; body: string; link: string | null; type: NotificationType };
-            if (window.location.pathname === "/notifications") {
+            if (window.location.pathname.endsWith("/notifications")) {
               router.refresh();
               return;
             }
-            // The owner dashboard has its own chime and toast for requests.
-            if (row.type === "booking_request" && window.location.pathname === "/owner") return;
+            // Owner pages have their own request bar and sound.
+            if (row.type === "booking_request" && /^\/owner(\/|$)/.test(window.location.pathname)) return;
             const cta = notificationAction(row.type);
             setToast({ title: row.title, link: row.link, body: cta ? row.body : null, cta });
           },
@@ -82,13 +82,15 @@ export function NotificationBell({ userId, initialCount }: Props) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const active = pathname === "/notifications";
+  // Owners stay inside their dashboard.
+  const home = /^\/owner(\/|$)/.test(pathname) ? "/owner/notifications" : "/notifications";
+  const active = pathname === home;
   const label = count > 0 ? `Notifications, ${count} unread` : "Notifications";
 
   return (
     <>
       <Link
-        href="/notifications"
+        href={home}
         aria-label={label}
         aria-current={active ? "page" : undefined}
         className={cn(
@@ -100,7 +102,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
         {count > 0 && (
           <span
             aria-hidden="true"
-            className="absolute right-1 top-1 min-w-5 rounded-full bg-error px-1 text-center text-[11px] font-bold leading-5 text-on-primary"
+            className="absolute right-1 top-1 min-w-5 rounded-full bg-error px-1 text-center text-xs font-bold leading-5 text-on-primary"
           >
             {count > 99 ? "99+" : count}
           </span>
@@ -114,7 +116,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
           <Icon name="bell" className="h-5 w-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
             <Link
-              href={toast.link ?? "/notifications"}
+              href={toast.link ?? home}
               onClick={() => setToast(null)}
               className="font-semibold hover:underline"
             >
@@ -123,7 +125,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
             {toast.body && <p className="mt-0.5 text-muted">{toast.body}</p>}
             {toast.cta && (
               <LinkButton
-                href={toast.link ?? "/notifications"}
+                href={toast.link ?? home}
                 onClick={() => setToast(null)}
                 className="mt-2 min-h-10 px-4"
               >

@@ -56,7 +56,7 @@ export function CourtRow({
               type="button"
               aria-label="Close"
               onClick={() => dialog.current?.close()}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-primary-light"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-primary-light"
             >
               ✕
             </button>

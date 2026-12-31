@@ -32,25 +32,15 @@ function Switch({ on, disabled }: { on: boolean; disabled: boolean }) {
       aria-checked={on}
       aria-label="Published"
       disabled={disabled || pending}
-      className={cn(
-        "flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        on ? "justify-end bg-primary" : "justify-start bg-closed/40",
-      )}
+      onClick={(e) => {
+        if (on && !window.confirm("Hide this venue? Players won't be able to find or book it until you publish it again.")) e.preventDefault();
+      }}
+      className="flex min-h-11 shrink-0 items-center disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <span className="h-6 w-6 rounded-full bg-surface shadow" />
+      <span className={cn("flex h-8 w-14 items-center rounded-full p-1 transition-colors", on ? "justify-end bg-primary" : "justify-start bg-closed/40")}>
+        <span className="h-6 w-6 rounded-full bg-surface shadow" />
+      </span>
     </button>
-  );
-}
-
-/** A map pin standing on a folded map. */
-function PinArt() {
-  return (
-    <svg viewBox="0 0 200 140" aria-hidden="true" className="mx-auto hidden w-52 sm:block">
-      <path d="M40 100 80 88l40 12 40-12 24 30-52 16-44-12-56 14z" className="fill-primary/15" />
-      <path d="M100 114S66 78 66 50a34 34 0 0 1 68 0c0 28-34 64-34 64z" className="fill-primary" />
-      <circle cx="100" cy="50" r="13" className="fill-surface" />
-      <path d="m40 40 14 10m-18 22 16-1m108-31-14 10m18 22-16-1" strokeWidth="5" strokeLinecap="round" className="stroke-leaf/60" />
-    </svg>
   );
 }
 
@@ -83,7 +73,7 @@ export function PublishCard({
     <div className="space-y-4 rounded-card bg-primary-light/40 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <Icon name="bell" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
+          <Icon name="eye" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
           <div>
             <h2 id="publish-title" className="text-lg font-semibold">
               Publish
@@ -103,11 +93,11 @@ export function PublishCard({
           <input type="hidden" name="venue_id" value={venueId} />
           <input type="hidden" name="publish" value={shown ? "false" : "true"} />
           <span className="text-sm font-semibold">{shown ? "Published" : "Draft"}</span>
-          <Switch on={shown}disabled={suspended || (!published && !ready)} />
+          <Switch on={shown} disabled={suspended || (!published && !ready)} />
         </form>
       </div>
       <FormMessages state={state} />
-      <div className="grid items-center gap-4 sm:grid-cols-2">
+      <div>
         <ul className="space-y-1.5">
           {items.map((c) => (
             <li key={c.label} className="flex items-start gap-2 text-sm">
@@ -142,7 +132,6 @@ export function PublishCard({
               </li>
             ))}
         </ul>
-        <PinArt />
       </div>
     </div>
   );

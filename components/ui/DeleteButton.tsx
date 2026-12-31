@@ -74,7 +74,6 @@ export function DeleteButton({
     timer.current = null;
     setHolding(false);
   }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- cancel only touches refs and state setters
   useEffect(() => cancel, []);
 
   const classes = buttonClasses({ variant, size, fullWidth, className: `${className ?? ""} relative overflow-hidden` });
@@ -98,6 +97,7 @@ export function DeleteButton({
   }
 
   return (
+    <span className={fullWidth ? "flex w-full flex-col" : "inline-flex flex-col"}>
     <button
       ref={ref}
       type="button"
@@ -117,6 +117,10 @@ export function DeleteButton({
       onKeyUp={cancel}
       onBlur={cancel}
       onContextMenu={(e) => e.preventDefault()}
+      // A screen reader's double-tap clicks without a hold (detail 0): ask instead.
+      onClick={(e) => {
+        if (e.detail === 0 && !off && window.confirm(confirmMessage ?? "Delete this?")) confirmed();
+      }}
       {...rest}
     >
       <span
@@ -128,5 +132,7 @@ export function DeleteButton({
         {pending ? (pendingText ?? "Please wait…") : holding ? "Keep holding…" : children}
       </span>
     </button>
+    <span className="mt-1 text-center text-xs text-muted">Hold for 3 seconds</span>
+    </span>
   );
 }

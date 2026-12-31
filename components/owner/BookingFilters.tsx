@@ -40,8 +40,8 @@ export function BookingFilters({
           type="search"
           name="q"
           defaultValue={q}
-          aria-label="Search by name, court, or booking ID"
-          placeholder="Search by name, court, or booking ID"
+          aria-label="Search by name or court"
+          placeholder="Search by name or court"
           className="min-h-12 w-full rounded-xl border border-border bg-surface pl-12 pr-3 text-sm placeholder:text-muted"
         />
       </IconField>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookingStatusBadge } from "@/components/booking/BookingBits";
 import { DecisionForm } from "@/components/booking/DecisionForm";
+import { Icon } from "@/components/layout/Icon";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import type { OwnerBooking } from "@/lib/bookings/queries";
 import { bookingTimeLabel, CANCEL_REASON_LABELS, effectiveStatus, hoursLabel, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/bookings/status";
@@ -12,7 +13,18 @@ import { cn } from "@/lib/cn";
  * One booking from the owner's side. Pending requests show the live
  * countdown and Accept / Reject right on the card.
  */
-export function OwnerBookingCard({ booking, now, returnTo }: { booking: OwnerBooking; now: Date; returnTo: string }) {
+export function OwnerBookingCard({
+  booking,
+  now,
+  returnTo,
+  record,
+}: {
+  booking: OwnerBooking;
+  now: Date;
+  returnTo: string;
+  /** The player's no-show and unpaid history, shown before the owner decides. */
+  record?: { noShows: number; unpaidPast: number } | null;
+}) {
   const status = effectiveStatus(booking.status, booking.respond_by, now);
   const pending = status === "pending";
   const player = booking.player;
@@ -47,7 +59,8 @@ export function OwnerBookingCard({ booking, now, returnTo }: { booking: OwnerBoo
           <dt className="text-xs text-muted">Mobile</dt>
           <dd>
             {player?.mobile_number ? (
-              <a href={`tel:${player.mobile_number}`} className="text-primary hover:underline">
+              <a href={`tel:${player.mobile_number}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline">
+                <Icon name="phone" className="h-4 w-4" />
                 {formatPhMobile(player.mobile_number)}
               </a>
             ) : (
@@ -85,6 +98,12 @@ export function OwnerBookingCard({ booking, now, returnTo }: { booking: OwnerBoo
         </p>
       )}
       {status === "rejected" && booking.rejection_reason && <p className="text-sm text-muted">Rejected: {booking.rejection_reason}</p>}
+      {pending && record && (record.noShows > 0 || record.unpaidPast > 0) && (
+        <p className="text-sm font-semibold text-error">
+          This player has {record.noShows} {record.noShows === 1 ? "no-show" : "no-shows"} and {record.unpaidPast} unpaid past{" "}
+          {record.unpaidPast === 1 ? "booking" : "bookings"}.
+        </p>
+      )}
       {pending && <DecisionForm id={booking.id} returnTo={returnTo} />}
     </article>
   );

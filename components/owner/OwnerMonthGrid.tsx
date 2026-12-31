@@ -79,7 +79,7 @@ export function OwnerMonthGrid({
                 <span className={cn("text-xs tabular-nums", date === today ? "font-bold text-primary" : "text-muted")}>
                   {Number(date.slice(8))}
                 </span>
-                {closed && <span className="truncate text-[11px] text-closed">✕ Closed</span>}
+                {closed && <span className="truncate text-xs text-closed">✕ Closed</span>}
                 {entries.length > 0 && (
                   <>
                     <span
@@ -95,14 +95,14 @@ export function OwnerMonthGrid({
                       {entries.slice(0, MAX_ENTRIES).map((c) => {
                         const kind = cellKind(c);
                         return (
-                          <span key={c.hour} className={cn("truncate rounded px-1 text-[11px]", ENTRY_CLASS[kind])}>
+                          <span key={c.hour} className={cn("truncate rounded px-1 text-xs", ENTRY_CLASS[kind])}>
                             {entryMark(kind)}
                             {hour12(c.hour)} {entryName(c, kind)}
                           </span>
                         );
                       })}
                       {entries.length > MAX_ENTRIES && (
-                        <span className="px-1 text-[11px] text-muted">+{entries.length - MAX_ENTRIES} more</span>
+                        <span className="px-1 text-xs text-muted">+{entries.length - MAX_ENTRIES} more</span>
                       )}
                     </span>
                   </>

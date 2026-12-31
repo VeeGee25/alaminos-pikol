@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
@@ -44,6 +45,7 @@ export function LinkTabs({
                 )}
               >
                 {t.label}
+                <LinkPending />
               </Link>
             </li>
           ))}
@@ -74,6 +76,7 @@ export function LinkTabs({
             >
               {t.icon && <Icon name={t.icon} className="h-5 w-5" />}
               {t.label}
+              <LinkPending />
               {t.count !== undefined && (
                 <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs text-primary-dark">{t.count}</span>
               )}
@@ -119,7 +122,12 @@ const DECIDED: Record<string, { tone: "success" | "info"; text: string }> = {
 };
 
 /** Confirmation after an owner decision (the request card itself is gone by then). */
-export function DecidedBanner({ value }: { value: string | string[] | undefined }) {
+export function DecidedBanner({ value, detail }: { value: string | string[] | undefined; detail?: string }) {
   const info = typeof value === "string" ? DECIDED[value] : undefined;
-  return info ? <Alert tone={info.tone}>{info.text}</Alert> : null;
+  return info ? (
+    <Alert tone={info.tone}>
+      {info.text}
+      {detail && <span className="block font-semibold">{detail}</span>}
+    </Alert>
+  ) : null;
 }

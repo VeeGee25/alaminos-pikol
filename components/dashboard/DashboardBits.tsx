@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { cn } from "@/lib/cn";
 
@@ -60,7 +61,7 @@ export function PanelHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 id={id} className="flex items-center gap-2 text-lg font-bold">
         {icon && <Icon name={icon} className="h-6 w-6 text-primary" />}
         {title}
@@ -72,7 +73,7 @@ export function PanelHeader({
 
 export function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+    <Link href={href} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
       {children}
       <Icon name="arrowRight" className="h-4 w-4" />
     </Link>
@@ -92,9 +93,10 @@ export function WeekToggle({ base, last }: { base: string; last: boolean }) {
           href={r.href}
           scroll={false}
           aria-current={r.on ? "true" : undefined}
-          className={cn("rounded-lg px-3 py-1.5", r.on ? "bg-primary-light text-primary-dark" : "text-muted")}
+          className={cn("inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3", r.on ? "bg-primary-light text-primary-dark" : "text-muted")}
         >
           {r.label}
+          <LinkPending />
         </Link>
       ))}
     </div>
@@ -103,7 +105,7 @@ export function WeekToggle({ base, last }: { base: string; last: boolean }) {
 
 export function QuickActions({ actions }: { actions: Array<{ href: string; label: string; icon: IconName }> }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-3 gap-3">
       {actions.map((a, i) => (
         <Link
           key={a.href}

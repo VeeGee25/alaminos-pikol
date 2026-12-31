@@ -11,6 +11,7 @@ export function BookingTrend({ values }: { values: number[] }) {
 
   return (
     <figure>
+      {busiest === 0 && <p className="mb-3 text-sm text-muted">No bookings this week.</p>}
       <div aria-hidden="true" className="flex gap-3 text-xs text-muted">
         <div className="flex h-48 flex-col justify-between text-right tabular-nums">
           {ticks.map((t) => (
@@ -31,15 +32,13 @@ export function BookingTrend({ values }: { values: number[] }) {
                 <div
                   key={DAYS[i]}
                   title={`${DAYS[i]}: ${v} ${v === 1 ? "booking" : "bookings"}`}
-                  className="group relative flex h-full flex-1 items-end justify-center"
+                  className="relative flex h-full flex-1 items-end justify-center"
                 >
                   <span
-                    className={cn("relative w-3/4 max-w-16 rounded-t", v === busiest ? "bg-primary" : "bg-leaf/50")}
+                    className={cn("relative w-3/4 max-w-16 rounded-t", v === busiest ? "bg-primary" : "bg-leaf")}
                     style={{ height: `${(v / top) * 100}%` }}
                   >
-                    <span className="absolute inset-x-0 bottom-full mb-1 text-center font-semibold text-text opacity-0 group-hover:opacity-100">
-                      {v}
-                    </span>
+                    {v > 0 && <span className="absolute inset-x-0 bottom-full mb-1 text-center font-semibold text-text">{v}</span>}
                   </span>
                 </div>
               ))}

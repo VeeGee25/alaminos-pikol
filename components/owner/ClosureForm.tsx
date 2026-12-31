@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { createClosure, type ClosureFormState } from "@/lib/closures/actions";
 import type { OwnerVenueCourts } from "@/lib/closures/queries";
-import { CANCEL_REASON_LABELS, type CancelReason } from "@/lib/bookings/status";
+import { bookingTimeLabel, CANCEL_REASON_LABELS, type CancelReason } from "@/lib/bookings/status";
 import { hour12 } from "@/lib/schedule";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { formatPhMobile } from "@/lib/validators/profile";
 import { closureSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
@@ -54,7 +55,7 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
 
   const venue = venues.find((v) => v.id === venueId);
   const fe = state.fieldErrors ?? {};
-  const confirming = !!state.conflicts && dismissedFor !== state;
+  const confirming = state.conflicts !== undefined && dismissedFor !== state;
   const edit = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
     setDismissedFor(state);
@@ -181,13 +182,45 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
       {confirming ? (
         <div className="space-y-3">
           <Alert tone="warning">
-            This closure affects {state.conflicts} {state.conflicts === 1 ? "booking" : "bookings"}. A game in progress ends
-            early and is charged only for the hours played; a booking with no hours played is cancelled. Those players will
-            see your reason{note.trim() ? " and note" : ""}.
+            {state.conflicts === 0 ? (
+              "No bookings are affected. Players won't be able to book these hours."
+            ) : (
+              <>
+                This closure affects {state.conflicts} {state.conflicts === 1 ? "booking" : "bookings"}. A game in progress is charged
+                only for the hours played. Those players will see your reason{note.trim() ? " and note" : ""}, and removing the closure
+                later does not bring their bookings back.
+              </>
+            )}
           </Alert>
+          {!!state.affected?.length && (
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {state.affected.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{a.name}</span>
+                    <span className="block text-muted">
+                      {bookingTimeLabel(a.startsAt, a.endsAt)} · {a.court}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <span className="font-semibold text-error">{a.cancelled ? "Cancelled" : "Ends early"}</span>
+                    {a.mobile && (
+                      <a href={`tel:${a.mobile}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+                        {formatPhMobile(a.mobile)}
+                      </a>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" name="confirm" value="1" variant="danger" disabled={pending}>
-              {pending ? "Closing…" : `Close courts (${state.conflicts} ${state.conflicts === 1 ? "booking" : "bookings"} affected)`}
+              {pending
+                ? "Closing…"
+                : state.conflicts
+                  ? `Close courts (${state.conflicts} ${state.conflicts === 1 ? "booking" : "bookings"} affected)`
+                  : "Yes, close courts"}
             </Button>
             <Button variant="ghost" onClick={() => setDismissedFor(state)} disabled={pending}>
               Change details

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { countdownLabel } from "@/lib/bookings/status";
 import { useNowSeconds } from "@/lib/hooks/useNow";
+import { serverClockOffset } from "@/lib/server-clock";
 import { cn } from "@/lib/cn";
 
 /**
@@ -14,7 +15,7 @@ export function ResponseCountdown({ respondBy, className }: { respondBy: string;
   const router = useRouter();
   const now = useNowSeconds();
   const deadline = Math.floor(new Date(respondBy).getTime() / 1000);
-  const left = now === null ? null : deadline - now;
+  const left = now === null ? null : deadline - now - Math.round(serverClockOffset() / 1000);
   const refreshed = useRef(false);
 
   useEffect(() => {
@@ -26,14 +27,21 @@ export function ResponseCountdown({ respondBy, className }: { respondBy: string;
     }
   }, [left, router]);
 
-  const urgent = left !== null && left <= 60;
+  const urgent = left !== null && left > 0 && left <= 60;
+  // Spoken only when it changes, so screen readers hear two warnings, not every second.
+  const warning = left === null || left <= 0 || left > 120 ? "" : urgent ? "1 minute left to respond" : "2 minutes left to respond";
   return (
-    <span
-      className={cn("inline-flex items-center gap-1 font-semibold tabular-nums", urgent ? "text-error" : "text-pending", className)}
-      role="timer"
-      aria-live="off"
-    >
-      {left === null ? "–:––" : left > 0 ? `${countdownLabel(left)} left` : "Time's up"}
-    </span>
+    <>
+      <span
+        className={cn("inline-flex items-center gap-1 font-semibold tabular-nums", urgent ? "text-error" : "text-pending", className)}
+        role="timer"
+        aria-live="off"
+      >
+        {left === null ? "–:––" : left > 0 ? `${urgent ? "Hurry, " : ""}${countdownLabel(left)} left` : "Time's up"}
+      </span>
+      <span className="sr-only" aria-live="assertive">
+        {warning}
+      </span>
+    </>
   );
 }

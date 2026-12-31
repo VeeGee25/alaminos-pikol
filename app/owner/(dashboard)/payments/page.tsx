@@ -8,7 +8,7 @@ import { OwnerPaymentPanel, PaymentBanner, PaymentStatusBadge } from "@/componen
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { bookingTimeLabel, PAYMENT_METHOD_LABELS } from "@/lib/bookings/status";
-import { getOwnerPayments, signProofUrls, type PaymentTab } from "@/lib/payments/queries";
+import { getOwnerPayments, getOwnerPaymentSummary, signProofUrls, type PaymentTab } from "@/lib/payments/queries";
 import { peso } from "@/lib/schedule";
 import { formatPhMobile } from "@/lib/validators/profile";
 import { PageHeader } from "@/components/owner/PageHeader";
@@ -26,7 +26,8 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
   const { userId } = await requireRole("owner", "/owner/payments");
   const { tab: raw, payment } = await searchParams;
   const tab = TABS.find((t) => t.id === raw) ?? TABS[0];
-  const bookings = await getOwnerPayments(userId, tab.id);
+  const [bookings, summary] = await Promise.all([getOwnerPayments(userId, tab.id), getOwnerPaymentSummary(userId)]);
+  const counts: Partial<Record<PaymentTab, number>> = { review: summary.review, unpaid: summary.unpaid };
   const proofs = await signProofUrls(
     bookings.flatMap((b) => (b.payment_status === "proof_submitted" && b.payment_proof_path ? [b.payment_proof_path] : [])),
   );
@@ -37,7 +38,7 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
     <div className="space-y-4">
       <LiveBookings />
       <PaymentBanner value={payment} />
-      <LinkTabs variant="underline" label="Payment lists" items={TABS.map((t) => ({ href: href(t.id), label: t.label, active: t.id === tab.id }))} />
+      <LinkTabs variant="underline" label="Payment lists" items={TABS.map((t) => ({ href: href(t.id), label: t.label, active: t.id === tab.id, count: counts[t.id] || undefined }))} />
       {bookings.length === 0 ? (
         <Card className="text-center text-sm text-muted">{tab.empty}</Card>
       ) : (
@@ -61,7 +62,7 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
                   {b.player?.mobile_number && (
                     <>
                       {" · "}
-                      <a href={`tel:${b.player.mobile_number}`} className="text-primary hover:underline">
+                      <a href={`tel:${b.player.mobile_number}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
                         {formatPhMobile(b.player.mobile_number)}
                       </a>
                     </>
@@ -80,6 +81,7 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
           ))}
         </ul>
       )}
+      {bookings.length === 100 && <p className="text-center text-xs text-muted">Showing the latest 100.</p>}
     </div>
   );
 }

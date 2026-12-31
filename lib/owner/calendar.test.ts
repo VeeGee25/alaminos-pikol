@@ -90,6 +90,7 @@ describe("visibleHours", () => {
   const col = (cells: WeekCell[], date: string, bookings: CalBooking[] = []): GridColumn => ({
     key: date,
     label: date,
+    courtId: "c1",
     cells: buildColumnCells(cells, date, "c1", bookings),
   });
 
@@ -141,6 +142,7 @@ describe("countBookings", () => {
     const columns: GridColumn[] = [MON, TUE].map((d) => ({
       key: d,
       label: d,
+      courtId: "c1",
       cells: buildColumnCells(week, d, "c1", [late, booking("p", TUE, 9, 1, { status: "pending" })]),
     }));
     expect(countBookings(columns)).toEqual({ confirmed: 1, pending: 1, openPlay: 0 });

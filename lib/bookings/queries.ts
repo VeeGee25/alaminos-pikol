@@ -13,7 +13,7 @@ const PLAYER_SELECT =
 const OWNER_SELECT =
   "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, owner_id)), player:profiles!bookings_booked_by_fkey(full_name, mobile_number)" as const;
 
-const SHEET_SELECT = "id, court_id, starts_at, ends_at, name, notes, total_amount, court:courts!inner(name, venue:venues!inner(id, name, owner_id))" as const;
+const SHEET_SELECT = "id, court_id, starts_at, ends_at, name, notes, source, total_amount, court:courts!inner(name, venue:venues!inner(id, name, owner_id))" as const;
 
 export type PlayerBooking = BookingRow & {
   court: {
@@ -50,6 +50,7 @@ export interface OwnerSheetReservation {
   ends_at: string;
   name: string;
   notes: string | null;
+  source: string;
   /** From the court's rates; null when an hour has none. */
   total_amount: number | null;
   court: { name: string; venue: { id: string; name: string; owner_id: string } };

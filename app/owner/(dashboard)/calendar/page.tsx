@@ -5,11 +5,11 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerCalendarGrid, OwnerCalendarLegend } from "@/components/owner/OwnerCalendarGrid";
+import { AutoSubmitDate, AutoSubmitSelect } from "@/components/owner/AutoSubmit";
 import { OwnerMonthGrid } from "@/components/owner/OwnerMonthGrid";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Label } from "@/components/ui/Label";
-import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
 import { buildColumnCells, countBookings, monthRange, shiftMonth, type GridColumn } from "@/lib/owner/calendar";
@@ -57,13 +57,16 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
 
   if (venues.length === 0 || venues.every((v) => v.courts.length === 0)) {
     return (
-      <Card className="space-y-3 text-center">
-        <p className="font-semibold">No courts yet</p>
-        <p className="text-sm text-muted">Add a venue and its courts to see their schedule here.</p>
-        <LinkButton href="/owner/venues" className="mx-auto">
-          Venues & courts
-        </LinkButton>
-      </Card>
+      <div className="space-y-4">
+        <PageHeader title="Calendar" />
+        <Card className="space-y-3 text-center">
+          <p className="font-semibold">No courts yet</p>
+          <p className="text-pretty text-sm text-muted">Add a venue and its courts to see their schedule here.</p>
+          <LinkButton href={venues.length === 0 ? "/owner/venues/new" : `/owner/venues/${venues[0].id}#courts`} className="mx-auto">
+            {venues.length === 0 ? "Add a venue" : "Add a court"}
+          </LinkButton>
+        </Card>
+      </div>
     );
   }
 
@@ -87,6 +90,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
     ]);
     columns = venue.courts.map((c) => ({
       key: c.id,
+      courtId: c.id,
       label: c.name,
       sublabel: c.is_active ? undefined : "Inactive",
       cells: buildColumnCells(weeks.get(c.id) ?? [], date, c.id, bookings),
@@ -103,6 +107,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
     const shown = view === "month" ? days.filter((d) => d >= month.first && d <= month.last) : days;
     columns = shown.map((d) => ({
       key: d,
+      courtId: court.id,
       label: view === "day" ? court.name : dateLabel(d, "EEE"),
       sublabel: view === "day" ? undefined : `${dateLabel(d, "MMM d")}${d === today ? " · Today" : ""}`,
       cells: buildColumnCells(cells, d, court.id, bookings),
@@ -129,7 +134,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
       <LiveBookings />
       <PageHeader
         title="Calendar"
-        description="Every booking with the player's name. Tap a booking to accept, cancel or record payment."
+        description="Tap a booking to manage it, or an open hour to add a walk-in."
       />
 
       <LinkTabs
@@ -165,7 +170,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
           <input type="hidden" name="date" value={date} />
           <div className="min-w-48 flex-1 sm:flex-none">
             <Label htmlFor="cal-venue">Venue</Label>
-            <Select id="cal-venue" name="venue" defaultValue={venue.id}>
+            <AutoSubmitSelect id="cal-venue" name="venue" defaultValue={venue.id}>
               {venues
                 .filter((v) => v.courts.length > 0)
                 .map((v) => (
@@ -173,11 +178,13 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
                     {v.name}
                   </option>
                 ))}
-            </Select>
+            </AutoSubmitSelect>
           </div>
-          <Button type="submit" variant="secondary">
-            Show
-          </Button>
+          <noscript>
+            <Button type="submit" variant="secondary">
+              Show
+            </Button>
+          </noscript>
         </form>
       )}
 
@@ -200,17 +207,18 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
           <label htmlFor="cal-date" className="sr-only">
             Date
           </label>
-          <input
+          <AutoSubmitDate
             key={date}
             id="cal-date"
             name="date"
-            type="date"
             defaultValue={date}
-            className="h-12 min-w-0 flex-1 rounded-l-2xl bg-transparent px-3 text-base font-semibold"
+            className="h-12 min-w-0 flex-1 rounded-2xl bg-transparent px-3 text-base font-semibold"
           />
-          <button type="submit" className="h-12 rounded-r-2xl border-l border-border px-4 text-sm font-semibold text-primary">
-            Go
-          </button>
+          <noscript>
+            <button type="submit" className="h-12 px-4 text-sm font-semibold text-primary">
+              Go
+            </button>
+          </noscript>
         </form>
         <Link
           href={href({ venue: venue.id, date: step(1), view, court: courtParam })}
@@ -222,7 +230,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         {!atToday && (
           <Link
             href={href({ venue: venue.id, date: today, view, court: courtParam })}
-            className="px-2 text-base font-bold text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center px-2 text-base font-bold text-primary underline underline-offset-4"
           >
             Today
           </Link>

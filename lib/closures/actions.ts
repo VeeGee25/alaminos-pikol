@@ -11,8 +11,9 @@ import { manilaDateHourToUtc } from "@/lib/time";
 import { closureSchema } from "@/lib/validators/forms";
 
 export interface ClosureFormState extends FormState {
-  /** Bookings the closure would cancel or cut short; the form asks to confirm when > 0. */
+  /** Set on the first submit: how many bookings the closure would cancel or cut short. */
   conflicts?: number;
+  affected?: Array<{ id: string; name: string; mobile: string | null; court: string; startsAt: string; endsAt: string; cancelled: boolean }>;
 }
 
 function dbMessage(error: PostgrestError | null): string {
@@ -57,7 +58,34 @@ export async function createClosure(_prev: ClosureFormState, fd: FormData): Prom
   if (fd.get("confirm") !== "1") {
     const { data: conflicts, error } = await supabase.rpc("closure_conflicts", args);
     if (error) return { error: dbMessage(error) };
-    if (conflicts > 0) return { conflicts };
+    // Listed by name, so the owner knows who they are cancelling on.
+    let query = supabase
+      .from("bookings")
+      .select("id, starts_at, ends_at, court:courts!inner(name, venue_id), player:profiles!bookings_booked_by_fkey(full_name, mobile_number)")
+      .eq("court.venue_id", v.venue_id)
+      .in("status", ["pending", "accepted", "auto_accepted"])
+      .gt("ends_at", new Date().toISOString())
+      .lt("starts_at", args.p_ends_at)
+      .gt("ends_at", args.p_starts_at)
+      .order("starts_at");
+    if (args.p_court_ids.length > 0) query = query.in("court_id", args.p_court_ids);
+    const { data: rows, error: listError } = await query;
+    if (listError) return { error: dbMessage(listError) };
+    // Same cut as create_closure: the later of the closure start and the current hour.
+    const hour = 3_600_000;
+    const cut = Math.max(startsAt.getTime(), Math.floor(Date.now() / hour) * hour);
+    return {
+      conflicts,
+      affected: rows.map((b) => ({
+        id: b.id,
+        name: b.player?.full_name ?? "Player",
+        mobile: b.player?.mobile_number ?? null,
+        court: b.court.name,
+        startsAt: b.starts_at,
+        endsAt: b.ends_at,
+        cancelled: Date.parse(b.starts_at) >= cut,
+      })),
+    };
   }
 
   const { data, error } = await supabase.rpc("create_closure", { ...args, p_reason: v.reason, p_note: v.note || undefined });

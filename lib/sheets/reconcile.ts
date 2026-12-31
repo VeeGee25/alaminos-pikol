@@ -16,6 +16,8 @@ export interface DbReservation {
   endsAt: string;
   name: string;
   notes: string | null;
+  /** Added on the owner's calendar: the app is its master, like a booking. */
+  walkIn?: boolean;
 }
 
 export type BookingStatus =
@@ -94,6 +96,8 @@ export interface SyncPlan {
   /** Said to the owner after a sync that did its work, such as a full tab. */
   warning?: string;
   ops: Op[];
+  /** Walk-ins getting their first sheet row; the caller saves the link before writing. */
+  walkInLinks?: Array<{ row_id: string; external_id: string; synced: Synced }>;
   /** The sheet writes, given how each op went. */
   finish(results: Map<string, OpResult>): SheetWrite[];
 }
@@ -118,6 +122,8 @@ function serialDate(iso: string): number {
 export function reservationCells(r: { startsAt: string; endsAt: string; name: string; notes?: string | null }, courtName: string): Cell[] {
   return [serialDate(r.startsAt), manilaHour(r.startsAt) / 24, manilaHour(r.endsAt) / 24, courtName, r.name, r.notes ?? ""];
 }
+
+const WALK_IN = "Walk-in";
 
 const BOOKING_STATUS: Record<BookingStatus, string> = {
   pending: "Pending",
@@ -208,6 +214,13 @@ export function planSync(input: SyncInput): SyncPlan {
   for (const e of entries) {
     const link = e.id ? linkedBy.get(e.id) : undefined;
 
+    // The row of a walk-in removed in the app: empty it, or it would come back as a sheet reservation.
+    const rawId = idAt(e.rowNumber);
+    if (rawId && !linkedBy.has(rawId) && text(e.cells[6]) === WALK_IN) {
+      post.push(() => [{ range: range(`A${e.rowNumber}:H${e.rowNumber}`), values: [["", "", "", "", "", "", "", ""]] }]);
+      continue;
+    }
+
     // New row (or an ID we don't know, such as one copied from another sheet).
     if (!link) {
       if (!e.parsed) {
@@ -250,6 +263,10 @@ export function planSync(input: SyncInput): SyncPlan {
     if (!ext) continue;
     // Past rows are history: leave them be.
     if (Date.parse(ext.endsAt) < now.getTime()) continue;
+    if (ext.walkIn) {
+      post.push(() => rowWrite(e, reservationCells(ext, courtName.get(ext.courtId) ?? ""), WALK_IN, link.rowId));
+      continue;
+    }
 
     const dbCells = reservationCells(ext, courtName.get(ext.courtId) ?? "");
     const sheetChanged = !link.synced || !same(normalizeCells(e.cells), link.synced);
@@ -299,6 +316,11 @@ export function planSync(input: SyncInput): SyncPlan {
     if (l.externalId) {
       const ext = external.get(l.externalId);
       if (!ext || Date.parse(ext.endsAt) < now.getTime()) continue;
+      if (ext.walkIn) {
+        // Deleted from the sheet: put it back, as for an app booking.
+        if (!seen.has(l.rowId)) appended.push({ rowId: l.rowId, cells: reservationCells(ext, courtName.get(ext.courtId) ?? ""), status: WALK_IN, needsLink: null });
+        continue;
+      }
       externalCount++;
       if (!seen.has(l.rowId)) deletes.push({ op: "delete", row_id: l.rowId });
     } else if (l.bookingId && !seen.has(l.rowId)) {
@@ -326,6 +348,16 @@ export function planSync(input: SyncInput): SyncPlan {
     ops.push({ op: "link", row_id: rowId, booking_id: b.id, synced: { cells: normalizeCells(cells) } });
   }
 
+  const walkInLinks: NonNullable<SyncPlan["walkInLinks"]> = [];
+  const linkedExternals = new Set(linked.map((l) => l.externalId));
+  for (const ext of input.externals) {
+    if (!ext.walkIn || linkedExternals.has(ext.id) || Date.parse(ext.endsAt) < now.getTime()) continue;
+    const cells = reservationCells(ext, courtName.get(ext.courtId) ?? "");
+    const rowId = newId();
+    appended.push({ rowId, cells, status: WALK_IN, needsLink: ext.id });
+    walkInLinks.push({ row_id: rowId, external_id: ext.id, synced: { cells: normalizeCells(cells) } });
+  }
+
   // Deletes first, so a row re-created after a failed run doesn't clash with its old self.
   const ordered = [...deletes, ...ops, ...creates];
 
@@ -336,6 +368,7 @@ export function planSync(input: SyncInput): SyncPlan {
   return {
     warning,
     ops: ordered,
+    walkInLinks,
     finish(results) {
       const writes = post.flatMap((fn) => fn(results));
       let next = values.length + 1;

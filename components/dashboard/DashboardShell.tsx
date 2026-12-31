@@ -5,6 +5,7 @@ import { AccountBanners } from "@/components/layout/AccountBanners";
 import { AccountMenu, AccountMenuSkeleton } from "@/components/layout/AccountMenu";
 import { LogoMark } from "@/components/layout/Logo";
 import { APP_NAME } from "@/lib/config";
+import { cn } from "@/lib/cn";
 import { MobileDashboardNav, SidebarNav, type NavGroup } from "./DashboardNav";
 
 function Brand() {
@@ -33,6 +34,8 @@ export function DashboardShell({
   home,
   groups,
   search,
+  alert,
+  tabBar,
   children,
 }: {
   role: "admin" | "owner";
@@ -40,6 +43,10 @@ export function DashboardShell({
   home: string;
   groups: NavGroup[];
   search?: ReactNode;
+  /** Stays at the top of every page. */
+  alert?: ReactNode;
+  /** Phone navigation along the bottom, in place of the scrolling row. */
+  tabBar?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -61,15 +68,16 @@ export function DashboardShell({
         <div className="px-4 py-2">
           <Brand />
         </div>
-        <MobileDashboardNav label={label} groups={groups} />
+        {!tabBar && <MobileDashboardNav label={label} groups={groups} />}
       </div>
 
-      <div className="min-w-0 flex-1">
+      <div className={cn("min-w-0 flex-1", tabBar ? "pb-20 lg:pb-0" : false)}>
+        {alert}
         <Suspense fallback={null}>
           <AccountBanners />
         </Suspense>
         <div className="flex items-center gap-3 px-4 pt-4 sm:px-6 lg:px-8">
-          <span className="rounded-xl bg-closed-soft/60 px-4 py-2 text-sm font-medium">{label}</span>
+          <span className="hidden text-sm font-semibold text-muted sm:block">{label}</span>
           <div className="flex flex-1 justify-end">{search}</div>
           <Suspense fallback={<AccountMenuSkeleton />}>
             <AccountMenu />
@@ -83,6 +91,7 @@ export function DashboardShell({
           </Suspense>
         </div>
       </div>
+      {tabBar}
     </div>
   );
 }

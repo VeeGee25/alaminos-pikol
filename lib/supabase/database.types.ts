@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"external_reservations": {
                   Row: {
-                    "court_id": string,"created_at": string,"during": unknown,"ends_at": string,"id": string,"name": string,"notes": string | null,"starts_at": string,"total_amount": number | null,"updated_at": string
+                    "court_id": string,"created_at": string,"during": unknown,"ends_at": string,"id": string,"name": string,"notes": string | null,"source": string,"starts_at": string,"total_amount": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "court_id": string,"created_at"?: string,"during"?: never,"ends_at": string,"id"?: string,"name": string,"notes"?: string | null,"starts_at": string,"total_amount"?: number | null,"updated_at"?: string
+                    "court_id": string,"created_at"?: string,"during"?: never,"ends_at": string,"id"?: string,"name": string,"notes"?: string | null,"source"?: string,"starts_at": string,"total_amount"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "court_id"?: string,"created_at"?: string,"during"?: never,"ends_at"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"starts_at"?: string,"total_amount"?: number | null,"updated_at"?: string
+                    "court_id"?: string,"created_at"?: string,"during"?: never,"ends_at"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"source"?: string,"starts_at"?: string,"total_amount"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -717,6 +717,9 @@ isOneToOne: false
 "open_play_taken":
 { Args: { "p_session_id": string }; Returns: number
                            },
+"owner_add_walk_in":
+{ Args: { "p_court_id": string,"p_hours": number,"p_name"?: string,"p_starts_at": string }; Returns: string
+                           },
 "owner_cancel_booking":
 { Args: { "p_booking_id": string,"p_note"?: string,"p_reason": Database["public"]['Enums']["cancel_reason"] }; Returns: undefined
                            },
@@ -734,6 +737,9 @@ isOneToOne: false
                            },
 "owner_reject_payment":
 { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined
+                           },
+"owner_remove_walk_in":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "owner_reply_review":
 { Args: { "p_reply": string,"p_review_id": string }; Returns: undefined

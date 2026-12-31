@@ -5,33 +5,35 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { LinkButton } from "@/components/ui/Button";
 import { BookingTrend } from "@/components/dashboard/BookingTrend";
-import { MoreLink, PanelHeader, QuickActions, Stat, WeekToggle } from "@/components/dashboard/DashboardBits";
-import { Icon } from "@/components/layout/Icon";
+import { MoreLink, PanelHeader, QuickActions, WeekToggle } from "@/components/dashboard/DashboardBits";
 import { VenueStatusBadge } from "@/components/owner/VenueStatusBadge";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenues } from "@/lib/venues/queries";
-import { getOwnerBookings, getOwnerToday, getOwnerTotalBookings, getOwnerWeekCounts } from "@/lib/bookings/queries";
-import { getOwnerPaymentSummary } from "@/lib/payments/queries";
+import { getOwnerBookings, getOwnerToday, getOwnerWeekCounts } from "@/lib/bookings/queries";
+import { getOwnerPaymentSummary, getPlayerRecords } from "@/lib/payments/queries";
 import { countUnreplied, getOwnerReviews } from "@/lib/reviews/queries";
 import { Stars } from "@/components/reviews/ReviewBits";
 import { addDaysToDateString, formatManila, startOfManilaWeek } from "@/lib/time";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerPushPrompt } from "@/components/notifications/PushControls";
 import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
-import { BookingStatusBadge, DecidedBanner } from "@/components/booking/BookingBits";
+import { OwnerDecidedBanner } from "@/components/booking/OwnerDecidedBanner";
+import { TestSoundButton } from "@/components/booking/TestSoundButton";
+import { BookingStatusBadge } from "@/components/booking/BookingBits";
 import { bookingTimeLabel, effectiveStatus } from "@/lib/bookings/status";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { SheetSyncGuide } from "@/components/dashboard/SheetSyncGuide";
 import { serviceAccount } from "@/lib/sheets/google";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Owner dashboard" };
 
 async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) {
   const { userId, profile } = await requireRole("owner", "/owner");
-  const { decided, week } = await searchParams;
+  const { decided, booking, week } = await searchParams;
   const lastWeek = week === "last";
   const monday = startOfManilaWeek(new Date());
-  const [venues, requests, today, payments, recentReviews, unreplied, thisCounts, lastCounts, totalBookings] = await Promise.all([
+  const [venues, requests, today, payments, recentReviews, unreplied, thisCounts, lastCounts] = await Promise.all([
     getOwnerVenues(userId),
     getOwnerBookings(userId, "requests"),
     getOwnerToday(userId),
@@ -40,105 +42,106 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
     countUnreplied(userId),
     getOwnerWeekCounts(userId, monday),
     getOwnerWeekCounts(userId, addDaysToDateString(monday, -7)),
-    getOwnerTotalBookings(userId),
   ]);
   const sheetAccount = serviceAccount();
   const now = new Date();
   const live = venues.filter((v) => v.is_published && !v.is_suspended).length;
   const courts = venues.reduce((n, v) => n + v.active_court_count, 0);
-  const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
+
+  const records = await getPlayerRecords(requests.map((r) => r.booked_by));
+  // Until something is live or booked, the counts and charts are all zero.
+  const settingUp = live === 0 && requests.length === 0 && today.length === 0 && thisCounts.every((n) => n === 0) && lastCounts.every((n) => n === 0);
+  const tiles = [
+    { href: "/owner/calendar", label: "Bookings today", value: today.length },
+    { href: "/owner/payments", label: "Proofs to review", value: payments.review, attention: payments.review > 0 },
+    { href: "/owner/payments?tab=unpaid", label: "Unpaid past", value: payments.unpaid },
+    { href: "/owner/venues", label: "Courts open", value: courts },
+  ];
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Dashboard"
-        description={`Hi${profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}. Booking requests show up here live. Keep this page open to hear a chime when one arrives.`}
-      />
+      <PageHeader title="Dashboard" description={`Hi${profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.`} />
 
-      <OwnerPushPrompt />
+      <LiveBookings />
+      <OwnerDecidedBanner value={decided} booking={booking} />
 
-      <LiveBookings alertOnRequest />
-      <DecidedBanner value={decided} />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Stat
-          href="/owner/bookings"
-          icon="bell"
-          label="Booking Requests"
-          value={requests.length}
-          note={requests.length ? "Needs attention" : "Nothing waiting"}
-          noteClassName={requests.length ? "text-pending" : "text-muted"}
-          attention={requests.length > 0}
-        />
-        <Stat
-          href="/owner/calendar"
-          icon="calendar"
-          label="Bookings Today"
-          value={today.length}
-          note={`${sum(thisCounts)} this week`}
-        />
-        <Stat
-          href="/owner/bookings?tab=upcoming"
-          icon="chart"
-          label="Total Bookings"
-          value={totalBookings}
-          note="All time"
-        />
-        <Stat
-          href="/owner/payments"
-          icon="wallet"
-          label="Proofs to Review"
-          value={payments.review}
-          note={payments.review ? "GCash proofs waiting" : "No GCash proofs waiting"}
-          noteClassName={payments.review ? "text-pending" : "text-muted"}
-        />
-        <Stat
-          href="/owner/venues"
-          icon="court"
-          label="Active Courts"
-          value={courts}
-          note={`${live} of ${venues.length} ${venues.length === 1 ? "venue" : "venues"} live`}
-        />
-      </div>
-
-      <section aria-labelledby="requests-heading">
-        <Card>
-          <PanelHeader
-            id="requests-heading"
-            icon="bell"
-            title={
-              <>
-                Booking requests {requests.length > 0 && <span className="text-pending">({requests.length})</span>}
-              </>
-            }
-          >
-            <MoreLink href="/owner/bookings?tab=upcoming">All bookings</MoreLink>
-          </PanelHeader>
-          {requests.length === 0 ? (
-            <p className="text-sm text-muted">
-              No requests waiting. You have 5 minutes to accept or reject each new one; after that it&apos;s accepted
-              automatically.
-            </p>
-          ) : (
+      {requests.length > 0 ? (
+        <section aria-labelledby="requests-heading">
+          <Card>
+            <PanelHeader
+              id="requests-heading"
+              icon="bell"
+              title={
+                <>
+                  Booking requests <span className="text-pending">({requests.length})</span>
+                </>
+              }
+            >
+              <TestSoundButton />
+            </PanelHeader>
             <ul className="space-y-3">
               {requests.map((b) => (
                 <li key={b.id}>
-                  <OwnerBookingCard booking={b} now={now} returnTo="/owner" />
+                  <OwnerBookingCard booking={b} now={now} returnTo="/owner" record={records[b.booked_by]} />
                 </li>
               ))}
             </ul>
-          )}
-        </Card>
-      </section>
+          </Card>
+        </section>
+      ) : (
+        !settingUp && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-card border border-border bg-surface px-4 py-2 text-sm">
+            <p className="py-2 text-muted">
+              No requests waiting. New ones show here; after 5 minutes they&apos;re accepted automatically.
+            </p>
+            <TestSoundButton />
+          </div>
+        )
+      )}
 
-      <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
-        <Card>
-          <PanelHeader title="Booking Trend" icon="chart">
-            <WeekToggle base="/owner" last={lastWeek} />
-          </PanelHeader>
-          <BookingTrend values={lastWeek ? lastCounts : thisCounts} />
-        </Card>
+      <OwnerPushPrompt />
 
+      {settingUp ? (
+        <Card className="space-y-4">
+          <PanelHeader title={venues.length === 0 ? "Add your first venue" : "Finish setting up"} icon="store" />
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <li>Add the venue&apos;s name and address.</li>
+            <li>Add courts, opening hours and rates.</li>
+            <li>Add your payment details.</li>
+            <li>Pin it on the map and publish.</li>
+          </ol>
+          <LinkButton href={venues.length === 0 ? "/owner/venues/new" : `/owner/venues/${venues[0].id}`}>
+            {venues.length === 0 ? "Add a venue" : "Continue setup"}
+          </LinkButton>
+        </Card>
+      ) : (
+        <>
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {tiles.map((t) => (
+              <li key={t.href}>
+                <Link
+                  href={t.href}
+                  className={cn(
+                    "block h-full rounded-card border p-4 hover:border-primary",
+                    t.attention ? "border-pending/30 bg-pending-soft" : "border-border bg-surface",
+                  )}
+                >
+                  <span className="block text-2xl font-bold tabular-nums">{t.value}</span>
+                  <span className="block text-sm text-muted">{t.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <QuickActions
+            actions={[
+              { href: "/owner/closures", label: "Close a court", icon: "x" },
+              { href: "/owner/calendar", label: "Calendar", icon: "clock" },
+              { href: "/owner/open-play", label: "Open Play", icon: "users" },
+            ]}
+          />
+
+      <div className="grid gap-4 xl:grid-cols-[6fr_7fr]">
         <section aria-labelledby="today-heading">
           <Card className="h-full">
             <PanelHeader id="today-heading" title="Today" icon="clock">
@@ -161,7 +164,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
                           </span>
                         </span>
                         <span className="rounded-full bg-booked-soft px-2.5 py-1 text-xs font-semibold text-booked">
-                          ■ Google Sheets
+                          {r.source === "walk_in" ? "■ Walk-in" : "■ Google Sheets"}
                         </span>
                       </li>
                     );
@@ -185,60 +188,16 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
             )}
           </Card>
         </section>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
-        <section aria-labelledby="payments-heading">
-          <Card className="h-full">
-            <PanelHeader id="payments-heading" title="Payments" icon="wallet">
-              <MoreLink href="/owner/payments">All payments</MoreLink>
-            </PanelHeader>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Link href="/owner/payments" className="rounded-xl bg-primary-light/50 p-4 hover:bg-primary-light">
-                <p className="text-3xl font-bold tabular-nums">{payments.review}</p>
-                <p className="text-sm text-muted">
-                  {payments.review === 1 ? "GCash proof to review" : "GCash proofs to review"}
-                </p>
-              </Link>
-              <Link
-                href="/owner/payments?tab=unpaid"
-                className="rounded-xl bg-primary-light/50 p-4 hover:bg-primary-light"
-              >
-                <p className="text-3xl font-bold tabular-nums">{payments.unpaid}</p>
-                <p className="text-sm text-muted">
-                  {payments.unpaid === 1 ? "Unpaid past booking" : "Unpaid past bookings"}
-                </p>
-              </Link>
-            </div>
-          </Card>
-        </section>
 
         <Card>
-          <PanelHeader title="Quick Actions" icon="bolt" />
-          <QuickActions
-            actions={[
-              { href: "/owner/venues/new", label: "Add Venue", icon: "plus" },
-              { href: "/owner/closures", label: "Close a Court", icon: "x" },
-              { href: "/owner/open-play", label: "Open Play", icon: "users" },
-            ]}
-          />
+          <PanelHeader title="Booking Trend" icon="chart">
+            <WeekToggle base="/owner" last={lastWeek} />
+          </PanelHeader>
+          <BookingTrend values={lastWeek ? lastCounts : thisCounts} />
         </Card>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
-        {venues.length === 0 ? (
-          <Card className="space-y-3 text-center">
-            <Icon name="store" className="mx-auto h-10 w-10 text-primary" />
-            <p className="font-semibold">Add your first venue</p>
-            <p className="text-sm text-muted">
-              Start with the name and address. Then add courts, opening hours, rates and payment details, and publish
-              when you&apos;re ready.
-            </p>
-            <LinkButton href="/owner/venues/new" className="mx-auto">
-              Add a venue
-            </LinkButton>
-          </Card>
-        ) : (
           <Card>
             <PanelHeader title="Your venues" icon="store">
               <MoreLink href="/owner/venues">All venues</MoreLink>
@@ -262,7 +221,6 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
               ))}
             </ul>
           </Card>
-        )}
 
         <section aria-labelledby="reviews-heading">
           <Card className="h-full">
@@ -308,6 +266,8 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
           </Card>
         </section>
       </div>
+        </>
+      )}
 
       {sheetAccount && <SheetSyncGuide audience="owner" serviceEmail={sheetAccount.client_email} />}
     </div>

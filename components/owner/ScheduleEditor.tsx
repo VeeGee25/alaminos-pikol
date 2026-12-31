@@ -291,6 +291,8 @@ export function ScheduleEditor({
   const [rules, setRules] = useState<RateRule[]>(() => groupRates(initialRates));
   const [dirty, setDirty] = useState(false);
   const [result, setResult] = useState<{ error?: string; message?: string }>({});
+  // What the last shortcut overwrote, for Undo.
+  const [before, setBefore] = useState<{ week: WeekHours; rules: RateRule[] } | null>(null);
   const [pending, startTransition] = useTransition();
 
   // When the saved schedule changes on the server (after a save) and there are
@@ -317,16 +319,28 @@ export function ScheduleEditor({
   );
 
   function setDay(day: number, ranges: UiRange[]) {
+    // Closing a day, 24 hrs and removing a range throw hours away.
+    const lost = ranges.length < week[day].length || (ranges.length === 1 && ranges[0].start === 0 && ranges[0].end === 24);
+    setBefore(lost ? { week, rules } : null);
     setWeek((w) => w.map((r, d) => (d === day ? ranges : r)));
     setDirty(true);
     setResult({});
   }
+  function undo() {
+    if (!before) return;
+    setWeek(before.week);
+    setRules(before.rules);
+    setBefore(null);
+    setDirty(true);
+  }
   function copyToAll(day: number) {
+    setBefore({ week, rules });
     setWeek((w) => w.map(() => w[day].map((r) => ({ ...r }))));
     setDirty(true);
     setResult({});
   }
   function setRule(i: number, rule: RateRule) {
+    setBefore(null);
     setRules((rs) => rs.map((r, j) => (j === i ? rule : r)));
     setDirty(true);
     setResult({});
@@ -346,15 +360,19 @@ export function ScheduleEditor({
     startTransition(async () => {
       const res = await saveVenueSchedule(venueId, stored);
       setResult(res);
-      if (!res.error) setDirty(false);
+      if (!res.error) {
+        setDirty(false);
+        setBefore(null);
+      }
     });
   }
 
   const blocked = hourErrors.length > 0 || ruleErrors.length > 0 || (isActive && gaps.length > 0);
+  const firstProblem = hourErrors[0] ?? ruleErrors[0] ?? (isActive && gaps.length > 0 ? `No rate for ${gaps[0]}.` : null);
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <div id="schedule-hours" className="scroll-mt-20 space-y-2">
         <h3 className="font-semibold">Opening hours</h3>
         <p className="text-sm text-muted">
           Bookings are by the hour. To stay open past midnight, pick a closing time marked &ldquo;next day&rdquo;.
@@ -381,7 +399,7 @@ export function ScheduleEditor({
         )}
       </div>
 
-      <div className="space-y-3">
+      <div id="schedule-rates" className="scroll-mt-20 space-y-3">
         <h3 className="font-semibold">Hourly rates</h3>
         <p className="text-sm text-muted">
           Set different prices by day and time, like a cheaper morning rate and a night rate. Every open hour needs a
@@ -396,6 +414,7 @@ export function ScheduleEditor({
               index={i}
               onChange={(rule) => setRule(i, rule)}
               onRemove={() => {
+                setBefore({ week, rules });
                 setRules((rs) => rs.filter((_, j) => j !== i));
                 setDirty(true);
                 setResult({});
@@ -433,8 +452,11 @@ export function ScheduleEditor({
         )}
       </div>
 
-      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface/95 p-3 shadow-lg backdrop-blur md:bottom-4">
-        <Button data-schedule-save="" onClick={save} disabled={pending || blocked || !dirty}>
+      <div
+        data-unsaved={dirty ? "" : undefined}
+        className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-3 shadow-lg lg:bottom-4"
+      >
+        <Button onClick={save} disabled={pending || blocked || !dirty}>
           {pending ? "Saving…" : "Save hours & rates"}
         </Button>
         <span className="text-sm" role="status">
@@ -448,6 +470,19 @@ export function ScheduleEditor({
             <span className="text-muted">All changes saved</span>
           )}
         </span>
+        {before && (
+          <Button variant="secondary" onClick={undo}>
+            Undo
+          </Button>
+        )}
+        {blocked && firstProblem && (
+          <a
+            href={hourErrors.length ? "#schedule-hours" : "#schedule-rates"}
+            className="inline-flex min-h-11 basis-full items-center text-sm font-semibold text-error underline"
+          >
+            Can&apos;t save yet: {firstProblem}
+          </a>
+        )}
       </div>
     </div>
   );

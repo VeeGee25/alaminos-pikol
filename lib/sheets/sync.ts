@@ -47,7 +47,7 @@ async function runOnce(admin: Admin, sheets: SheetsClient, link: SyncLink, inclu
       .from("sheet_rows")
       .select("row_id, external_id, booking_id, synced, bookings(id, court_id, booked_by, starts_at, ends_at, status)")
       .eq("link_id", link.id),
-    admin.from("external_reservations").select("id, court_id, starts_at, ends_at, name, notes").in("court_id", courtIds),
+    admin.from("external_reservations").select("id, court_id, starts_at, ends_at, name, notes, source").in("court_id", courtIds),
     admin
       .from("bookings")
       .select("id, court_id, booked_by, starts_at, ends_at, status")
@@ -90,7 +90,15 @@ async function runOnce(admin: Admin, sheets: SheetsClient, link: SyncLink, inclu
       }),
     ),
     externals: must(externals).map(
-      (e): DbReservation => ({ id: e.id, courtId: e.court_id, startsAt: e.starts_at, endsAt: e.ends_at, name: e.name, notes: e.notes }),
+      (e): DbReservation => ({
+        id: e.id,
+        courtId: e.court_id,
+        startsAt: e.starts_at,
+        endsAt: e.ends_at,
+        name: e.name,
+        notes: e.notes,
+        walkIn: e.source === "walk_in",
+      }),
     ),
     bookings: [...bookingRows.values()].map(
       (b): DbBooking => ({
@@ -113,6 +121,13 @@ async function runOnce(admin: Admin, sheets: SheetsClient, link: SyncLink, inclu
     const { data, error } = await admin.rpc("apply_sheet_changes", { p_link_id: link.id, p_ops: plan.ops as unknown as Op[] as never });
     if (error) throw error;
     for (const r of data as Array<{ row_id: string; result: OpResult }>) results.set(r.row_id, r.result);
+  }
+
+  // Linked before it is written, so a failed write can't leave a row the app doesn't know.
+  for (const w of plan.walkInLinks ?? []) {
+    const { error } = await admin.from("sheet_rows").insert({ link_id: link.id, row_id: w.row_id, external_id: w.external_id, synced: w.synced as never });
+    if (error) console.error("Walk-in not linked to the sheet", link.id, error);
+    else results.set(w.row_id, "ok");
   }
 
   const writes = plan.finish(results);

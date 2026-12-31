@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import { DecidedBanner, LinkTabs } from "@/components/booking/BookingBits";
+import { LinkTabs } from "@/components/booking/BookingBits";
+import { OwnerDecidedBanner } from "@/components/booking/OwnerDecidedBanner";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { BookingFilters } from "@/components/owner/BookingFilters";
@@ -12,6 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerBookingList, getOwnerBookings, type OwnerTab } from "@/lib/bookings/queries";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
+import { getPlayerRecords } from "@/lib/payments/queries";
 import { cn } from "@/lib/cn";
 import { filterBookings, paginate, parseDateFilter } from "@/lib/owner/booking-list";
 import { manilaDateString } from "@/lib/time";
@@ -22,7 +24,7 @@ const TABS: Array<{ id: OwnerTab; label: string; icon: IconName; empty: string }
   { id: "requests", label: "Requests", icon: "list", empty: "No requests waiting. New ones show up here right away." },
   { id: "upcoming", label: "Upcoming", icon: "calendar", empty: "No upcoming bookings." },
   { id: "past", label: "Past", icon: "clock", empty: "No past bookings yet." },
-  { id: "cancelled", label: "Rejected & Cancelled", icon: "xCircle", empty: "Nothing here." },
+  { id: "cancelled", label: "Closed out", icon: "xCircle", empty: "No rejected or cancelled bookings." },
 ];
 
 function one(v: string | string[] | undefined): string {
@@ -74,11 +76,14 @@ async function OwnerBookingsContent({ searchParams }: PageProps<"/owner/bookings
     return `/owner/bookings?${query}`;
   };
   const filtered = !!(q || court || date !== "all");
+  const records = await getPlayerRecords(
+    page.items.flatMap((i) => (i.source === "app" && i.booking.status === "pending" ? [i.booking.booked_by] : [])),
+  );
 
   return (
     <div className="space-y-5">
-      <LiveBookings alertOnRequest />
-      <DecidedBanner value={sp.decided} />
+      <LiveBookings />
+      <OwnerDecidedBanner value={sp.decided} booking={sp.booking} />
       <div className="border-b border-border pb-3">
         <LinkTabs
           variant="underline"
@@ -93,6 +98,7 @@ async function OwnerBookingsContent({ searchParams }: PageProps<"/owner/bookings
         />
       </div>
 
+      {(all.length > 0 || filtered) && (
       <div className="flex flex-wrap items-center justify-between gap-4">
         <BookingFilters tab={tab.id} q={q} date={date} court={court} courts={courts} />
         <div className="flex items-center gap-2">
@@ -103,6 +109,7 @@ async function OwnerBookingsContent({ searchParams }: PageProps<"/owner/bookings
           <PageArrow icon="chevronRight" label="Next page" href={page.page < page.pages ? pageHref(page.page + 1) : null} />
         </div>
       </div>
+      )}
 
       {page.total === 0 ? (
         <Card className="text-center text-sm text-muted">
@@ -118,7 +125,7 @@ async function OwnerBookingsContent({ searchParams }: PageProps<"/owner/bookings
           )}
         </Card>
       ) : (
-        <BookingTable items={page.items} now={now} returnTo={href(tab.id)} />
+        <BookingTable items={page.items} now={now} returnTo={href(tab.id)} records={records} />
       )}
     </div>
   );

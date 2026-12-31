@@ -14,7 +14,7 @@ function sheet(id: string, starts_at: string, name: string, court_id = "c1"): Ow
       ends_at: starts_at,
       name,
       notes: null,
-      total_amount: 300,
+      source: "sheet", total_amount: 300,
       court: { name: "Court 1", venue: { id: "v", name: "Family Dink Court", owner_id: "o" } },
     },
   };

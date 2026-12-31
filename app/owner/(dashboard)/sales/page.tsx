@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Select } from "@/components/ui/Select";
+import { AutoSubmitDate, AutoSubmitSelect } from "@/components/owner/AutoSubmit";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
 import { byCourt, parseDate, parsePeriod, PERIOD_LABELS, periodRange, PERIODS, totals, type Period } from "@/lib/owner/sales";
 import { getSaleLines } from "@/lib/owner/sales-queries";
 import { peso } from "@/lib/schedule";
-import { manilaDateString } from "@/lib/time";
+import { addDaysToDateString, manilaDateString } from "@/lib/time";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { EditorSection } from "@/components/owner/EditorSection";
 
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Sales" };
 async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
   const { userId } = await requireRole("owner", "/owner/sales");
   const sp = await searchParams;
-  const period = parsePeriod(sp.period);
+  const period = parsePeriod(sp.period ?? "month");
   const date = parseDate(sp.date, manilaDateString(new Date()));
   const range = periodRange(period, date);
   const venues = await getOwnerVenueCourts(userId);
@@ -30,13 +30,12 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
   const lines = await getSaleLines(userId, range, venue?.id);
   const t = totals(lines);
 
-  const query = (p: Period) => new URLSearchParams({ period: p, date, ...(venue && { venue: venue.id }) }).toString();
+  const query = (p: Period, day = date) => new URLSearchParams({ period: p, date: day, ...(venue && { venue: venue.id }) }).toString();
   const figures = [
-    { label: "Total sales", value: peso(t.total) },
     { label: "Paid", value: peso(t.paid) },
     { label: "Unpaid", value: peso(t.unpaid) },
     { label: "Upcoming", value: peso(t.upcoming) },
-    { label: "Sheets upcoming", value: peso(t.sheet) },
+    { label: "Google Sheets (upcoming)", value: peso(t.sheet) },
   ];
 
   return (
@@ -56,28 +55,38 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
         {venues.length > 1 && (
           <div className="min-w-48 flex-1 sm:flex-none">
             <Label htmlFor="sales-venue">Venue</Label>
-            <Select id="sales-venue" name="venue" defaultValue={venue?.id ?? ""}>
+            <AutoSubmitSelect id="sales-venue" name="venue" defaultValue={venue?.id ?? ""}>
               <option value="">All venues</option>
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>
               ))}
-            </Select>
+            </AutoSubmitSelect>
           </div>
         )}
         <div>
           <Label htmlFor="sales-date">{period === "day" ? "Date" : `Any date in the ${period}`}</Label>
-          <Input id="sales-date" name="date" type="date" defaultValue={date} className="w-auto" />
+          <AutoSubmitDate key={date} id="sales-date" name="date" defaultValue={date} className="min-h-11 rounded-xl border border-border bg-surface px-3 text-base" />
         </div>
-        <Button type="submit" variant="secondary">
-          Show
-        </Button>
+        <noscript>
+          <Button type="submit" variant="secondary">
+            Show
+          </Button>
+        </noscript>
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{range.label}</h2>
+          <div className="flex gap-4 text-sm font-semibold">
+            <Link href={`/owner/sales?${query(period, addDaysToDateString(range.from, -1))}`} className="inline-flex min-h-11 items-center text-primary">
+              ‹ Previous {period}
+            </Link>
+            <Link href={`/owner/sales?${query(period, range.to)}`} className="inline-flex min-h-11 items-center text-primary">
+              Next {period} ›
+            </Link>
+          </div>
           <p className="text-sm text-muted">
             {venue?.name ?? "All venues"} · {t.bookings} {t.bookings === 1 ? "booking" : "bookings"} · {t.hours}{" "}
             {t.hours === 1 ? "hour" : "hours"}
@@ -89,7 +98,13 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
         </LinkButton>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <Card>
+        <p className="text-sm text-muted">Total sales</p>
+        <p className="text-3xl font-bold tabular-nums">{peso(t.total)}</p>
+        <p className="text-xs text-muted">Paid + unpaid + upcoming + Google Sheets</p>
+      </Card>
+
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {figures.map((f) => (
           <Card key={f.label}>
             <dt className="text-xs text-muted">{f.label}</dt>
@@ -138,10 +153,10 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
         </EditorSection>
       )}
 
-      <p className="text-xs text-muted">
-        Total sales = paid + unpaid + upcoming + Google Sheets, counted on the day each booking starts. Google Sheets
+      <p className="max-w-prose text-xs text-muted">
+        Sales count on the day each booking starts. Google Sheets
         reservations are priced from your court rates; payment for them isn&apos;t recorded. Requests, cancellations,
-        no-shows and venue-hosted Open Play add nothing.
+        no-shows and venue-hosted Open Play add nothing. Walk-ins count as paid once played.
       </p>
     </div>
   );

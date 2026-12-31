@@ -181,3 +181,41 @@ describe("app to sheet", () => {
     expect(done(p)).toEqual([{ range: "'Reservations'!A2:H2", values: [[...reservationCells(e, "Court 1"), "Booked", A]] }]);
   });
 });
+
+describe("walk-ins", () => {
+  const walkIn: DbReservation = {
+    id: "11111111-1111-1111-1111-111111111111",
+    courtId: "c1",
+    startsAt: "2099-01-05T02:00:00.000Z",
+    endsAt: "2099-01-05T03:00:00.000Z",
+    name: "Ben",
+    notes: null,
+    walkIn: true,
+  };
+  const rowId = "22222222-2222-2222-2222-222222222222";
+  const header = ["Date"];
+  const courts = [{ id: "c1", name: "Court 1" }];
+  const row = [...reservationCells(walkIn, "Court 1"), "Walk-in", rowId];
+  const link = { rowId, externalId: walkIn.id, bookingId: null, synced: normalizeCells(row) };
+  const run = (values: Cell[][], linked: Linked[], externals: DbReservation[]) =>
+    planSync({ values, courts, linked, externals, bookings: [], closures: [], now: new Date("2099-01-01T00:00:00Z"), newId: () => rowId });
+
+  it("writes a new one to the sheet and links it", () => {
+    const p = run([header], [], [walkIn]);
+    expect(p.walkInLinks).toMatchObject([{ row_id: rowId, external_id: walkIn.id }]);
+    expect(p.finish(new Map())).toEqual([]);
+    expect(p.finish(new Map([[rowId, "ok"]]))[0].values[0].slice(-2)).toEqual(["Walk-in", rowId]);
+  });
+
+  it("puts a row deleted from the sheet back instead of deleting the walk-in", () => {
+    const p = run([header], [link], [walkIn]);
+    expect(p.ops).toEqual([]);
+    expect(p.finish(new Map())[0].values[0].slice(-2)).toEqual(["Walk-in", rowId]);
+  });
+
+  it("empties the row of a removed walk-in rather than importing it again", () => {
+    const p = run([header, row], [], []);
+    expect(p.ops).toEqual([]);
+    expect(p.finish(new Map())[0].values).toEqual([["", "", "", "", "", "", "", ""]]);
+  });
+});

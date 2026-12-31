@@ -28,7 +28,7 @@ export function NewVenueForm({ submit = createVenue, children, note = "Your venu
     <form onChange={check} action={action} className="space-y-5" noValidate>
       <FormMessages state={state} />
       {children?.(state)}
-      <Field name="name" label="Venue name" required defaultValue={v.name} errors={state.fieldErrors?.name} />
+      <Field name="name" label="Venue name *" required defaultValue={v.name} errors={state.fieldErrors?.name} />
       <BarangayInput defaultValue={v.barangay} errors={state.fieldErrors?.barangay} />
       <Field
         name="address"

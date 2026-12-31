@@ -13,7 +13,7 @@ import { PaymentForm } from "@/components/owner/PaymentForm";
 import { PhotoManager } from "@/components/owner/PhotoManager";
 import { PolicyForm } from "@/components/owner/PolicyForm";
 import { PublishCard, type ChecklistItem } from "@/components/owner/PublishCard";
-import { SaveChangesButton } from "@/components/owner/SaveChangesButton";
+import { UnsavedGuard } from "@/components/owner/UnsavedGuard";
 import { ScheduleEditor } from "@/components/owner/ScheduleEditor";
 import { SheetSync } from "@/components/owner/SheetSync";
 import { VenueDetailsForm } from "@/components/owner/VenueDetailsForm";
@@ -69,7 +69,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
     <div className="space-y-5">
       <div className="space-y-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted">
-          <Link href="/owner/venues" className="font-medium text-primary hover:underline">
+          <Link href="/owner/venues" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
             ← Venues
           </Link>
           <span aria-hidden="true">›</span>
@@ -90,7 +90,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
                 <CopyBookingLink path={`/venues/${venue.slug}`} />
               </>
             )}
-            <SaveChangesButton />
+            <UnsavedGuard />
           </div>
         </div>
         <p className="text-sm text-muted">Manage venue details, courts, schedule, and policies.</p>
@@ -102,7 +102,7 @@ async function OwnerVenuePageContent({ params, searchParams }: PageProps<"/owner
 
       <VenueTabs
         tabs={[
-          { id: "publish", label: "Overview", icon: "home" },
+          { id: "publish", label: "Publish", icon: "eye" },
           { id: "courts", label: "Courts", icon: "court" },
           { id: "schedule", label: "Hours & rates", icon: "clock" },
           { id: "window", label: "Booking window", icon: "calendar" },

@@ -216,7 +216,7 @@ export async function OwnerPaymentPanel({
       {booking.payment_status === "paid" && booking.paid_confirmed_at && (
         <p className="text-sm text-muted">Paid · confirmed {formatManila(booking.paid_confirmed_at, "MMM d, h:mm a")}</p>
       )}
-      {booking.payment_status !== "paid" && <OwnerPaymentActions id={booking.id} hasProof={hasProof} returnTo={returnTo} />}
+      {booking.payment_status !== "paid" && <OwnerPaymentActions id={booking.id} hasProof={hasProof} returnTo={returnTo} amount={peso(booking.total_amount)} />}
       {ended && (booking.payment_status !== "paid" || booking.is_no_show) && (
         <div className="border-t border-border pt-3">
           {booking.is_no_show && <p className="mb-2 text-sm font-semibold text-error">Marked as a no-show.</p>}

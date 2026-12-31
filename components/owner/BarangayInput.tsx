@@ -7,7 +7,7 @@ export function BarangayInput({ defaultValue, errors }: { defaultValue?: string;
     <>
       <Field
         name="barangay"
-        label="Barangay"
+        label="Barangay *"
         list="barangay-options"
         autoComplete="off"
         required
