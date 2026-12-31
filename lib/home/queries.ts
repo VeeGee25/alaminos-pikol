@@ -22,10 +22,10 @@ export interface FeaturedCourts {
 }
 
 /**
- * Courts for the home page booking card. Null when no venue is live or the
- * data can't be loaded; the card then falls back to its illustration.
+ * Courts for the home page booking card. Null when no venue is live (the card
+ * then shows its illustration); "error" when the data can't be loaded.
  */
-export async function getFeaturedCourts(now: Date): Promise<FeaturedCourts | null> {
+export async function getFeaturedCourts(now: Date): Promise<FeaturedCourts | null | "error"> {
   try {
     const supabase = createPublicClient();
     // RLS returns only courts and venues that are public (published, not suspended).
@@ -33,7 +33,8 @@ export async function getFeaturedCourts(now: Date): Promise<FeaturedCourts | nul
       .from("courts")
       .select("id, name, is_indoor, has_lights, venue:venues!inner(id, name, slug)")
       .eq("is_active", true);
-    if (error || !data?.length) return null;
+    if (error) return "error";
+    if (!data?.length) return null;
 
     const ratings = await getVenueRatings([...new Set(data.map((c) => c.venue.id))]);
     const score = (id: string) => ratings.get(id)?.avg ?? -1;
@@ -47,7 +48,7 @@ export async function getFeaturedCourts(now: Date): Promise<FeaturedCourts | nul
     );
 
     const week = await supabase.rpc("get_court_week", { p_court_id: sorted[0].id, p_week_start: manilaDateString(now) });
-    if (week.error) return null;
+    if (week.error) return "error";
 
     return {
       courts: sorted.map((c) => ({
@@ -61,6 +62,6 @@ export async function getFeaturedCourts(now: Date): Promise<FeaturedCourts | nul
       initialCells: toCells(week.data as WeekRow[]),
     };
   } catch {
-    return null;
+    return "error";
   }
 }

@@ -52,7 +52,9 @@ export function BookingPreview({ today }: { today: string }) {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-bold">Court 1</p>
+            <p className="text-base font-bold">
+              Court 1 <span className="ml-1 rounded-full bg-closed-soft px-2 py-0.5 text-xs font-semibold text-closed">Example</span>
+            </p>
             <p className="text-xs text-muted">Sample Venue · Indoor · Lights</p>
           </div>
           <span className="rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary">

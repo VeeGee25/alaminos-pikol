@@ -149,7 +149,7 @@ export function ScuffTrail() {
   }, []);
 
   return (
-    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden max-md:opacity-40">
+    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden opacity-40">
       <canvas className="fixed inset-0" />
     </div>
   );

@@ -7,14 +7,14 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative flex overflow-hidden bg-[#2b1a14] min-h-[calc(100svh-4rem-3.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-4rem)]"
+      className="on-dark relative flex overflow-hidden bg-[#2b1a14] min-h-[calc(100svh-4rem-3.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-4rem)]"
     >
       {/*
         Scene fills the whole hero behind the copy at every size (the solid
         colour above only shows for a moment while the layers load). The focus
         point keeps the paddle, ball and sun in frame at every aspect ratio.
       */}
-      <div className="absolute inset-0 z-0 [--scene-fx:0.7] [--scene-fy:0.5] sm:[--scene-fx:0.55] lg:[--scene-fx:0.5] lg:[--scene-fy:0.5]">
+      <div className="absolute inset-0 z-0 [--scene-fx:0.48] [--scene-fy:0.5] sm:[--scene-fx:0.55] lg:[--scene-fx:0.5] lg:[--scene-fy:0.5]">
         <ParallaxScene />
       </div>
 
@@ -41,14 +41,11 @@ export function Hero() {
         {/* Room for the artwork only where the screen is tall enough to spare it. */}
         <div className="mt-auto pt-[clamp(0px,calc(100svh-44rem),10rem)] lg:pt-8">
           <HeroSearch />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-primary-deep/80 px-3 py-1 text-sm text-on-primary">
-            <p className="py-1">Free to use. Pay after you play, GCash or cash.</p>
-            <p>
-              Own a court?{" "}
-              <Link href="/owner/apply" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">
-                List it free
-              </Link>
-            </p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-on-primary">
+            <p className="rounded-full bg-primary-deep/70 px-3 py-1">Free to use. Pay after you play, GCash or cash.</p>
+            <Link href="/owner/apply" className="inline-flex min-h-11 items-center rounded-full bg-primary-deep/70 px-3 font-semibold text-accent underline underline-offset-2">
+              List your court (sign in)
+            </Link>
           </div>
         </div>
       </Container>

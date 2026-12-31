@@ -6,7 +6,7 @@ import { PhoneMockup } from "./PhoneMockup";
 const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
   { icon: "search", title: "Search a court", body: "Explore available pickleball courts in Alaminos." },
   { icon: "calendarDays", title: "Choose your schedule", body: "Pick a date and time that works for you." },
-  { icon: "check", title: "Book & play", body: "The owner has 5 minutes to answer, or your booking is accepted. Log in to book." },
+  { icon: "check", title: "Book & play", body: "The owner has 5 minutes to answer, or your booking is accepted. You'll need a free account. Each venue sets its own cancellation cutoff." },
 ];
 
 export function HowItWorks() {
@@ -33,7 +33,7 @@ export function HowItWorks() {
               id="how-title"
               className="max-w-md text-4xl font-extrabold tracking-tight text-primary-deep md:text-5xl"
             >
-              Find a court &amp; book in minutes
+              How booking works
             </h2>
           </div>
           <ol className="max-w-md space-y-5">

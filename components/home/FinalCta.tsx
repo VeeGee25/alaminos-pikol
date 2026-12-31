@@ -6,7 +6,7 @@ import { PHOTOS } from "@/lib/photos";
 
 export function FinalCta() {
   return (
-    <section aria-labelledby="cta-title" className="relative overflow-hidden bg-primary-dark">
+    <section aria-labelledby="cta-title" className="on-dark relative overflow-hidden bg-primary-dark">
       <div className="absolute inset-0 z-0">
         <Photo photo={PHOTOS.hundredIslands} sizes="100vw" className="object-[center_62%]" />
         {/* Darken the photo so the centred text stays readable. */}

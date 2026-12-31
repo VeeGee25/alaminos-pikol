@@ -9,7 +9,7 @@ import { BUCKETS } from "@/lib/storage";
 import { sortResults, type SearchParams } from "@/lib/search";
 import { getVenueRatings } from "@/lib/reviews/queries";
 import { toCells, type WeekCell } from "@/lib/bookings/week";
-import { startOfManilaWeek } from "@/lib/time";
+import { addDaysToDateString, startOfManilaWeek } from "@/lib/time";
 
 type Tables = Database["public"]["Tables"];
 export type VenueRow = Tables["venues"]["Row"];
@@ -322,6 +322,8 @@ export interface CourtDay {
   review_count: number;
   /** All 24 hours of the searched day. */
   cells: WeekCell[];
+  /** The next day's first hours, when the searched time runs past midnight. */
+  overnight: WeekCell[];
   freeCount: number;
   /** Cheapest free hour; the sort key. */
   total: number;
@@ -344,11 +346,21 @@ export async function searchCourtDays(p: SearchParams): Promise<CourtDay[]> {
       (p.setting === "any" || c.is_indoor === (p.setting === "indoor")) &&
       (!p.lights || c.has_lights),
   );
+  const past24 = p.start + p.hours - 24;
+  const nextDate = addDaysToDateString(p.date, 1);
+  const nextWeek = startOfManilaWeek(nextDate);
   const rows = await Promise.all(
     wanted.map(async (c) => {
-      const { data, error } = await supabase.rpc("get_court_week", { p_court_id: c.id, p_week_start: weekStart });
-      if (error) throw error;
-      const cells = toCells(data).filter((x) => x.day === p.date);
+      const week = async (start: string) => {
+        const { data, error } = await supabase.rpc("get_court_week", { p_court_id: c.id, p_week_start: start });
+        if (error) throw error;
+        return toCells(data);
+      };
+      const all = await week(weekStart);
+      const cells = all.filter((x) => x.day === p.date);
+      // Sunday night runs into the next week's schedule.
+      const after = past24 > 0 && nextWeek !== weekStart ? await week(nextWeek) : all;
+      const overnight = past24 > 0 ? after.filter((x) => x.day === nextDate).slice(0, past24) : [];
       const free = cells.filter((x) => x.state === "available" && (p.max === null || (x.rate ?? 0) <= p.max));
       if (free.length === 0) return [];
       const v = venues.get(c.venue_id)!;
@@ -367,6 +379,7 @@ export async function searchCourtDays(p: SearchParams): Promise<CourtDay[]> {
           avg_rating: v.avg_rating === null ? null : Number(v.avg_rating),
           review_count: v.review_count ?? 0,
           cells,
+          overnight,
           freeCount: free.length,
           total: Math.min(...free.map((x) => x.rate ?? 0)),
         },

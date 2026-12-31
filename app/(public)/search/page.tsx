@@ -97,14 +97,13 @@ function SearchForm({
   );
 }
 
-/** Whether every hour of the searched time is free on this court (within the one day). */
+/** Whether every hour of the searched time is free on this court, past midnight too. */
 function windowFree(r: CourtDay, p: SearchParams): boolean {
+  const window = [...r.cells, ...r.overnight].slice(p.start, p.start + p.hours);
   return (
-    p.start + p.hours <= 24 &&
     r.cells.length === 24 &&
-    r.cells
-      .slice(p.start, p.start + p.hours)
-      .every((c) => c.state === "available")
+    window.length === p.hours &&
+    window.every((c) => c.state === "available")
   );
 }
 
@@ -207,7 +206,7 @@ function VenueResultCard({
               </div>
               <CourtSlotPicker
                 key={`${r.court_id}-${p.date}-${p.start}-${p.hours}`}
-                cells={r.cells}
+                cells={[...r.cells, ...r.overnight]}
                 href={`/venues/${r.venue_slug}/courts/${r.court_id}`}
                 courtName={r.court_name}
                 venueName={r.venue_name}
@@ -322,6 +321,9 @@ export default function SearchPage(props: Props) {
         <p className="mt-1 text-muted">
           Pick a date, then tap the free times on any court.
         </p>
+        <Link href="/venues" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 md:hidden">
+          Browse all venues
+        </Link>
       </div>
       <ResetOnLeave>
         <Suspense

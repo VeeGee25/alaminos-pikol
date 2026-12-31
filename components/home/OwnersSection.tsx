@@ -15,7 +15,7 @@ const POINTS: Array<[string, string]> = [
 
 export function OwnersSection() {
   return (
-    <section id="owners" aria-labelledby="owners-title" className="relative overflow-hidden bg-primary-dark py-12 text-on-primary md:py-24">
+    <section id="owners" aria-labelledby="owners-title" className="on-dark relative overflow-hidden bg-primary-dark py-12 text-on-primary md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
       <Reveal>
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
@@ -50,6 +50,7 @@ export function OwnersSection() {
             </LinkButton>
             <OwnersGuide />
           </div>
+          <p className="!mt-3 text-sm text-on-primary/90">Sign in to apply.</p>
         </div>
 
         {/* Illustration: an owner's incoming request */}
@@ -86,14 +87,14 @@ export function OwnersSection() {
               </div>
             </dl>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-on-primary">
+              <span className="inline-flex items-center justify-center rounded-lg bg-primary-light py-1.5 text-xs font-semibold text-primary">
                 Accept
               </span>
-              <span className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border text-sm font-semibold">
+              <span className="inline-flex items-center justify-center rounded-lg bg-closed-soft py-1.5 text-xs font-semibold text-closed">
                 Reject
               </span>
             </div>
-            <p className="mt-3 text-xs text-muted">If you don&apos;t answer in 5 minutes, it&apos;s accepted automatically. The player pays after the game.</p>
+            <p className="mt-3 text-pretty text-xs text-muted">If you don&apos;t answer in 5 minutes, it&apos;s accepted automatically. The player pays after the game.</p>
           </div>
         </figure>
       </Container>

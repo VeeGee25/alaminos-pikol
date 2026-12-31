@@ -17,10 +17,9 @@ async function NextSession() {
   const [s] = sessions;
   if (!s) {
     return (
-      <div className="p-6 text-center">
-        <p className="font-semibold">No open sessions right now.</p>
-        <p className="mt-1 text-sm text-on-primary/75">Book a court and open it to other players, or check back soon.</p>
-      </div>
+      <p data-empty className="p-4 text-center font-semibold">
+        No open sessions yet. Be the first to host one.
+      </p>
     );
   }
   return (
@@ -61,7 +60,7 @@ async function NextSession() {
 
 export function OpenPlaySection() {
   return (
-    <section id="open-play" aria-labelledby="openplay-title" className="relative overflow-hidden bg-gradient-to-br from-primary via-primary-dark to-primary-deep py-12 text-on-primary md:py-24">
+    <section id="open-play" aria-labelledby="openplay-title" className="group/op on-dark relative overflow-hidden bg-gradient-to-br from-primary via-primary-dark to-primary-deep py-12 text-on-primary md:py-24 has-[[data-empty]]:md:py-14">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
       <CourtSurface />
@@ -71,24 +70,24 @@ export function OpenPlaySection() {
           <h2 id="openplay-title" className="text-4xl font-extrabold tracking-tight md:text-5xl">
             Open play, <span className="text-accent">for everyone.</span>
           </h2>
-          <p className="mt-5 max-w-xl text-base text-on-primary/90 md:text-lg">
+          <p className="mt-5 max-w-xl text-pretty text-base text-on-primary/90 group-has-[[data-empty]]/op:hidden md:text-lg">
             Whether you come with a group or on your own, you can join open slots in active games. Pick a session, pay your
             share to the host, and just show up.
           </p>
           <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
-            <LinkButton href="/open-play" variant="accent" size="lg" className="w-full justify-center text-center sm:w-64">
+            <LinkButton href="/open-play" variant="accent" size="lg" className="w-full justify-center text-center group-has-[[data-empty]]/op:hidden sm:w-64">
               Browse Open Play
             </LinkButton>
             <LinkButton href="/bookings" variant="outline-light" size="lg" className="w-full justify-center text-center sm:w-64">
-              Host a Session
+              Host a session
             </LinkButton>
           </div>
-          <p className="mt-3 max-w-xl text-sm text-on-primary">To host, book a court, then open it to players from your booking. You&apos;ll need to log in.</p>
+          <p className="mt-3 max-w-xl text-pretty text-sm text-on-primary">To host, book a court, then open it to players from your booking. You&apos;ll need to log in.</p>
         </div>
 
         {/* Opaque enough to stay readable over the sand. */}
         <div className="rounded-3xl border border-white/25 bg-primary-deep/70 shadow-xl backdrop-blur-sm">
-          <p className="flex items-center gap-3 px-5 py-4 font-bold uppercase tracking-wide text-accent sm:px-7 border-b border-white/15">
+          <p className="flex items-center gap-3 px-5 py-4 font-bold uppercase tracking-wide text-accent sm:px-7 border-b border-white/15 group-has-[[data-empty]]/op:hidden">
             <Icon name="calendar" className="h-6 w-6" />
             Coming up
           </p>

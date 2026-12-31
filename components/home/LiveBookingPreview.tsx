@@ -27,7 +27,7 @@ import { formatManila, manilaDateString } from "@/lib/time";
 
 const busyStyles: Partial<Record<CellState, string>> = {
   pending: "border-transparent bg-pending-soft text-pending",
-  booked: "border-transparent bg-closed-soft text-closed",
+  booked: "border-transparent bg-booked-soft text-booked",
   open_play: "border-transparent bg-openplay-soft text-openplay",
   closed: "border-transparent bg-closed-soft text-closed",
 };
@@ -49,6 +49,8 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
   // The server already sent the first week; the Supabase client (large) is only
   // fetched once the card is near the viewport, for live updates.
   const sectionRef = useRef<HTMLElement>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [importKey, setImportKey] = useState(0);
   const [supabase, setSupabase] = useState<ReturnType<typeof createClient> | null>(null);
   useEffect(() => {
     const el = sectionRef.current;
@@ -58,9 +60,13 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         io.disconnect();
-        void import("@/lib/supabase/client").then((m) => {
-          if (!cancelled) setSupabase(m.createClient());
-        });
+        void import("@/lib/supabase/client")
+          .then((m) => {
+            if (!cancelled) setSupabase(m.createClient());
+          })
+          .catch(() => {
+            if (!cancelled) setLoadError(true);
+          });
       },
       { rootMargin: "400px" },
     );
@@ -69,16 +75,21 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
       cancelled = true;
       io.disconnect();
     };
-  }, []);
+  }, [importKey]);
   const pickerId = useId();
+  // The hour that Tab lands on; arrow keys move from there.
+  const [focusAt, setFocusAt] = useState(0);
 
   const [courtId, setCourtId] = useState(courts[0].id);
   const [loaded, setLoaded] = useState<{ courtId: string; cells: WeekCell[] }>({
     courtId: courts[0].id,
     cells: data.initialCells,
   });
-  const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const retry = () => {
+    if (supabase) setReloadKey((k) => k + 1);
+    else setImportKey((k) => k + 1);
+  };
   const [day, setDay] = useState<string | null>(() => defaultDay(data.initialCells));
   const [selection, setSelection] = useState<Selection | null>(null);
   const [restarted, setRestarted] = useState(false);
@@ -128,6 +139,18 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
   const sel = cells ? validSelection(cells, selection) : null;
   const total = cells ? selectionTotal(cells, sel) : 0;
 
+  // Roving tab stop over the bookable hours.
+  const open = upcoming.filter(({ cell }) => cell.state === "available");
+  const tabStop = open.some(({ index }) => index === focusAt) ? focusAt : (open[0]?.index ?? 0);
+  const onHourKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const buttons = [...e.currentTarget.parentElement!.querySelectorAll("button")];
+    const at = buttons.indexOf(e.currentTarget);
+    buttons[Math.max(0, Math.min(buttons.length - 1, at + step))].focus();
+  };
+
   const courtHref = `/venues/${court.venueSlug}/courts/${court.id}`;
   const bookHref =
     sel && cells ? `${courtHref}?start=${encodeURIComponent(cells[sel.start].slotStart)}&hours=${sel.count}` : courtHref;
@@ -150,12 +173,12 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
     <section
       ref={sectionRef}
       aria-label="Book a court"
-      className="relative mx-auto w-full max-w-md overflow-hidden rounded-card bg-gradient-to-br from-primary via-primary-dark to-primary-deep p-3 sm:p-5 text-white shadow-2xl shadow-primary/30 ring-2 ring-accent/70 lg:max-w-none"
+      className="relative mx-auto w-full max-w-md overflow-clip rounded-card bg-gradient-to-br from-primary via-primary-dark to-primary-deep p-3 sm:p-5 text-white shadow-2xl shadow-primary/30 ring-2 ring-accent/70 lg:max-w-none"
     >
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/25 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-leaf/40 blur-3xl" />
       <div className="relative">
-        <div className="min-w-0">
+        <div className="on-light min-w-0">
           <label htmlFor={pickerId} className="text-xs font-semibold uppercase tracking-wide text-white">
             Venue and court
           </label>
@@ -192,7 +215,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
       {loadError && !cells ? (
         <p className="mt-4 rounded-xl border border-dashed border-white/30 p-6 text-center text-sm text-white/80">
           We couldn&apos;t load this court&apos;s schedule. Try another court or check your connection.
-          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="mx-auto mt-2 block min-h-11 px-4 font-semibold underline">
+          <button type="button" onClick={retry} className="mx-auto mt-2 block min-h-11 px-4 font-semibold underline">
             Try again
           </button>
         </p>
@@ -203,7 +226,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
           {loadError && (
             <p role="status" className="mt-3 flex flex-wrap items-center gap-x-3 rounded-xl bg-pending-soft px-3 text-sm text-pending">
               <span className="py-2">Couldn&apos;t refresh. These hours may be out of date.</span>
-              <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="min-h-11 font-semibold underline">
+              <button type="button" onClick={retry} className="min-h-11 font-semibold underline">
                 Try again
               </button>
             </p>
@@ -260,6 +283,9 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
                 <button
                   key={s.slotStart}
                   type="button"
+                  tabIndex={index === tabStop ? 0 : -1}
+                  onFocus={() => setFocusAt(index)}
+                  onKeyDown={onHourKey}
                   aria-pressed={picked}
                   aria-label={`${label}, ${peso(s.rate ?? 0)}`}
                   onClick={() => {
@@ -271,7 +297,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
                   className={cn(
                     "flex min-h-12 flex-col items-center justify-center rounded-lg border-[1.5px] py-1.5 transition-colors",
                     picked
-                      ? "border-accent bg-accent text-on-accent shadow-md shadow-accent/30"
+                      ? "border-accent bg-primary text-on-primary shadow-md shadow-accent/30"
                       : "border-transparent bg-surface text-primary hover:bg-primary-light",
                   )}
                 >
@@ -290,30 +316,39 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
               <Swatch className="border-transparent bg-surface" /> Available
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-accent bg-accent" /> Your pick
+              <Swatch className="border-accent bg-primary" /> Your pick
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-pending bg-pending-soft" /> Pending
+              <Swatch className="border-pending bg-pending-soft" /> Pending (held)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-closed bg-closed-soft" /> Booked
+              <Swatch className="border-booked bg-booked-soft" /> Booked
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Swatch className="border-openplay bg-openplay-soft" /> Open Play
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-dashed border-white/30 bg-white/5" /> Not available
+              <Swatch className="border-closed bg-closed-soft" /> Closed
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Swatch className="border-dashed border-white/30 bg-white/5" /> Not open
             </span>
           </div>
           {restarted && sel && (
-            <p role="status" className="mt-3 rounded-xl bg-pending-soft px-3 py-2 text-sm text-pending">
+            <p role="status" className="mt-3 rounded-xl bg-surface px-3 py-2 text-sm text-text">
               Hours in one booking must be back to back, up to {MAX_BOOKING_HOURS}. We started a new selection from that hour.
             </p>
           )}
         </>
       )}
 
-      <div className="mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-4">
+      {/* With hours picked, the total and button stay in reach above the tab bar. */}
+      <div
+        className={cn(
+          "mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-4",
+          sel && "sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-2 rounded-xl border bg-primary-deep p-3 shadow-xl md:bottom-4",
+        )}
+      >
         <div aria-live="polite" className="min-w-0">
           {sel ? (
             <>
@@ -331,7 +366,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
           {sel ? "Book now" : "Full schedule"}
         </LinkButton>
       </div>
-      <p className="mt-3 text-xs text-white/90">
+      <p className="mt-3 text-pretty text-xs text-white/90">
         The owner replies within 5 minutes, or your booking is accepted automatically.
       </p>
       </div>

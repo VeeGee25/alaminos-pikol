@@ -1,4 +1,5 @@
 import { io } from "next/cache";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
@@ -21,10 +22,21 @@ async function BookingCard() {
   await io();
   const now = new Date();
   const featured = await getFeaturedCourts(now);
+  if (featured === "error") {
+    return (
+      <p className="rounded-card border border-dashed border-white/30 p-8 text-center">
+        We couldn&apos;t load the court schedule. Refresh to try again, or{" "}
+        <Link href="/search" className="font-semibold underline underline-offset-2">
+          search for a court
+        </Link>
+        .
+      </p>
+    );
+  }
   if (featured) return <LiveBookingPreview data={featured} />;
   // The illustration is a light card: don't inherit the section's white text.
   return (
-    <div className="text-text">
+    <div className="on-light text-text">
       <BookingPreview today={manilaDateString(now)} />
     </div>
   );
@@ -35,7 +47,7 @@ export function WhySection() {
     <section
       id="why"
       aria-labelledby="why-title"
-      className="relative overflow-hidden bg-gradient-to-br from-primary-deep via-primary-dark to-primary py-12 text-on-primary md:py-20"
+      className="on-dark relative overflow-clip bg-gradient-to-br from-primary-deep via-primary-dark to-primary py-12 text-on-primary md:py-20"
     >
       {/* Soft shapes behind the calendar. */}
       <div
@@ -54,7 +66,7 @@ export function WhySection() {
               id="why-title"
               className="max-w-md text-4xl font-extrabold tracking-tight md:text-5xl"
             >
-              The smarter way to book a pickleball court
+              Free hours this week, bookable now
             </h2>
           </div>
           <ul className="order-last space-y-3">

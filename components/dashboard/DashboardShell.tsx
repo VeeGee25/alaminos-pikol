@@ -44,7 +44,7 @@ export function DashboardShell({
 }) {
   return (
     <div className="dashboard-shell flex min-h-screen flex-col bg-background lg:flex-row">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-hidden bg-primary-deep lg:flex">
+      <aside className="on-dark sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-hidden bg-primary-deep lg:flex">
         <div className="px-5 py-5 [@media(max-height:720px)]:py-2">
           <Brand />
         </div>
@@ -57,7 +57,7 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <div className="bg-primary-deep lg:hidden">
+      <div className="on-dark bg-primary-deep lg:hidden">
         <div className="px-4 py-2">
           <Brand />
         </div>

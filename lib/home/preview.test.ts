@@ -49,7 +49,7 @@ describe("cellStatusLabel", () => {
   it("names the states players see", () => {
     expect(cellStatusLabel("booked")).toBe("Booked");
     expect(cellStatusLabel("outside")).toBe("Not open");
-    expect(cellStatusLabel("unavailable")).toBe("Unavailable");
+    expect(cellStatusLabel("unavailable")).toBe("Not open");
   });
 });
 
@@ -74,5 +74,10 @@ describe("rateBands", () => {
       cell("2027-01-04", 19, "outside", null),
     ];
     expect(rateBands(cells, "2027-01-04")).toEqual(["6 AM–8 AM ₱200/hr", "5 PM–7 PM ₱300/hr"]);
+  });
+
+  it("reads a rate that wraps midnight as one band", () => {
+    const cells = [0, 1, 5, 6, 22, 23].map((h) => cell("2027-01-04", h, "available", 300));
+    expect(rateBands(cells, "2027-01-04")).toEqual(["5 AM–7 AM ₱300/hr", "10 PM–2 AM (next day) ₱300/hr"]);
   });
 });

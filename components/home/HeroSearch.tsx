@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Button } from "@/components/ui/Button";
 import { hoursLabel } from "@/lib/bookings/status";
@@ -12,20 +12,19 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const DURATIONS = Array.from({ length: MAX_SEARCH_HOURS }, (_, i) => i + 1);
 
 const control =
-  "block w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-base font-semibold leading-6 text-text outline-none focus:outline-none focus:ring-0";
+  "block h-14 w-full min-w-0 appearance-none border-0 bg-transparent pb-1.5 pl-10 pr-2 pt-5 text-base font-semibold text-text outline-none focus:outline-none focus:ring-0 sm:pl-14";
 
 /** One boxed field: icon, small label and the native control. */
 function SearchField({ id, label, icon, children, className = "" }: { id: string; label: string; icon: IconName; children: ReactNode; className?: string }) {
   return (
     <label
       htmlFor={id}
-      className={`relative flex min-w-0 items-center gap-2 rounded-xl bg-background px-3 py-2 ring-1 ring-inset ring-border/70 transition focus-within:ring-2 focus-within:ring-primary hover:ring-primary/50 sm:flex-1 sm:gap-3 sm:px-4 ${className}`}
+      className={`relative block min-w-0 rounded-xl bg-background ring-1 ring-inset ring-border/70 transition focus-within:ring-2 focus-within:ring-primary hover:ring-primary/50 sm:flex-1 ${className}`}
     >
-      <Icon name={icon} className="h-5 w-5 shrink-0 text-primary sm:h-6 sm:w-6" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold uppercase tracking-wider text-muted">{label}</span>
-        {children}
-      </span>
+      {children}
+      {/* Painted over the control, which fills the box and takes every tap. */}
+      <Icon name={icon} className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-primary sm:left-4 sm:h-6 sm:w-6" />
+      <span className="pointer-events-none absolute left-10 top-2 text-xs font-bold uppercase tracking-wider text-muted sm:left-14">{label}</span>
     </label>
   );
 }
@@ -37,6 +36,15 @@ function SearchField({ id, label, icon, children, className = "" }: { id: string
 export function HeroSearch() {
   const date = useRef<HTMLInputElement>(null);
   const start = useRef<HTMLSelectElement>(null);
+  // Hours before this have passed on the chosen date.
+  const [firstHour, setFirstHour] = useState(0);
+
+  const limitHours = () => {
+    const next = defaultStart(new Date());
+    const first = date.current?.value === next.date ? next.start : 0;
+    setFirstHour(first);
+    if (start.current && Number(start.current.value) < first) start.current.value = String(first);
+  };
 
   // The home page is prerendered, where "now" would go stale: start the form at
   // the next whole hour (Manila) once it is in the browser.
@@ -46,9 +54,11 @@ export function HeroSearch() {
     if (!date.current || !start.current) return;
     date.current.min = manilaDateString(now);
     // Leave values the browser restored (back button) alone.
-    if (date.current.value) return;
-    date.current.value = next.date;
-    start.current.value = String(next.start);
+    if (!date.current.value) {
+      date.current.value = next.date;
+      start.current.value = String(next.start);
+    }
+    limitHours();
   }, []);
 
   return (
@@ -56,7 +66,7 @@ export function HeroSearch() {
       action="/search"
       method="get"
       aria-label="Find a court"
-      className="grid grid-cols-2 gap-2 rounded-2xl bg-surface/95 p-2 shadow-xl shadow-black/20 backdrop-blur sm:flex sm:items-stretch"
+      className="on-light grid grid-cols-2 gap-2 rounded-2xl bg-surface/95 p-2 shadow-xl shadow-black/20 backdrop-blur sm:flex sm:items-stretch"
     >
       <SearchField id="search-date" label="Date" icon="calendar" className="col-span-2">
         <input
@@ -65,13 +75,14 @@ export function HeroSearch() {
           name="date"
           type="date"
           required
+          onChange={limitHours}
           className={`${control} relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0`}
         />
       </SearchField>
       <SearchField id="search-start" label="Time" icon="clock">
         <select ref={start} id="search-start" name="start" defaultValue="18" className={`${control} cursor-pointer`}>
           {HOURS.map((h) => (
-            <option key={h} value={h}>
+            <option key={h} value={h} disabled={h < firstHour}>
               {hour12(h)}
             </option>
           ))}

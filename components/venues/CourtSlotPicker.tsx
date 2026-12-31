@@ -20,7 +20,7 @@ export function CourtSlotPicker({
   venueName,
   initial,
 }: {
-  /** All 24 hours of the day, in order. */
+  /** All 24 hours of the day, in order, then any hours searched past midnight. */
   cells: WeekCell[];
   /** The court page; the chosen start and hours are appended. */
   href: string;
@@ -62,6 +62,7 @@ export function CourtSlotPicker({
                   {on && <Icon name="check" className="h-4 w-4" />}
                   {hour12(c.hour)}
                 </span>
+                {c.day !== cells[0].day && <span className="text-xs font-medium">next day</span>}
                 <span className={cn("text-sm font-medium", on ? "text-on-primary/85" : "text-muted")}>{peso(c.rate ?? 0)}</span>
               </button>
             </li>

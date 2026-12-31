@@ -53,10 +53,8 @@ export function cellStatusLabel(state: CellState): string {
       return "Closed";
     case "past":
       return "Past";
-    case "outside":
-      return "Not open";
     default:
-      return "Unavailable";
+      return "Not open";
   }
 }
 
@@ -69,5 +67,12 @@ export function rateBands(cells: WeekCell[], day: string): string[] {
     if (last && last.end === c.hour && last.rate === c.rate) last.end = c.hour + 1;
     else bands.push({ start: c.hour, end: c.hour + 1, rate: c.rate as number });
   }
-  return bands.map((b) => `${hour12(b.start)}–${hour12(b.end)} ${peso(b.rate)}/hr`);
+  // A rate running to midnight and on from 12 AM is one night: "5 AM–2 AM (next day)".
+  const first = bands[0];
+  const last = bands[bands.length - 1];
+  if (bands.length > 1 && first.start === 0 && last.end === 24 && first.rate === last.rate) {
+    bands.shift();
+    last.end = 24 + first.end;
+  }
+  return bands.map((b) => `${hour12(b.start)}–${hour12(b.end % 24)}${b.end > 24 ? " (next day)" : ""} ${peso(b.rate)}/hr`);
 }

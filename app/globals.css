@@ -86,6 +86,16 @@ body:has(.dashboard-shell) .site-chrome {
     border-radius: 0.375rem;
   }
 
+  /* Deep green disappears on the dark sections: ring those in yellow-green. */
+  .on-dark :focus-visible {
+    outline-color: var(--color-accent);
+  }
+  /* Light panels and dialogs sitting on a dark section keep the green ring. */
+  .on-dark .on-light :focus-visible,
+  .on-dark dialog :focus-visible {
+    outline-color: var(--color-primary);
+  }
+
   ::selection {
     background-color: var(--color-primary-light);
   }

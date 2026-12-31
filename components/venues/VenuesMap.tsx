@@ -51,6 +51,17 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
     return () => io.disconnect();
   }, [near]);
 
+  // Once scrolled away, the teaser map stops taking swipes again.
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el || !tapToUse) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) setActive(false);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tapToUse]);
+
   return (
     <div className={cn("grid gap-4", showList && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
       <div className={cn("relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border", className)} role="region" aria-label="Map of venues" ref={mapRef}>
@@ -73,7 +84,7 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
         {selected && (
           <div className="absolute inset-x-3 bottom-3 z-10 sm:left-auto sm:w-80">
             <article aria-live="polite" className="overflow-hidden rounded-card border border-border bg-surface shadow-xl">
-              {selected.coverUrl && (
+              {selected.coverUrl && !tapToUse && (
                 <div className="relative h-28 overflow-hidden bg-primary-light">
                   {/* A blurred copy fills the frame, so logos are never cropped. */}
                   {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
@@ -100,7 +111,7 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
                     ×
                   </button>
                 </div>
-                {selected.tags.length > 0 && (
+                {selected.tags.length > 0 && !tapToUse && (
                   <ul className="flex flex-wrap gap-1.5">
                     {selected.tags.map((t) => (
                       <li key={t} className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary">
@@ -114,8 +125,9 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
                     View venue
                   </LinkButton>
                   <LinkButton href={`/search?venue=${selected.id}`} variant="secondary" className="flex-1">
-                    Find a time
+                    Find a court
                   </LinkButton>
+                  {!tapToUse && (
                   <LinkButton external
                     href={directionsUrl(selected.lat, selected.lng)}
                     target="_blank"
@@ -125,6 +137,7 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
                     <Icon name="pin" className="h-4 w-4" />
                     Directions ↗
                   </LinkButton>
+                  )}
                 </div>
               </div>
             </article>
