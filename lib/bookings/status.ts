@@ -88,6 +88,29 @@ export function bookingTimeLabel(startsAt: string | Date, endsAt: string | Date)
   return `${start} – ${end}`;
 }
 
+type Named = { display_name: string | null; player: { full_name: string | null } | null };
+
+/** The one name a booking goes by: the name it was made under, else the account's. */
+export function bookingName(b: Named): string {
+  return b.display_name ?? b.player?.full_name ?? "Player";
+}
+
+/** The account holder, when the booking is under a different name. */
+export function bookedBy(b: Named): string | null {
+  const account = b.player?.full_name ?? null;
+  return b.display_name && account && account !== b.display_name ? account : null;
+}
+
+/** "1 no-show and 2 unpaid past bookings", naming only what there is; null when the history is clean. */
+export function playerRecordText(record: { noShows: number; unpaidPast: number } | null | undefined): string | null {
+  if (!record) return null;
+  const parts = [
+    record.noShows > 0 && `${record.noShows} ${record.noShows === 1 ? "no-show" : "no-shows"}`,
+    record.unpaidPast > 0 && `${record.unpaidPast} unpaid past ${record.unpaidPast === 1 ? "booking" : "bookings"}`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" and ") : null;
+}
+
 export function hoursLabel(hours: number): string {
   return hours === 1 ? "1 hour" : `${hours} hours`;
 }

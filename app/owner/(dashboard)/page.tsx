@@ -20,7 +20,7 @@ import { OwnerBookingCard } from "@/components/booking/OwnerBookingCard";
 import { OwnerDecidedBanner } from "@/components/booking/OwnerDecidedBanner";
 import { TestSoundButton } from "@/components/booking/TestSoundButton";
 import { BookingStatusBadge } from "@/components/booking/BookingBits";
-import { bookingTimeLabel, effectiveStatus } from "@/lib/bookings/status";
+import { bookingTimeLabel, effectiveStatus, bookingName } from "@/lib/bookings/status";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { SheetSyncGuide } from "@/components/dashboard/SheetSyncGuide";
 import { serviceAccount } from "@/lib/sheets/google";
@@ -176,7 +176,7 @@ async function OwnerDashboardPageContent({ searchParams }: PageProps<"/owner">) 
                         <span className="min-w-0">
                           <span className="block font-medium">{bookingTimeLabel(b.starts_at, b.ends_at)}</span>
                           <span className="block text-sm text-muted">
-                            {b.court.venue.name} · {b.court.name} · {b.player?.full_name ?? "Player"}
+                            {b.court.venue.name} · {b.court.name} · {bookingName(b)}
                           </span>
                         </span>
                         <BookingStatusBadge status={effectiveStatus(b.status, b.respond_by, now)} audience="owner" />

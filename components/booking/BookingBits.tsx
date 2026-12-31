@@ -56,7 +56,8 @@ export function LinkTabs({
 
   return (
     <nav aria-label={label} className="-mx-1 overflow-x-auto">
-      <ul className="flex gap-1 px-1">
+      {/* Underline tabs wrap, so none hides off the side of a phone. */}
+      <ul className={cn("flex gap-1 px-1", variant === "underline" && "flex-wrap")}>
         {items.map((t) => (
           <li key={t.href}>
             <Link
@@ -67,14 +68,14 @@ export function LinkTabs({
                 variant === "pill"
                   ? cn("rounded-full", t.active ? "bg-text text-surface" : "bg-surface text-muted ring-1 ring-border hover:text-text")
                   : cn(
-                      "rounded-xl border-b-2",
+                      "rounded-xl border-b-2 max-sm:gap-1.5 max-sm:px-2",
                       t.active
                         ? "border-primary bg-primary-light text-primary"
                         : "border-transparent text-muted hover:bg-primary-light hover:text-text",
                     ),
               )}
             >
-              {t.icon && <Icon name={t.icon} className="h-5 w-5" />}
+              {t.icon && <Icon name={t.icon} className={cn("h-5 w-5", variant === "underline" && "max-sm:hidden")} />}
               {t.label}
               <LinkPending />
               {t.count !== undefined && (
@@ -114,6 +115,7 @@ const DECIDED: Record<string, { tone: "success" | "info"; text: string }> = {
   accepted: { tone: "success", text: "Booking accepted." },
   rejected: { tone: "success", text: "Booking rejected. The player will see your reason." },
   cancelled: { tone: "success", text: "Booking cancelled. The player will see your reason." },
+  changed: { tone: "info", text: "That booking changed before your action went through, so nothing was done. Check its status below." },
   ended_early: { tone: "success", text: "Booking ended early. Only the hours played are charged." },
   auto_accepted: {
     tone: "info",

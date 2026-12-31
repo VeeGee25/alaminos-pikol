@@ -32,7 +32,7 @@ export async function getCalendarBookings(courtIds: string[], fromDate: string, 
   const to = manilaDateHourToUtc(toDate, 0).toISOString();
   const external = supabase
     .from("external_reservations")
-    .select("id, court_id, starts_at, ends_at, name, source")
+    .select("id, court_id, starts_at, ends_at, name, notes, source")
     .in("court_id", courtIds)
     .lt("starts_at", to)
     .gt("ends_at", from)
@@ -74,6 +74,7 @@ export async function getCalendarBookings(courtIds: string[], fromDate: string, 
       playerName: r.name,
       isOpenPlay: false,
       paymentStatus: "not_applicable",
+      note: r.notes,
       isExternal: true,
       isWalkIn: r.source === "walk_in",
     })),

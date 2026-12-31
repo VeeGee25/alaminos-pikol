@@ -7,13 +7,17 @@ import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerCalendarGrid, OwnerCalendarLegend } from "@/components/owner/OwnerCalendarGrid";
 import { AutoSubmitDate, AutoSubmitSelect } from "@/components/owner/AutoSubmit";
 import { OwnerMonthGrid } from "@/components/owner/OwnerMonthGrid";
-import { Button, LinkButton } from "@/components/ui/Button";
+import { AddWalkInButton, WalkInNotice } from "@/components/owner/WalkIn";
+import { Alert } from "@/components/ui/Alert";
+import { Button, buttonClasses, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Label } from "@/components/ui/Label";
 import { requireRole } from "@/lib/auth/guards";
+import { getOwnerBookings } from "@/lib/bookings/queries";
 import { getOwnerVenueCourts } from "@/lib/closures/queries";
 import { buildColumnCells, countBookings, monthRange, shiftMonth, type GridColumn } from "@/lib/owner/calendar";
 import { getCalendarBookings, getCourtWeeks } from "@/lib/owner/calendar-queries";
+import { openSlot } from "@/lib/owner/walk-in-slots";
 import {
   addDaysToDateString,
   formatManila,
@@ -53,7 +57,7 @@ function dateLabel(date: string, fmt: string): string {
 async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar">) {
   const { userId } = await requireRole("owner", "/owner/calendar");
   const sp = await searchParams;
-  const venues = await getOwnerVenueCourts(userId);
+  const [venues, requests] = await Promise.all([getOwnerVenueCourts(userId), getOwnerBookings(userId, "requests")]);
 
   if (venues.length === 0 || venues.every((v) => v.courts.length === 0)) {
     return (
@@ -73,7 +77,8 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
   const today = manilaDateString(new Date());
   const venue = venues.find((v) => v.id === one(sp.venue) && v.courts.length > 0) ?? venues.find((v) => v.courts.length > 0)!;
   const view: View = one(sp.view) === "week" ? "week" : one(sp.view) === "month" ? "month" : "day";
-  const allCourts = view === "day" && one(sp.court) === ALL_COURTS && venue.courts.length > 1;
+  // A day opens on every court, so a request on the second one isn't missed.
+  const allCourts = view === "day" && venue.courts.length > 1 && !venue.courts.some((c) => c.id === one(sp.court));
   const court = venue.courts.find((c) => c.id === one(sp.court)) ?? venue.courts[0];
   const courtParam = allCourts ? ALL_COURTS : court.id;
   const date = validDate(one(sp.date)) ?? today;
@@ -129,13 +134,39 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         ? `Week of ${dateLabel(weekStart, "MMM d")} – ${dateLabel(addDaysToDateString(weekStart, 6), "MMM d")}`
         : dateLabel(date, "MMMM yyyy");
 
+  const venuesWithCourts = venues.filter((v) => v.courts.length > 0);
+  const inactive = !allCourts && !court.is_active ? court : null;
+  const waiting = (courtId: string) => requests.filter((r) => r.court_id === courtId).length || undefined;
+  const slots =
+    view === "month"
+      ? []
+      : columns.flatMap((col) =>
+          col.cells.flatMap((c) => {
+            const slot = openSlot(col, c.hour, nowSlot);
+            return slot ? [slot] : [];
+          }),
+        );
+  const pastShown = view !== "month" && columns.some((col) => col.cells.some((c) => c.state === "past" && c.rate !== null));
+  const here = href({ venue: venue.id, date, view, court: courtParam });
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <LiveBookings />
       <PageHeader
         title="Calendar"
+        compact
         description="Tap a booking to manage it, or an open hour to add a walk-in."
+        actions={
+          view === "month" ? (
+            <LinkButton href={href({ venue: venue.id, date: today, view: "day", court: courtParam })} variant="secondary">
+              Add walk-in
+            </LinkButton>
+          ) : (
+            <AddWalkInButton slots={slots} day={title} className={buttonClasses({ variant: "secondary" })} />
+          )
+        }
       />
+      <WalkInNotice />
 
       <LinkTabs
         variant="segmented"
@@ -147,33 +178,14 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         }))}
       />
 
-      {venue.courts.length > 1 && (
-        <LinkTabs variant="underline"
-          label="Court"
-          items={[
-            ...venue.courts.map((c) => ({
-              href: href({ venue: venue.id, date, view, court: c.id }),
-              label: c.is_active ? c.name : `${c.name} (inactive)`,
-              active: !allCourts && c.id === court.id,
-            })),
-            ...(view === "day"
-              ? [{ href: href({ venue: venue.id, date, view, court: ALL_COURTS }), label: "All courts", active: allCourts }]
-              : []),
-          ]}
-        />
-      )}
-
-      {venues.filter((v) => v.courts.length > 0).length > 1 && (
+      {venuesWithCourts.length > 1 && (
         <form method="get" action="/owner/calendar" className="flex items-end gap-3">
           <input type="hidden" name="view" value={view} />
-          <input type="hidden" name="court" value={courtParam} />
-          <input type="hidden" name="date" value={date} />
+                    <input type="hidden" name="date" value={date} />
           <div className="min-w-48 flex-1 sm:flex-none">
-            <Label htmlFor="cal-venue">Venue</Label>
+            <Label htmlFor="cal-venue" className="sr-only">Venue</Label>
             <AutoSubmitSelect id="cal-venue" name="venue" defaultValue={venue.id}>
-              {venues
-                .filter((v) => v.courts.length > 0)
-                .map((v) => (
+              {venuesWithCourts.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}
                   </option>
@@ -186,6 +198,23 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
             </Button>
           </noscript>
         </form>
+      )}
+
+      {venue.courts.length > 1 && (
+        <LinkTabs variant="underline"
+          label="Court"
+          items={[
+            ...(view === "day"
+              ? [{ href: href({ venue: venue.id, date, view, court: ALL_COURTS }), label: "All courts", active: allCourts }]
+              : []),
+            ...venue.courts.map((c) => ({
+              href: href({ venue: venue.id, date, view, court: c.id }),
+              label: c.is_active ? c.name : `${c.name} (inactive)`,
+              count: waiting(c.id),
+              active: !allCourts && c.id === court.id,
+            })),
+          ]}
+        />
       )}
 
       <div className="flex items-center gap-2">
@@ -237,32 +266,34 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         )}
       </div>
 
-      <div className="space-y-2">
-        <h2 className="text-2xl font-bold">{allCourts ? "All courts" : court.name}</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-booked-soft px-3 py-1 text-base font-bold text-booked">
-            {total} total {total === 1 ? "booking" : "bookings"}
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-1 text-base font-bold">
+          {title}
+          {venuesWithCourts.length === 1 && <span className="font-medium text-muted"> · {venue.name}</span>}
+        </h2>
+        <span className="rounded-full bg-booked-soft px-3 py-1 text-sm font-bold text-booked">
+          {total} {total === 1 ? "booking" : "bookings"}
+        </span>
+        {counts.pending > 0 && (
+          <span className="rounded-full bg-pending-soft px-3 py-1 text-sm font-bold text-pending">
+            {counts.pending} waiting for you
           </span>
-          {counts.confirmed > 0 && (
-            <span className="rounded-full border border-border bg-surface px-3 py-1 text-base font-semibold text-text">
-              {counts.confirmed} booked
-            </span>
-          )}
-          {counts.pending > 0 && (
-            <span className="rounded-full bg-pending-soft px-3 py-1 text-base font-bold text-pending">
-              {counts.pending} waiting for you
-            </span>
-          )}
-          {counts.openPlay > 0 && (
-            <span className="rounded-full bg-openplay-soft px-3 py-1 text-base font-bold text-openplay">
-              {counts.openPlay} Open Play
-            </span>
-          )}
-        </div>
-        <p className="text-sm text-muted">
-          {title} · {venue.name}
-        </p>
+        )}
+        {counts.openPlay > 0 && (
+          <span className="rounded-full bg-openplay-soft px-3 py-1 text-sm font-bold text-openplay">
+            {counts.openPlay} Open Play
+          </span>
+        )}
       </div>
+
+      {inactive && (
+        <Alert tone="warning">
+          {inactive.name} is turned off, so no one can book it.{" "}
+          <Link href={`/owner/courts/${inactive.id}`} className="font-semibold underline">
+            Turn this court on
+          </Link>
+        </Alert>
+      )}
 
       {view === "month" ? (
         <OwnerMonthGrid
@@ -272,8 +303,17 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         />
       ) : (
         <>
+          <OwnerCalendarGrid
+            columns={columns}
+            nowSlot={nowSlot}
+            focusKey={`${view}|${date}|${courtParam}|${venue.id}`}
+            focusColumn={view === "week" ? date : undefined}
+            from={here}
+          />
+          {pastShown && (
+            <p className="text-sm text-muted">Walk-ins can be added from the current hour on. Earlier hours can&apos;t be recorded.</p>
+          )}
           <OwnerCalendarLegend />
-          <OwnerCalendarGrid columns={columns} nowSlot={nowSlot} />
         </>
       )}
     </div>

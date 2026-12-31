@@ -738,6 +738,9 @@ isOneToOne: false
 "owner_reject_payment":
 { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined
                            },
+"owner_unmark_payment":
+{ Args: { "p_booking_id": string }; Returns: undefined
+                           },
 "owner_remove_walk_in":
 { Args: { "p_id": string }; Returns: undefined
                            },

@@ -9,6 +9,7 @@ import { effectiveStatus, playerCancelState } from "@/lib/bookings/status";
 import type { FormState } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
+import { withParams } from "@/lib/url";
 import { decisionSchema, ownerCancelSchema } from "@/lib/validators/forms";
 
 /** Messages raised in SQL are written for people; show those, hide the rest. */
@@ -79,13 +80,18 @@ export async function decideBooking(_prev: FormState, fd: FormData): Promise<For
     p_decision: decision,
     p_reason: decision === "reject" ? reason : undefined,
   });
+  const returnTo = safeNextPath(String(fd.get("return_to") ?? "/owner"));
   if (error) {
+    // Once it's no longer pending the form goes away with its error, so say it on the page.
+    const { data: after } = await supabase.from("bookings").select("status, respond_by").eq("id", id).maybeSingle();
+    if (after && effectiveStatus(after.status, after.respond_by) !== "pending") {
+      redirect(withParams(returnTo, { decided: "changed", booking: id }));
+    }
     refresh();
     return { error: dbMessage(error), values: { reason } };
   }
   // The request card disappears once decided, so confirm at page level.
-  const returnTo = safeNextPath(String(fd.get("return_to") ?? "/owner")).replace(/[?&](decided|booking)=[^&]*/g, "");
-  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}decided=${data}&booking=${id}`);
+  redirect(withParams(returnTo, { decided: data, booking: id }));
 }
 
 /** Player cancels their own booking (rules enforced by player_cancel_booking). */
@@ -132,12 +138,18 @@ export async function ownerCancelBooking(_prev: FormState, fd: FormData): Promis
     p_reason: parsed.data.reason,
     p_note: parsed.data.note || undefined,
   });
+  const returnTo = safeNextPath(String(fd.get("return_to") ?? ""), `/owner/bookings/${parsed.data.id}`);
   if (error) {
+    const { data: now } = await supabase.from("bookings").select("status, respond_by, ends_at").eq("id", parsed.data.id).maybeSingle();
+    const status = now && effectiveStatus(now.status, now.respond_by);
+    if (now && ((status !== "accepted" && status !== "auto_accepted") || new Date(now.ends_at) <= new Date())) {
+      redirect(withParams(returnTo, { decided: "changed" }));
+    }
     refresh();
     return { error: dbMessage(error), values };
   }
   // A game in progress is cut short and stays confirmed instead of cancelled.
   const { data: after } = await supabase.from("bookings").select("status").eq("id", parsed.data.id).maybeSingle();
   const decided = after && after.status !== "cancelled_by_owner" ? "ended_early" : "cancelled";
-  redirect(`/owner/bookings/${parsed.data.id}?decided=${decided}`);
+  redirect(withParams(returnTo, { decided }));
 }

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(40);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -128,6 +128,11 @@ select is((pg_temp.last('a7000000-0000-0000-0000-000000000003', 'payment_confirm
   'the player is told the payment is confirmed');
 select throws_ok(format('select public.owner_reject_payment(%L, %L)', (select a from ids), 'Oops'), 'P0001', null,
   'a paid booking has no proof to reject');
+
+-- A "paid" recorded by mistake can be taken back, and the proof waits for review again.
+select lives_ok(format($$select public.owner_unmark_payment(%L)$$, (select a from ids)), $$the owner can take back paid$$);
+select is((pg_temp.pay((select a from ids))).payment_status, $$proof_submitted$$::public.payment_status, $$the proof is back in review$$);
+select lives_ok(format($$select public.owner_confirm_payment(%L)$$, (select a from ids)), $$it can be confirmed again$$);
 
 -- Cash at the venue: the owner marks it paid directly.
 select lives_ok(format('select public.owner_confirm_payment(%L)', (select c from ids)), 'the owner can mark an unpaid booking paid');

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { Icon } from "@/components/layout/Icon";
@@ -21,6 +21,7 @@ interface Waiting {
  */
 export function RequestAlert({ ownerId, serverNow }: { ownerId: string; serverNow: number }) {
   const pathname = usePathname();
+  const tab = useSearchParams().get("tab");
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [offline, setOffline] = useState(false);
 
@@ -105,8 +106,11 @@ export function RequestAlert({ ownerId, serverNow }: { ownerId: string; serverNo
     };
   }, [ownerId]);
 
-  // The home page lists the requests themselves at the top.
-  const showBar = waiting.length > 0 && pathname !== "/owner";
+  // Hidden where the requests are already on screen: home, the Requests tab, and a lone request's own page.
+  const first = waiting[0] ? `/owner/bookings/${waiting[0].id}` : "";
+  const onScreen =
+    pathname === "/owner" || (pathname === "/owner/bookings" && !tab) || (pathname === first && waiting.length === 1);
+  const showBar = waiting.length > 0 && !onScreen;
   const label = waiting.length === 1 ? "1 booking request waiting" : `${waiting.length} booking requests waiting`;
 
   return (
@@ -127,7 +131,7 @@ export function RequestAlert({ ownerId, serverNow }: { ownerId: string; serverNo
             <ResponseCountdown respondBy={waiting[0].respond_by} className="ml-2" />
           </p>
           <Link
-            href="/owner"
+            href={pathname === first ? "/owner/bookings" : first}
             className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover"
           >
             Review

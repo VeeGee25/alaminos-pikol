@@ -81,15 +81,31 @@ export function PlayerCancelForm({
 }
 
 /** Owner: cancel a confirmed booking with a reason (+ optional note). */
-export function OwnerCancelForm({ id }: { id: string }) {
+export function OwnerCancelForm({
+  id,
+  returnTo,
+  moneyNote,
+}: {
+  id: string;
+  returnTo: string;
+  /** Money already sent that cancelling won't return. */
+  moneyNote: string | null;
+}) {
   const [result, action, pending] = useActionState<FormState, FormData>(ownerCancelBooking, {});
   const [state, check] = useLiveErrors(ownerCancelSchema, result);
   const [open, setOpen] = useState(false);
   const show = open || !!result.error || !!result.fieldErrors;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const was = useRef(false);
+  useEffect(() => {
+    if (show && !was.current) document.getElementById(`cancel-reason-${id}`)?.focus();
+    if (!show && was.current) trigger.current?.focus();
+    was.current = show;
+  }, [show, id]);
 
   if (!show) {
     return (
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button ref={trigger} variant="danger-soft" onClick={() => setOpen(true)}>
         Cancel booking
       </Button>
     );
@@ -98,6 +114,8 @@ export function OwnerCancelForm({ id }: { id: string }) {
     <form onChange={check} action={action} className="space-y-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      {moneyNote && <p className="text-sm font-semibold text-error">{moneyNote}</p>}
       <div>
         <Label htmlFor={`cancel-reason-${id}`}>Reason</Label>
         <Select

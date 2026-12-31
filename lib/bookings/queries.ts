@@ -120,8 +120,26 @@ export async function getMyBooking(id: string, userId: string): Promise<PlayerBo
 // Owner
 // ---------------------------------------------------------------------------
 
+/** Requests accepted by the clock in the last half hour, so one can't vanish without the owner knowing. */
+export async function getRecentlyAutoAccepted(ownerId: string): Promise<OwnerBooking[]> {
+  const supabase = await createClient();
+  const now = new Date();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(OWNER_SELECT)
+    .eq("court.venue.owner_id", ownerId)
+    .in("status", ["pending", "auto_accepted"])
+    .lte("respond_by", now.toISOString())
+    .gte("respond_by", new Date(now.getTime() - 30 * 60_000).toISOString())
+    .gt("ends_at", now.toISOString())
+    .order("respond_by", { ascending: false })
+    .limit(5);
+  if (error) throw error;
+  return data as OwnerBooking[];
+}
+
 /** The most rows Supabase returns in one request; the Bookings page searches and pages within these. */
-const OWNER_LIST_LIMIT = 1000;
+export const OWNER_LIST_LIMIT = 1000;
 
 export async function getOwnerBookings(ownerId: string, tab: OwnerTab): Promise<OwnerBooking[]> {
   const supabase = await createClient();

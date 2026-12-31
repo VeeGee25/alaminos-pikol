@@ -7,7 +7,7 @@ import { LiveBookings } from "@/components/booking/LiveBookings";
 import { OwnerPaymentPanel, PaymentBanner, PaymentStatusBadge } from "@/components/payments/PaymentCards";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
-import { bookingTimeLabel, PAYMENT_METHOD_LABELS } from "@/lib/bookings/status";
+import { bookingTimeLabel, PAYMENT_METHOD_LABELS, bookingName } from "@/lib/bookings/status";
 import { getOwnerPayments, getOwnerPaymentSummary, signProofUrls, type PaymentTab } from "@/lib/payments/queries";
 import { peso } from "@/lib/schedule";
 import { formatPhMobile } from "@/lib/validators/profile";
@@ -58,7 +58,7 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
                   <PaymentStatusBadge status={b.payment_status} />
                 </div>
                 <p className="text-sm">
-                  <span className="font-medium">{b.player?.full_name ?? "Player"}</span>
+                  <span className="font-medium">{bookingName(b)}</span>
                   {b.player?.mobile_number && (
                     <>
                       {" · "}

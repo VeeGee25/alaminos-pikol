@@ -58,3 +58,35 @@ describe("paginate", () => {
     expect(paginate([], 1)).toMatchObject({ from: 0, to: 0, total: 0 });
   });
 });
+
+describe("needs payment", () => {
+  const app = (id: string, payment_status: string, extra: Record<string, unknown> = {}) =>
+    ({
+      source: "app",
+      id,
+      starts_at: "2026-01-05T01:00:00Z",
+      booking: {
+        court_id: "c1",
+        status: "accepted",
+        respond_by: null,
+        ends_at: "2026-01-05T02:00:00Z",
+        payment_status,
+        total_amount: 200,
+        is_no_show: false,
+        display_name: "Ben",
+        player: { full_name: "Benjamin Cruz" },
+        court: { name: "Court 1", venue: { name: "Hub" } },
+        ...extra,
+      },
+    }) as unknown as OwnerListItem;
+  const list = [app("u", "unpaid"), app("p", "proof_submitted"), app("d", "paid"), app("n", "unpaid", { is_no_show: true })];
+
+  it("keeps unpaid games and proof waiting for review", () => {
+    expect(ids(filterBookings(list, { ...base, due: true }))).toEqual(["u", "p"]);
+  });
+
+  it("finds a booking by either of its names", () => {
+    expect(ids(filterBookings(list.slice(0, 1), { ...base, q: "ben" }))).toEqual(["u"]);
+    expect(ids(filterBookings(list.slice(0, 1), { ...base, q: "benjamin" }))).toEqual(["u"]);
+  });
+});

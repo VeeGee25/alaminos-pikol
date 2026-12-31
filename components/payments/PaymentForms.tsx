@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type RefObject } from "react";
 import type { FormState } from "@/lib/auth/actions";
-import { confirmPayment, rejectPayment, setNoShow, submitPaymentProof } from "@/lib/payments/actions";
+import { confirmPayment, rejectPayment, setNoShow, submitPaymentProof, unmarkPayment } from "@/lib/payments/actions";
 import { BUCKETS } from "@/lib/storage";
 import { FileUpload } from "@/components/owner/FileUpload";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +14,16 @@ import { TextareaField } from "@/components/ui/Textarea";
 import { proofSchema, rejectSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 import { reachServer } from "@/lib/reach-server";
+
+/** Moves focus to the question when a two-step control opens, and back to its button when it closes. */
+function useFocusSwap(open: boolean, question: RefObject<HTMLElement | null>, trigger: RefObject<HTMLButtonElement | null>) {
+  const was = useRef(open);
+  useEffect(() => {
+    if (open && !was.current) question.current?.focus();
+    if (!open && was.current) trigger.current?.focus();
+    was.current = open;
+  }, [open, question, trigger]);
+}
 
 /** Player: upload a GCash screenshot, enter the reference, send. */
 export function PaymentProofForm({ bookingId }: { bookingId: string }) {
@@ -92,6 +102,9 @@ export function OwnerPaymentActions({
   const [rejecting, setRejecting] = useState(false);
   const [sure, setSure] = useState(false);
   const showReject = rejecting || !!rejectResult.fieldErrors || !!rejectResult.error;
+  const question = useRef<HTMLParagraphElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useFocusSwap(sure, question, trigger);
 
   if (showReject) {
     return (
@@ -112,7 +125,7 @@ export function OwnerPaymentActions({
         />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="danger" disabled={rejectingNow}>
-            {rejectingNow ? "Sending…" : "Reject payment"}
+            {rejectingNow ? "Sending…" : "Send back to player"}
           </Button>
           <Button variant="ghost" onClick={() => setRejecting(false)} disabled={rejectingNow}>
             Back
@@ -128,8 +141,8 @@ export function OwnerPaymentActions({
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
       {sure && (
-        <p className="text-sm font-medium">
-          {hasProof ? `Did ${amount} reach your GCash?` : `Have you received ${amount}?`} Marking it paid can&apos;t be undone.
+        <p ref={question} tabIndex={-1} className="text-sm font-medium">
+          {hasProof ? `Did ${amount} reach your GCash?` : `Have you received ${amount}?`} The player is told it&apos;s paid.
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -145,15 +158,15 @@ export function OwnerPaymentActions({
           </>
         ) : hasProof ? (
           <>
-            <Button key="ask" onClick={() => setSure(true)}>
+            <Button key="ask" ref={trigger} onClick={() => setSure(true)}>
               Confirm payment
             </Button>
             <Button variant="secondary" onClick={() => setRejecting(true)}>
-              Reject
+              Not received
             </Button>
           </>
         ) : (
-          <Button key="mark" variant="secondary" onClick={() => setSure(true)}>
+          <Button key="mark" ref={trigger} variant="secondary" onClick={() => setSure(true)}>
             Mark as paid
           </Button>
         )}
@@ -162,10 +175,47 @@ export function OwnerPaymentActions({
   );
 }
 
+/** Owner: take back a "paid" recorded by mistake. */
+export function UnmarkPaidForm({ id, returnTo }: { id: string; returnTo: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(unmarkPayment, {});
+  const [sure, setSure] = useState(false);
+  const question = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useFocusSwap(sure, question, trigger);
+
+  return (
+    <form action={action} className="space-y-2">
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      {sure ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span ref={question} tabIndex={-1} className="text-sm font-medium">
+            Recorded as paid by mistake?
+          </span>
+          <Button key="yes" type="submit" variant="danger" disabled={pending}>
+            {pending ? "Saving…" : "Yes, mark unpaid"}
+          </Button>
+          <Button variant="ghost" onClick={() => setSure(false)} disabled={pending}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button key="ask" ref={trigger} variant="ghost" onClick={() => setSure(true)}>
+          Mark as unpaid
+        </Button>
+      )}
+    </form>
+  );
+}
+
 /** Owner: mark a finished booking as a no-show, or undo it. */
 export function NoShowForm({ id, isNoShow, returnTo }: { id: string; isNoShow: boolean; returnTo: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setNoShow, {});
   const [sure, setSure] = useState(false);
+  const question = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useFocusSwap(sure, question, trigger);
 
   return (
     <form action={action} className="space-y-2">
@@ -179,7 +229,9 @@ export function NoShowForm({ id, isNoShow, returnTo }: { id: string; isNoShow: b
         </Button>
       ) : sure ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">The player didn&apos;t come?</span>
+          <span ref={question} tabIndex={-1} className="text-sm font-medium">
+            The player didn&apos;t come?
+          </span>
           <Button type="submit" variant="danger" disabled={pending}>
             {pending ? "Saving…" : "Mark no-show"}
           </Button>
@@ -188,7 +240,7 @@ export function NoShowForm({ id, isNoShow, returnTo }: { id: string; isNoShow: b
           </Button>
         </div>
       ) : (
-        <Button variant="ghost" onClick={() => setSure(true)}>
+        <Button ref={trigger} variant="ghost" onClick={() => setSure(true)}>
           Mark as no-show
         </Button>
       )}

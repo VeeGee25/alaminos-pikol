@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { NoShowForm, OwnerPaymentActions, PaymentProofForm } from "@/components/payments/PaymentForms";
+import { NoShowForm, OwnerPaymentActions, PaymentProofForm, UnmarkPaidForm } from "@/components/payments/PaymentForms";
 import type { OwnerBooking, PlayerBooking } from "@/lib/bookings/queries";
 import {
   effectiveStatus,
@@ -28,6 +28,8 @@ const PAYMENT_BANNERS: Record<string, { tone: "success" | "info"; text: string }
   rejected: { tone: "info", text: "Payment rejected. The player has been asked to send it again." },
   no_show: { tone: "info", text: "Marked as a no-show." },
   no_show_undone: { tone: "info", text: "No-show removed." },
+  unmarked: { tone: "info", text: "Marked as not paid." },
+  changed: { tone: "info", text: "That booking changed before your action went through, so nothing was done. Check its status below." },
   not_sent: { tone: "info", text: "Your payment proof wasn't sent because this booking changed. Check its status below." },
 };
 
@@ -240,8 +242,9 @@ export async function OwnerPaymentPanel({
       {booking.payment_status === "paid" && booking.paid_confirmed_at && (
         <p className="text-sm text-muted">Paid · confirmed {formatManila(booking.paid_confirmed_at, "MMM d, h:mm a")}</p>
       )}
+      {booking.payment_status === "paid" && <UnmarkPaidForm id={booking.id} returnTo={returnTo} />}
       {booking.payment_status !== "paid" && <OwnerPaymentActions id={booking.id} hasProof={hasProof} returnTo={returnTo} amount={peso(booking.total_amount)} />}
-      {ended && (booking.payment_status !== "paid" || booking.is_no_show) && (
+      {ended && !hasProof && (booking.payment_status !== "paid" || booking.is_no_show) && (
         <div className="border-t border-border pt-3">
           {booking.is_no_show && <p className="mb-2 text-sm font-semibold text-error">Marked as a no-show.</p>}
           <NoShowForm id={booking.id} isNoShow={booking.is_no_show} returnTo={returnTo} />

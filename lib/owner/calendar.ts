@@ -22,6 +22,8 @@ export interface CalBooking {
   paymentStatus: PaymentStatus;
   /** Reserved outside the app: no booking page or payment record. */
   isExternal?: boolean;
+  /** The sheet's note on an outside reservation. */
+  note?: string | null;
   /** Added by the owner from the calendar; can be removed there. */
   isWalkIn?: boolean;
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 /** Title block shared by the owner pages: breadcrumb, title, badge, subtitle and actions. */
 export function PageHeader({
@@ -8,12 +9,15 @@ export function PageHeader({
   back,
   badge,
   actions,
+  compact = false,
 }: {
   title: ReactNode;
   description?: ReactNode;
   back?: { href: string; label: string };
   badge?: ReactNode;
   actions?: ReactNode;
+  /** Drops the description on phones, where the work should start higher up. */
+  compact?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -32,7 +36,9 @@ export function PageHeader({
         </div>
         {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
-      {description && <p className="max-w-prose text-pretty text-sm text-muted">{description}</p>}
+      {description && (
+        <p className={cn("max-w-prose text-pretty text-sm text-muted", compact && "max-sm:hidden")}>{description}</p>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { FormState } from "@/lib/auth/actions";
 import { decideBooking } from "@/lib/bookings/actions";
@@ -28,6 +28,15 @@ export function DecisionForm({ id, returnTo }: { id: string; returnTo: string })
   const [state, check] = useLiveErrors(rejectReasonSchema, result);
   const [rejecting, setRejecting] = useState(false);
   const showReason = rejecting || !!result.fieldErrors?.reason;
+
+  // Keyboard users follow the swap: into the reason box, and back to Reject.
+  const rejectButton = useRef<HTMLButtonElement>(null);
+  const was = useRef(false);
+  useEffect(() => {
+    if (showReason && !was.current) document.getElementById(`reason-${id}`)?.focus();
+    if (!showReason && was.current) rejectButton.current?.focus();
+    was.current = showReason;
+  }, [showReason, id]);
 
   /** Fills the field as if typed, so it stays editable and its error clears. */
   function fill(text: string) {
@@ -83,7 +92,7 @@ export function DecisionForm({ id, returnTo }: { id: string; returnTo: string })
             <Button type="submit" name="decision" value="accept" disabled={pending}>
               {pending ? "Saving…" : "Accept"}
             </Button>
-            <Button variant="secondary" onClick={() => setRejecting(true)} disabled={pending}>
+            <Button ref={rejectButton} variant="secondary" onClick={() => setRejecting(true)} disabled={pending}>
               Reject
             </Button>
           </>

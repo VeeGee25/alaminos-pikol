@@ -1,7 +1,7 @@
 import { DecidedBanner } from "@/components/booking/BookingBits";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerBooking } from "@/lib/bookings/queries";
-import { bookingTimeLabel } from "@/lib/bookings/status";
+import { bookingName, bookingTimeLabel } from "@/lib/bookings/status";
 
 /** The decision banner, naming which booking it was about. */
 export async function OwnerDecidedBanner({ value, booking }: { value: string | string[] | undefined; booking: string | string[] | undefined }) {
@@ -12,7 +12,7 @@ export async function OwnerDecidedBanner({ value, booking }: { value: string | s
   return (
     <DecidedBanner
       value={value}
-      detail={found ? `${found.player?.full_name ?? "Player"}, ${bookingTimeLabel(found.starts_at, found.ends_at)}` : undefined}
+      detail={found ? `${bookingName(found)}, ${bookingTimeLabel(found.starts_at, found.ends_at)}` : undefined}
     />
   );
 }

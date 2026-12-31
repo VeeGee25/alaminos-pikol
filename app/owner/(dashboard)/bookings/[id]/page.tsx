@@ -18,6 +18,9 @@ import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/guards";
 import { getOwnerBooking } from "@/lib/bookings/queries";
 import {
+  bookedBy,
+  bookingName,
+  playerRecordText,
   CANCEL_REASON_LABELS,
   bookingTimeLabel,
   effectiveStatus,
@@ -26,6 +29,8 @@ import {
 import { peso } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
+import { safeNextPath } from "@/lib/validators/auth";
+import { withParams } from "@/lib/url";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { EditorSection } from "@/components/owner/EditorSection";
 
@@ -39,7 +44,11 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getOwnerBooking(id, userId);
   if (!booking) notFound();
-  const { decided, payment } = await searchParams;
+  const { decided, payment, from } = await searchParams;
+  // Back to wherever the owner came from: a list page, a filter or the calendar.
+  const origin = safeNextPath(typeof from === "string" ? from : null, "/owner/bookings");
+  const back = origin.startsWith("/owner") ? origin : "/owner/bookings";
+  const here = withParams(`/owner/bookings/${id}`, { from: back });
   const [record, openPlay] = await Promise.all([
     getPlayerRecord(booking.booked_by),
     booking.is_open_play ? getSessionForBooking(booking.id) : Promise.resolve(null),
@@ -49,9 +58,23 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
   const status = effectiveStatus(booking.status, booking.respond_by, now);
   const cancellable = (status === "accepted" || status === "auto_accepted") && new Date(booking.ends_at) > now;
   const player = booking.player;
+  const name = bookingName(booking);
+  const account = bookedBy(booking);
+  const history = playerRecordText(record);
+  const total = peso(booking.total_amount);
+  const moneyNote =
+    booking.payment_status === "paid"
+      ? `${total} was already paid. Cancelling doesn't send it back: return it to the player yourself.`
+      : booking.payment_status === "proof_submitted"
+        ? `The player sent proof of ${total}. Check your GCash, and return the money if it arrived.`
+        : null;
 
   return (
     <div className="space-y-5">
+      <PageHeader
+        title="Booking"
+        back={{ href: back, label: back.startsWith("/owner/calendar") ? "Calendar" : "Bookings" }}
+      />
       <LiveBookings filter={`id=eq.${booking.id}`} />
       <OwnerDecidedBanner value={decided} booking={booking.id} />
       <PaymentBanner value={payment} />
@@ -70,11 +93,14 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
         {status === "pending" && booking.respond_by && (
           <div className="space-y-3 rounded-xl bg-pending-soft p-4">
             <p className="text-sm font-semibold text-pending">
-              Respond within <ResponseCountdown respondBy={booking.respond_by} />. After that it&apos;s accepted
+              <ResponseCountdown respondBy={booking.respond_by} /> to respond. After that it&apos;s accepted
               automatically.
             </p>
             <p className="text-sm">
-              <span className="font-semibold">{player?.full_name ?? "Player"}</span>
+              <span className="font-semibold">{name}</span>
+              {account && ` · booked by ${account}`}
+              {" · "}
+              {PAYMENT_METHOD_LABELS[booking.payment_method]}
               {player?.mobile_number && (
                 <>
                   {" · "}
@@ -83,14 +109,9 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
                   </a>
                 </>
               )}
-              {record && (record.noShows > 0 || record.unpaidPast > 0) && (
-                <span className="block font-semibold text-error">
-                  {record.noShows} {record.noShows === 1 ? "no-show" : "no-shows"} · {record.unpaidPast} unpaid past{" "}
-                  {record.unpaidPast === 1 ? "booking" : "bookings"}
-                </span>
-              )}
+              {history && <span className="block font-semibold text-error">This player has {history}.</span>}
             </p>
-            <DecisionForm id={booking.id} returnTo={`/owner/bookings/${booking.id}`} />
+            <DecisionForm id={booking.id} returnTo={here} />
           </div>
         )}
         {status === "rejected" && booking.rejection_reason && (
@@ -110,6 +131,9 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
             {booking.cancel_note && `: ${booking.cancel_note}`}. Charged {peso(Number(booking.total_amount))} instead of{" "}
             {peso(Number(booking.original_total))}.
           </Alert>
+        )}
+        {status === "cancelled_by_owner" && booking.payment_status === "paid" && (
+          <Alert tone="warning">{total} was paid for this booking. Return it to the player if you haven&apos;t.</Alert>
         )}
         {status === "cancelled_by_player" && booking.cancelled_at && (
           <Alert tone="info">The player cancelled on {formatManila(booking.cancelled_at, "MMM d, h:mm a")}.</Alert>
@@ -136,7 +160,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
               </Link>{" "}
               instead; it handles every booking in that time at once.
             </p>
-            <OwnerCancelForm id={booking.id} />
+            <OwnerCancelForm id={booking.id} returnTo={here} moneyNote={moneyNote} />
           </div>
         )}
       </Card>
@@ -145,7 +169,10 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-muted">Name</dt>
-            <dd className="font-medium">{player?.full_name ?? "Player"}</dd>
+            <dd className="font-medium">
+              {name}
+              {account && <span className="block text-xs font-normal text-muted">booked by {account}</span>}
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-muted">Mobile</dt>
@@ -166,10 +193,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
           {record && (
             <div>
               <dt className="text-xs text-muted">History (all venues)</dt>
-              <dd className={record.noShows > 0 || record.unpaidPast > 0 ? "font-medium text-error" : undefined}>
-                {record.noShows === 1 ? "1 no-show" : `${record.noShows} no-shows`} ·{" "}
-                {record.unpaidPast === 1 ? "1 unpaid past booking" : `${record.unpaidPast} unpaid past bookings`}
-              </dd>
+              <dd className={history ? "font-medium text-error" : undefined}>{history ?? "No problems on record"}</dd>
             </div>
           )}
         </dl>
@@ -188,7 +212,7 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
               <span className="text-muted"> · the player sends proof after the game starts</span>
             )}
           </p>
-          <OwnerPaymentPanel booking={booking} now={now} returnTo={`/owner/bookings/${booking.id}`} />
+          <OwnerPaymentPanel booking={booking} now={now} returnTo={here} />
         </EditorSection>
       )}
     </div>
@@ -197,11 +221,8 @@ async function OwnerBookingDetail({ params, searchParams }: Props) {
 
 export default function OwnerBookingPage(props: Props) {
   return (
-    <div className="space-y-4">
-      <PageHeader title="Booking" back={{ href: "/owner/bookings", label: "Bookings" }} />
-      <Suspense fallback={<PageSkeleton />}>
-        <OwnerBookingDetail {...props} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<PageSkeleton />}>
+      <OwnerBookingDetail {...props} />
+    </Suspense>
   );
 }

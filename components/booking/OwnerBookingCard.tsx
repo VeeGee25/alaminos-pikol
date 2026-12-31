@@ -4,10 +4,11 @@ import { DecisionForm } from "@/components/booking/DecisionForm";
 import { Icon } from "@/components/layout/Icon";
 import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import type { OwnerBooking } from "@/lib/bookings/queries";
-import { bookingTimeLabel, CANCEL_REASON_LABELS, effectiveStatus, hoursLabel, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/bookings/status";
+import { bookedBy, bookingName, playerRecordText, bookingTimeLabel, CANCEL_REASON_LABELS, effectiveStatus, hoursLabel, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/bookings/status";
 import { peso } from "@/lib/schedule";
 import { formatPhMobile } from "@/lib/validators/profile";
 import { cn } from "@/lib/cn";
+import { withParams } from "@/lib/url";
 
 /**
  * One booking from the owner's side. Pending requests show the live
@@ -28,6 +29,8 @@ export function OwnerBookingCard({
   const status = effectiveStatus(booking.status, booking.respond_by, now);
   const pending = status === "pending";
   const player = booking.player;
+  const account = bookedBy(booking);
+  const history = playerRecordText(record);
 
   return (
     <article
@@ -38,7 +41,10 @@ export function OwnerBookingCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link href={`/owner/bookings/${booking.id}`} className="font-semibold hover:underline">
+          <Link
+            href={withParams(`/owner/bookings/${booking.id}`, { from: returnTo })}
+            className="inline-flex min-h-11 items-center font-semibold hover:underline"
+          >
             {bookingTimeLabel(booking.starts_at, booking.ends_at)}
           </Link>
           <p className="text-sm text-muted">
@@ -53,7 +59,10 @@ export function OwnerBookingCard({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         <div>
           <dt className="text-xs text-muted">Player</dt>
-          <dd className="font-medium">{player?.full_name ?? "Player"}</dd>
+          <dd className="font-medium">
+            {bookingName(booking)}
+            {account && <span className="block text-xs font-normal text-muted">booked by {account}</span>}
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-muted">Mobile</dt>
@@ -98,12 +107,7 @@ export function OwnerBookingCard({
         </p>
       )}
       {status === "rejected" && booking.rejection_reason && <p className="text-sm text-muted">Rejected: {booking.rejection_reason}</p>}
-      {pending && record && (record.noShows > 0 || record.unpaidPast > 0) && (
-        <p className="text-sm font-semibold text-error">
-          This player has {record.noShows} {record.noShows === 1 ? "no-show" : "no-shows"} and {record.unpaidPast} unpaid past{" "}
-          {record.unpaidPast === 1 ? "booking" : "bookings"}.
-        </p>
-      )}
+      {pending && history && <p className="text-sm font-semibold text-error">This player has {history}.</p>}
       {pending && <DecisionForm id={booking.id} returnTo={returnTo} />}
     </article>
   );
