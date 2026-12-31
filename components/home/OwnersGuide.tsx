@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Button, buttonClasses, LinkButton } from "@/components/ui/Button";
 import { useLiquidGlass } from "@/components/ui/useLiquidGlass";
+import { OWNER_STEPS } from "@/lib/owner/steps";
 
 const BENEFITS: Array<{ icon: IconName; title: string; body: string }> = [
   {
@@ -25,19 +26,6 @@ const BENEFITS: Array<{ icon: IconName; title: string; body: string }> = [
     icon: "layers",
     title: "Your records in one place",
     body: "See your sales and download them as a spreadsheet. If you already keep reservations in a Google Sheet, you can bring them in.",
-  },
-];
-
-const STEPS = [
-  {
-    title: "Apply",
-    body: "Sign in and send your venue name, address and contact number. A business permit, DTI registration or venue photo is optional, but helps you get approved faster.",
-  },
-  { title: "Get approved", body: "An admin reviews your application, then you get your owner dashboard." },
-  { title: "Set up your venue", body: "Add your courts, hours, rates, photos and GCash details." },
-  {
-    title: "Take bookings",
-    body: "Accept or reject each request within 5 minutes. After that it's accepted automatically, so turn on notifications.",
   },
 ];
 
@@ -105,7 +93,7 @@ export function OwnersGuide() {
           <section className="space-y-3">
             <h3 className="font-bold">How to get started</h3>
             <ol className="space-y-4">
-              {STEPS.map((s, i) => (
+              {OWNER_STEPS.map((s, i) => (
                 <li key={s.title} className="flex gap-3">
                   <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
                     {i + 1}

@@ -856,6 +856,12 @@ isOneToOne: false
 "submit_venue_review":
 { Args: { "p_comment"?: string,"p_rating": number,"p_venue_id": string }; Returns: string
                            },
+"update_owner_application":
+{ Args: { "p_business_name": string,"p_contact_number": string,"p_document_path"?: string,"p_venue_address": string }; Returns: undefined
+                           },
+"withdraw_owner_application":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "venue_is_public":
 { Args: { "p_venue_id": string }; Returns: boolean
                            },

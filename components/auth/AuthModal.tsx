@@ -20,6 +20,8 @@ export function AuthModal({ path, ...props }: Props & { path: string }) {
 function Dialog({ label, standalone = false, children }: Props) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
+  // Once something is typed, a stray tap outside must not throw it away.
+  const typed = useRef(false);
   // Opened directly from a venue's calendar: closing goes back there, not home.
   const close = () => {
     if (!standalone) return router.back();
@@ -52,11 +54,14 @@ function Dialog({ label, standalone = false, children }: Props) {
         e.preventDefault();
         close();
       }}
+      onInput={() => {
+        typed.current = true;
+      }}
       onMouseDown={(e) => {
         // The dialog itself is only hit on the backdrop; its content fills it.
-        if (e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget && !typed.current) close();
       }}
-      className="liquid-glass m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[2rem] p-0 text-text backdrop:bg-black/30"
+      className="liquid-glass liquid-glass-dense m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[2rem] p-0 text-text backdrop:bg-black/30"
     >
       {filter}
       <div className="relative">

@@ -1,0 +1,19 @@
+"use client";
+
+import { LinkButton } from "@/components/ui/Button";
+import { useReturnHref } from "@/lib/hooks/useReturnHref";
+
+/** The header's Log in and Sign up, which bring the visitor back to this page. */
+export function VisitorLinks() {
+  const href = useReturnHref();
+  return (
+    <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2">
+      <LinkButton href={href("/login")} variant="ghost" className="max-sm:px-3">
+        Log in
+      </LinkButton>
+      <LinkButton href={href("/signup")} className="max-sm:px-4 max-[359px]:px-3">
+        Sign up
+      </LinkButton>
+    </div>
+  );
+}

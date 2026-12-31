@@ -54,9 +54,15 @@ export async function submitProblemReport(fd: FormData): Promise<ReportState> {
   const senderHash = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(address).digest("hex");
   const diagnostics = parseDiagnostics(str(fd, "diagnostics"));
 
+  // A question carries the address to answer, at the top where an admin sees it.
+  const contact = str(fd, "contact").trim().slice(0, 120);
+  const description = contact
+    ? `Question. Reply to: ${contact}\n\n${parsed.data.description}`.slice(0, 2000)
+    : parsed.data.description;
+
   const args: Database["public"]["Functions"]["submit_problem_report"]["Args"] = {
     p_sender_hash: senderHash,
-    p_description: parsed.data.description,
+    p_description: description,
     p_page_path: cleanPath(parsed.data.page),
     p_user_id: session?.userId,
     p_diagnostics: (diagnostics as Json) ?? undefined,

@@ -91,7 +91,7 @@ async function FeaturedVenues() {
     return (
       <p className="rounded-card border border-dashed border-border p-8 text-center text-muted">
         Venues appear here as court owners join. Own a court?{" "}
-        <Link href="/owner/apply" className="font-semibold text-primary hover:underline">
+        <Link href="/owner/apply" className="inline-block py-3 font-semibold text-primary hover:underline">
           List it
         </Link>
         .

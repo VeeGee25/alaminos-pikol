@@ -5,6 +5,7 @@ import { APP_DESCRIPTION, APP_NAME, SITE_URL, THEME_COLOR } from "@/lib/config";
 import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { AccountBanners } from "@/components/layout/AccountBanners";
+import { Notice } from "@/components/layout/Notice";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
@@ -44,6 +45,9 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
           <Header />
           <Suspense fallback={null}>
             <AccountBanners />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Notice />
           </Suspense>
         </SiteChrome>
         <main id="main" className="flex-1">

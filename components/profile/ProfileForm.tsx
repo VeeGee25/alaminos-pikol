@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import { updateProfile, type FormState } from "@/lib/auth/actions";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+import { useSafeActionState } from "@/lib/hooks/useSafeActionState";
 
 interface Props {
   mode: "onboarding" | "settings";
@@ -23,7 +24,7 @@ interface Props {
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
-  const [result, action] = useActionState<FormState, FormData>(updateProfile, {});
+  const [result, action] = useSafeActionState<FormState>(updateProfile, {});
   const [state, check] = useLiveErrors(profileSchema, result);
   const [avatarUrl, setAvatarUrl] = useState(defaults.avatar_url);
   const [uploading, setUploading] = useState(false);
@@ -71,6 +72,31 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.message && <Alert tone="success">{state.message}</Alert>}
 
+      <Field
+        name="full_name"
+        label="Full name"
+        autoComplete="name"
+        required
+        defaultValue={values.full_name}
+        errors={state.fieldErrors?.full_name}
+      />
+      <Field
+        name="mobile_number"
+        label="Mobile number"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        placeholder="0917 123 4567"
+        required
+        defaultValue={values.mobile_number}
+        hint={
+          next.startsWith("/owner")
+            ? "We use this to reach you about your application. Philippine mobile numbers only."
+            : "Court owners use this to contact you about bookings. Philippine mobile numbers only."
+        }
+        errors={state.fieldErrors?.mobile_number}
+      />
+
       <div className="flex items-center gap-4">
         <Avatar src={avatarUrl || null} name={values.full_name} size="lg" />
         <div className="space-y-2">
@@ -99,27 +125,6 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
           <FormError message={uploadError ?? state.fieldErrors?.avatar_url?.[0]} />
         </div>
       </div>
-
-      <Field
-        name="full_name"
-        label="Full name"
-        autoComplete="name"
-        required
-        defaultValue={values.full_name}
-        errors={state.fieldErrors?.full_name}
-      />
-      <Field
-        name="mobile_number"
-        label="Mobile number"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        placeholder="0917 123 4567"
-        required
-        defaultValue={values.mobile_number}
-        hint="Court owners use this to contact you about bookings. Philippine mobile numbers only."
-        errors={state.fieldErrors?.mobile_number}
-      />
 
       <SubmitButton size="lg" fullWidth disabled={uploading} pendingText="Saving…">
         {mode === "onboarding" ? "Save and continue" : "Save changes"}

@@ -1,7 +1,5 @@
-import { AuthSwitchLink, Divider } from "@/components/auth/AuthShell";
-import { AuthPanel } from "@/components/auth/AuthPanel";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
-import { SignupForm } from "@/components/auth/SignupForm";
+import { SignupFlow } from "@/components/auth/SignupFlow";
 import { safeNextPath } from "@/lib/validators/auth";
 
 export async function SignupContent({
@@ -13,23 +11,15 @@ export async function SignupContent({
 }) {
   const sp = await searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : null);
-  const loginHref = next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
+  const applying = next.startsWith("/owner/apply");
   return (
-    <AuthPanel
-      title="Create your account"
-      subtitle="You need an account to book courts. Browsing is free."
-      footer={
-        <>
-          Already have an account?{" "}
-          <AuthSwitchLink href={loginHref} standalone={standalone}>
-            Log in
-          </AuthSwitchLink>
-        </>
-      }
-    >
-      <OAuthButtons next={next} />
-      <Divider label="or sign up with email" />
-      <SignupForm next={next} />
-    </AuthPanel>
+    <SignupFlow
+      next={next}
+      loginHref={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`}
+      standalone={standalone}
+      title={applying ? "List your courts" : "Create your account"}
+      subtitle={applying ? "Create an account to apply. Listing is free." : "You need an account to book courts. Browsing is free."}
+      providers={<OAuthButtons next={next} divider="or sign up with email" />}
+    />
   );
 }

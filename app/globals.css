@@ -220,11 +220,6 @@ dialog.liquid-glass {
   --glass-shadow: 0 30px 70px rgb(0 0 0 / 0.35), 0 4px 16px rgb(0 0 0 / 0.18);
 }
 
-/* The modal's underlined fields show focus on the line, not as a box. */
-.liquid-glass input:focus-visible {
-  outline: none;
-}
-
 /* Scrollbars: slim, rounded thumb, no arrow buttons. */
 ::-webkit-scrollbar {
   width: 10px;

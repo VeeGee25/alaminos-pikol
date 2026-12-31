@@ -1,11 +1,25 @@
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/layout/Logo";
+import { FocusHeading } from "@/components/ui/FocusHeading";
 
 /**
  * Contents of the login and sign-up modal. Spacing tightens on short screens so
  * neither form needs to scroll.
  */
-export function AuthPanel({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) {
+export function AuthPanel({
+  title,
+  subtitle,
+  children,
+  footer,
+  focusTitle = false,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  footer: ReactNode;
+  /** For a view that replaces a form: take focus so it is read out. */
+  focusTitle?: boolean;
+}) {
   return (
     <div className="relative isolate overflow-hidden px-7 pb-6 pt-7 sm:px-10 [@media(max-height:720px)]:pb-4 [@media(max-height:720px)]:pt-4">
       <Swoosh className="-left-1 -top-1" />
@@ -17,14 +31,17 @@ export function AuthPanel({ title, subtitle, children, footer }: { title: string
             Alaminos <span className="text-leaf">Pikol</span>
           </p>
         </div>
-        <h2 className="mt-3 text-3xl font-bold text-primary-deep [@media(max-height:720px)]:mt-1.5 [@media(max-height:720px)]:text-2xl">
+        <FocusHeading
+          focus={focusTitle}
+          className="mt-3 text-3xl font-bold text-primary-deep outline-none [@media(max-height:720px)]:mt-1.5 [@media(max-height:720px)]:text-2xl"
+        >
           {title}
-        </h2>
+        </FocusHeading>
         <span aria-hidden="true" className="mx-auto mt-1.5 block h-1 w-14 rounded-full bg-leaf" />
         <p className="mt-2 text-sm text-muted [@media(max-height:620px)]:hidden">{subtitle}</p>
       </div>
       <div className="mt-4 space-y-3 [@media(max-height:720px)]:mt-2 [@media(max-height:720px)]:space-y-2">{children}</div>
-      <p className="mt-4 text-center text-sm text-muted [@media(max-height:720px)]:mt-2">{footer}</p>
+      <p className="mt-2 text-center text-sm text-muted [@media(max-height:720px)]:mt-1">{footer}</p>
     </div>
   );
 }

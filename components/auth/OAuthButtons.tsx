@@ -1,6 +1,7 @@
 import { signInWithOAuth } from "@/lib/auth/actions";
 import { OAUTH_PROVIDERS, type OAuthProvider } from "@/lib/config";
-import { buttonClasses } from "@/components/ui/Button";
+import { Divider } from "@/components/auth/AuthShell";
+import { ProviderButton } from "@/components/auth/ProviderButton";
 
 const LABELS: Record<OAuthProvider, string> = { google: "Google", facebook: "Facebook" };
 
@@ -28,32 +29,23 @@ function GoogleLogo() {
   );
 }
 
-export function OAuthButtons({ next }: { next: string }) {
+/** The provider buttons and the divider under them, or nothing when none is set up. */
+export function OAuthButtons({ next, divider }: { next: string; divider: string }) {
   const enabled = enabledProviders();
+  const providers = OAUTH_PROVIDERS.filter((provider) => !HIDDEN.includes(provider) && enabled.has(provider));
+  if (providers.length === 0) return null;
   return (
-    <div className="space-y-2">
-      {OAUTH_PROVIDERS.filter((provider) => !HIDDEN.includes(provider)).map((provider) => {
-        const isEnabled = enabled.has(provider);
-        return (
+    <>
+      <div className="space-y-2">
+        {providers.map((provider) => (
           <form key={provider} action={signInWithOAuth}>
             <input type="hidden" name="provider" value={provider} />
             <input type="hidden" name="next" value={next} />
-            <button
-              type="submit"
-              disabled={!isEnabled}
-              className={buttonClasses({
-                variant: "secondary",
-                fullWidth: true,
-                className: "!border-0 !bg-white hover:!bg-primary-light",
-              })}
-            >
-              {provider === "google" && <GoogleLogo />}
-              Continue with {LABELS[provider]}
-              {!isEnabled && <span className="text-xs font-normal text-muted">(not set up yet)</span>}
-            </button>
+            <ProviderButton label={LABELS[provider]}>{provider === "google" && <GoogleLogo />}</ProviderButton>
           </form>
-        );
-      })}
-    </div>
+        ))}
+      </div>
+      <Divider label={divider} />
+    </>
   );
 }

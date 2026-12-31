@@ -5,6 +5,7 @@ import { Icon } from "@/components/layout/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { submitProblemReport, type ReportState } from "@/lib/reports/actions";
@@ -70,6 +71,8 @@ export function ProblemReporter() {
   const [description, setDescription] = useState("");
   const [result, setResult] = useState<ReportState>({});
   const [sending, startSending] = useTransition();
+  const [ask, setAsk] = useState(false);
+  const contactId = useId();
 
   useShakeToReport();
 
@@ -82,7 +85,8 @@ export function ProblemReporter() {
     function open(event: Event) {
       const box = dialog.current;
       if (!box || box.open) return;
-      const { errorId, message } = (event as CustomEvent<OpenDetail>).detail ?? {};
+      const { errorId, message, ask: asking = false } = (event as CustomEvent<OpenDetail>).detail ?? {};
+      setAsk(asking);
       // Never over something the user already typed.
       if (message) setDescription((current) => current || message);
       const key = ++opened.current;
@@ -91,14 +95,16 @@ export function ProblemReporter() {
       setShot(null);
       setShotError("");
       setResult({});
-      setCapturing(true);
+      setCapturing(!asking);
       // The dialog is left out of the picture, so it can open straight away.
-      void capturePage().then((file) => {
-        if (opened.current !== key) return;
-        setCapturing(false);
-        // Don't replace a picture the user has already picked.
-        if (file) setShot((current) => current ?? { file, url: URL.createObjectURL(file) });
-      });
+      if (!asking) {
+        void capturePage().then((file) => {
+          if (opened.current !== key) return;
+          setCapturing(false);
+          // Don't replace a picture the user has already picked.
+          if (file) setShot((current) => current ?? { file, url: URL.createObjectURL(file) });
+        });
+      }
       box.showModal();
     }
     window.addEventListener(OPEN_EVENT, open);
@@ -143,7 +149,7 @@ export function ProblemReporter() {
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 id={titleId} className="text-lg font-bold">
-            Report a problem
+            {ask ? "Ask the admin" : "Report a problem"}
           </h2>
           <button
             type="button"
@@ -157,7 +163,7 @@ export function ProblemReporter() {
 
         {result.sent ? (
           <>
-            <Alert tone="success">Thanks! Your report was sent.</Alert>
+            <Alert tone="success">{ask ? "Thanks! Your question was sent." : "Thanks! Your report was sent."}</Alert>
             {result.warning && <Alert tone="warning">{result.warning}</Alert>}
             <Button fullWidth onClick={() => dialog.current?.close()}>
               Done
@@ -173,7 +179,7 @@ export function ProblemReporter() {
           >
             {result.error && <Alert tone="error">{result.error}</Alert>}
             <div>
-              <Label htmlFor={textId}>What went wrong?</Label>
+              <Label htmlFor={textId}>{ask ? "Your question" : "What went wrong?"}</Label>
               <Textarea
                 id={textId}
                 name="description"
@@ -182,7 +188,7 @@ export function ProblemReporter() {
                 minLength={5}
                 maxLength={2000}
                 autoFocus
-                placeholder="What were you trying to do, and what happened?"
+                placeholder={ask ? "What would you like to know?" : "What were you trying to do, and what happened?"}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -190,12 +196,19 @@ export function ProblemReporter() {
             {/* Only bots fill this in. */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
-            <Checkbox
+            {ask && (
+              <div>
+                <Label htmlFor={contactId}>Your email or mobile number</Label>
+                <Input id={contactId} name="contact" required minLength={5} maxLength={120} />
+              </div>
+            )}
+
+            {!ask && <Checkbox
               label="Include screenshot and diagnostics"
               hint="Helps us find the cause. Check the picture for anything private."
               checked={include}
               onChange={(e) => setInclude(e.target.checked)}
-            />
+            />}
 
             {include && report && (
               <div className="space-y-3 rounded-xl border border-border p-3">
@@ -237,9 +250,9 @@ export function ProblemReporter() {
               </div>
             )}
 
-            <ShakeToggle />
+            {!ask && <ShakeToggle />}
             <Button type="submit" fullWidth disabled={sending || (include && capturing)} aria-busy={sending || undefined}>
-              {sending ? "Sending…" : "Send report"}
+              {sending ? "Sending…" : ask ? "Send question" : "Send report"}
             </Button>
           </form>
         )}

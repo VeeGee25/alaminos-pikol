@@ -7,6 +7,8 @@ export const passwordSchema = z
   .min(8, "Use at least 8 characters")
   .max(72, "Use at most 72 characters");
 
+const confirmPasswordSchema = z.string().min(1, "Type your password again");
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Enter your password"),
@@ -16,7 +18,7 @@ export const signUpSchema = z
   .object({
     email: emailSchema,
     password: passwordSchema,
-    confirm_password: z.string(),
+    confirm_password: confirmPasswordSchema,
   })
   .refine((v) => v.password === v.confirm_password, {
     path: ["confirm_password"],
@@ -30,7 +32,7 @@ export const changeEmailSchema = z.object({ email: emailSchema });
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const updatePasswordSchema = z
-  .object({ password: passwordSchema, confirm_password: z.string() })
+  .object({ password: passwordSchema, confirm_password: confirmPasswordSchema })
   .refine((v) => v.password === v.confirm_password, {
     path: ["confirm_password"],
     message: "Passwords don't match",
@@ -42,7 +44,7 @@ export const changePasswordSchema = z
   .object({
     current_password: z.string().min(1, "Enter your current password"),
     password: passwordSchema,
-    confirm_password: z.string(),
+    confirm_password: confirmPasswordSchema,
   })
   .refine((v) => v.password === v.confirm_password, {
     path: ["confirm_password"],

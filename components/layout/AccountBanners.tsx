@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSessionProfile } from "@/lib/auth/guards";
+import { HideOn } from "./HideOn";
 
 /** Site-wide notices for the signed-in user (suspended / incomplete profile). */
 export async function AccountBanners() {
@@ -19,14 +20,16 @@ export async function AccountBanners() {
 
   if (!profile.profile_completed) {
     return (
-      <div role="status" className="bg-pending-soft text-pending">
-        <p className="mx-auto max-w-6xl px-4 py-2 text-sm">
-          <strong>Complete your profile</strong> to book courts.{" "}
-          <Link href="/onboarding" className="font-semibold underline underline-offset-2">
-            Add your name and mobile number
-          </Link>
-        </p>
-      </div>
+      <HideOn path="/onboarding">
+        <div role="status" className="bg-pending-soft text-pending">
+          <p className="mx-auto max-w-6xl px-4 py-2 text-sm">
+            <strong>Complete your profile</strong> to book courts.{" "}
+            <Link href="/onboarding" className="font-semibold underline underline-offset-2">
+              Add your name and mobile number
+            </Link>
+          </p>
+        </div>
+      </HideOn>
     );
   }
   return null;

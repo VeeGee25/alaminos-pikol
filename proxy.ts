@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { safeNextPath } from "@/lib/validators/auth";
 
 /**
  * Refreshes the Supabase session on every request and does the optimistic
@@ -17,6 +18,9 @@ const PROTECTED_PREFIXES = [
   "/onboarding",
   "/update-password",
 ];
+
+/** Inside a protected prefix, but readable by visitors. */
+const PUBLIC_PATHS = ["/owner/apply"];
 
 /** Auth pages a signed-in user doesn't need. */
 const GUEST_ONLY = ["/login", "/signup"];
@@ -36,7 +40,7 @@ export async function proxy(request: NextRequest) {
   const { response, userId } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
-  if (!userId && matches(pathname, PROTECTED_PREFIXES)) {
+  if (!userId && matches(pathname, PROTECTED_PREFIXES) && !PUBLIC_PATHS.includes(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -46,9 +50,12 @@ export async function proxy(request: NextRequest) {
 
   if (userId && matches(pathname, GUEST_ONLY)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
-    url.search = "";
-    return redirectWithCookies(url, response);
+    const failedLink = ["link_expired", "confirm_expired"].includes(url.searchParams.get("error") ?? "");
+    // Carry on to where they were headed, not just home.
+    const next = safeNextPath(url.searchParams.get("next"));
+    const target = new URL(GUEST_ONLY.some((path) => next.startsWith(path)) ? "/" : next, request.url);
+    if (failedLink) target.searchParams.set("notice", "link_used");
+    return redirectWithCookies(target, response);
   }
 
   return response;

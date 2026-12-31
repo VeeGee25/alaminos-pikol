@@ -1,24 +1,13 @@
 import { getSessionProfile } from "@/lib/auth/guards";
-import { LinkButton } from "@/components/ui/Button";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { getUnreadCount } from "@/lib/notifications/queries";
 import { AccountDropdown } from "./AccountDropdown";
+import { VisitorLinks } from "./VisitorLinks";
 
 /** Header account area. Reads the session, so render it inside <Suspense>. */
 export async function AccountMenu() {
   const session = await getSessionProfile();
-  if (!session) {
-    return (
-      <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2">
-        <LinkButton href="/login" variant="ghost" className="max-sm:px-3">
-          Log in
-        </LinkButton>
-        <LinkButton href="/signup" className="max-sm:px-4 max-[359px]:px-3">
-          Sign up
-        </LinkButton>
-      </div>
-    );
-  }
+  if (!session) return <VisitorLinks />;
   const { profile, email, userId } = session;
   const unread = await getUnreadCount(userId);
   return (

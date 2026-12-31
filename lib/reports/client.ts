@@ -9,6 +9,8 @@ export interface OpenDetail {
   errorId?: string;
   /** Starts the description, e.g. with the booking it is about. */
   message?: string;
+  /** A question for the admin, who needs somewhere to reply. */
+  ask?: boolean;
 }
 
 export function openProblemReport(detail: OpenDetail = {}) {

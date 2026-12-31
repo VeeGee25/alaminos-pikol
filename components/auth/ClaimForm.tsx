@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { claimOwnerAccount } from "@/lib/claims/actions";
 import { Field } from "@/components/ui/Field";
@@ -8,9 +7,10 @@ import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { claimSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+import { useSafeActionState } from "@/lib/hooks/useSafeActionState";
 
 export function ClaimForm({ token, name }: { token: string; name: string }) {
-  const [result, action] = useActionState<FormState, FormData>(claimOwnerAccount, {});
+  const [result, action] = useSafeActionState<FormState>(claimOwnerAccount, {});
   const [state, check] = useLiveErrors(claimSchema, result);
   return (
     <form onChange={check} action={action} className="space-y-4" noValidate>

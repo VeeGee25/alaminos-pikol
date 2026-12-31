@@ -13,6 +13,13 @@ const EXT: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
+const NAMES: Record<string, string> = {
+  "image/jpeg": "JPG",
+  "image/png": "PNG",
+  "image/webp": "WebP",
+  "application/pdf": "PDF",
+};
+
 /**
  * Uploads one file straight from the browser to a storage bucket folder and
  * reports the stored path. Storage RLS decides whether the user may write there.
@@ -26,6 +33,7 @@ export function FileUpload({
   maxBytes = 5 * 1024 * 1024,
   onUploaded,
   disabled,
+  onBusyChange,
 }: {
   bucket: string;
   folder: string;
@@ -35,6 +43,8 @@ export function FileUpload({
   maxBytes?: number;
   onUploaded: (path: string, file: File) => void | Promise<void>;
   disabled?: boolean;
+  /** So a form can hold its submit until the file is in. */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -46,10 +56,12 @@ export function FileUpload({
     if (!picked) return;
     setError(null);
     if (!types.includes(picked.type)) {
-      setError(`Use a ${types.map((t) => EXT[t]?.toUpperCase() ?? t).join(", ")} file.`);
+      const names = types.map((t) => NAMES[t] ?? t);
+      setError(`Use a ${names.slice(0, -1).join(", ")} or ${names.at(-1)} file.`);
       return;
     }
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const file = types.includes("image/jpeg") ? await shrinkImage(picked) : picked;
       if (file.size > maxBytes) {
@@ -67,6 +79,7 @@ export function FileUpload({
       setError("Upload failed. Please try again.");
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
