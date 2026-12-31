@@ -71,6 +71,8 @@ export function BookingSheet(props: Props) {
   const { courtId, startsAt, hours, onClose } = props;
   const supabase = useMemo(() => createClient(), []);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const firstMethodRef = useRef<HTMLInputElement>(null);
+  const [methodMissing, setMethodMissing] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<{ text: string; retry: boolean } | null>(null);
   const [quoteTry, setQuoteTry] = useState(0);
@@ -117,7 +119,9 @@ export function BookingSheet(props: Props) {
 
   function submit() {
     if (!method) {
-      setError("Choose how you'll pay.");
+      setMethodMissing(true);
+      firstMethodRef.current?.focus({ preventScroll: true });
+      firstMethodRef.current?.closest("fieldset")?.scrollIntoView({ block: "center" });
       return;
     }
     setError(null);
@@ -162,7 +166,8 @@ export function BookingSheet(props: Props) {
       }}
       className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-card bg-surface p-0 text-text backdrop:bg-text/40 md:m-auto md:max-w-lg md:rounded-card"
     >
-      <div className="max-h-[85dvh] space-y-5 overflow-y-auto p-5 md:p-6">
+      <div className="flex max-h-[85dvh] flex-col">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="booking-sheet-title" className="text-xl font-bold">
@@ -237,7 +242,12 @@ export function BookingSheet(props: Props) {
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-semibold">How will you pay?</legend>
           <p className="text-sm text-muted">You pay after you play. Your booking doesn&apos;t need payment to be confirmed.</p>
-          {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m) => (
+          {methodMissing && (
+            <p id="payment-method-error" role="alert" className="rounded-xl bg-error-soft px-3 py-2 text-sm text-error">
+              Choose how you&apos;ll pay.
+            </p>
+          )}
+          {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m, i) => (
             <label
               key={m}
               className={cn(
@@ -246,13 +256,15 @@ export function BookingSheet(props: Props) {
               )}
             >
               <input
+                ref={i === 0 ? firstMethodRef : undefined}
+                aria-describedby={methodMissing ? "payment-method-error" : undefined}
                 type="radio"
                 name="payment_method"
                 value={m}
                 checked={method === m}
                 onChange={() => {
                   setMethod(m);
-                  setError(null);
+                  setMethodMissing(false);
                 }}
                 className="mt-1 h-4 w-4 accent-primary"
               />
@@ -296,7 +308,10 @@ export function BookingSheet(props: Props) {
             ? "This starts in less than 30 minutes, so it's confirmed right away."
             : "The venue has 5 minutes to accept. If they don't respond, your booking is confirmed automatically."}
         </Alert>
+      </div>
 
+      {/* Pinned, so the Book button and its price never scroll out of reach. */}
+      <div className="max-h-[50%] shrink-0 space-y-3 overflow-y-auto border-t border-border px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
         {error && <Alert tone="error">{error}</Alert>}
         {gone && <Alert tone="error">These hours are no longer available. Please pick another time.</Alert>}
         {offline && (
@@ -309,7 +324,7 @@ export function BookingSheet(props: Props) {
           </Alert>
         )}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex justify-end gap-2">
           {taken ? (
             <Button variant="secondary" onClick={() => onClose("taken")}>
               Pick another time
@@ -319,10 +334,11 @@ export function BookingSheet(props: Props) {
               Back
             </Button>
           )}
-          <Button onClick={submit} disabled={pending || !quote || !!quoteError || taken} aria-busy={pending || undefined}>
+          <Button className="flex-1 sm:flex-none" onClick={submit} disabled={pending || !quote || !!quoteError || taken} aria-busy={pending || undefined}>
             {pending ? "Booking…" : quote ? `Book for ${peso(quote.total)}` : "Book"}
           </Button>
         </div>
+      </div>
       </div>
     </dialog>
   );

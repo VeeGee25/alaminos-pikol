@@ -54,6 +54,15 @@ async function BookingDetail({ params, searchParams }: Props) {
   const ended = new Date(booking.ends_at) <= now;
   const live = status === "pending" || status === "accepted" || status === "auto_accepted";
   const cancel = playerCancelState(status, booking.starts_at, venue.cancellation_cutoff_hours, now);
+  // A request can always be withdrawn; once it's confirmed, the venue's cancellation rule takes over.
+  const cutoffHours = venue.cancellation_cutoff_hours;
+  const cutoffAt = new Date(new Date(booking.starts_at).getTime() - cutoffHours * 3600_000);
+  const pendingCancelText =
+    cutoffHours === 0
+      ? "The venue hasn't confirmed yet, so you can cancel this request any time before it starts."
+      : cutoffHours > 0 && cutoffAt > now
+        ? `You can cancel in the app until ${formatManila(cutoffAt, "EEE, MMM d, h a")}.`
+        : "You can cancel only while the venue hasn't confirmed. After that, it can't be cancelled in the app.";
   const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
   const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
   const summary = `${booking.court.name}, ${venue.name} · ${bookingTimeLabel(booking.starts_at, booking.ends_at)}`;
@@ -261,7 +270,7 @@ async function BookingDetail({ params, searchParams }: Props) {
               <p className="font-semibold">Cancellation</p>
               <p className="text-muted">
                 {cancel.kind === "can_cancel" && cancel.until === null
-                  ? "The venue hasn't confirmed yet, so you can cancel this request any time before it starts."
+                  ? pendingCancelText
                   : cancel.kind === "can_cancel" && cancel.until
                     ? `You can cancel in the app until ${formatManila(cancel.until, "EEE, MMM d, h a")}.`
                     : cancel.kind === "too_late"

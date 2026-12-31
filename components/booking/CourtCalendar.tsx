@@ -129,7 +129,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
     const week = initial ? startOfManilaWeek(initial.start) : thisWeek;
     return week > thisWeek ? week : thisWeek;
   });
-  const [loaded, setLoaded] = useState<{ week: string; cells: WeekCell[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; cells: WeekCell[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -143,7 +143,27 @@ export function CourtCalendar(props: CourtCalendarProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   // Names by slot start; only signed-in users can fetch them.
   const [names, setNames] = useState<Map<string, string>>(new Map());
-  const [notice, setNotice] = useState<string | null>(null);
+  // `justIndex` offers to book only the tapped hour when a tap stretched the pick a long way.
+  const [notice, setNotice] = useState<{ text: string; justIndex?: number } | null>(null);
+  // Set after switching courts: the picked day and hours carry over if they're free there.
+  const [switched, setSwitched] = useState(false);
+  const [shownCourt, setShownCourt] = useState(courtId);
+  // Scroll the restored pick into view once it's on screen.
+  const reveal = useRef(false);
+
+  if (shownCourt !== courtId) {
+    setShownCourt(courtId);
+    setSwitched(!!selection);
+    setFocusIndex(null);
+    setNotice(null);
+    setLoadError(null);
+    setNames(new Map());
+    if (bookableUntil && weekStart > bookableUntil) {
+      setWeekStart(thisWeek);
+      setSelection(null);
+      setActiveDay(Math.max(0, weekDates(thisWeek).indexOf(today)));
+    }
+  }
 
   const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -161,17 +181,21 @@ export function CourtCalendar(props: CourtCalendarProps) {
       }
       setLoadError(null);
       const cells = toCells(data as WeekRow[]);
-      setLoaded({ week: weekStart, cells });
+      setLoaded({ key: `${courtId}:${weekStart}`, cells });
       const want = preselect.current;
       if (want) {
         preselect.current = null;
         if (!want.hours) return;
         const start = cells.findIndex((c) => c.slotStart === new Date(want.start).toISOString());
         const sel = start >= 0 ? validSelection(cells, { start, count: want.hours }) : null;
-        if (sel && start + want.hours <= cells.length) setSelection(sel);
-        else setNotice("Those hours aren't available anymore. Pick another time.");
         // Bring the restored pick into view after logging in.
-        sectionRef.current?.scrollIntoView({ block: "start" });
+        if (sel && start + want.hours <= cells.length) {
+          reveal.current = true;
+          setSelection(sel);
+        } else {
+          setNotice({ text: "Those hours aren't available anymore. Pick another time." });
+          sectionRef.current?.scrollIntoView({ block: "start" });
+        }
       }
     });
     return () => {
@@ -211,9 +235,10 @@ export function CourtCalendar(props: CourtCalendarProps) {
     supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
   }, [supabase, pathname]);
 
-  const cells = loaded?.week === weekStart && loaded.cells.length === 168 ? loaded.cells : null;
+  const cells = loaded?.key === `${courtId}:${weekStart}` && loaded.cells.length === 168 ? loaded.cells : null;
   const sel = cells ? validSelection(cells, selection) : null;
   const lostSelection = !!selection && !!cells && !sel;
+  if (switched && sel) setSwitched(false);
   const dates = weekDates(weekStart);
   const hours = cells ? visibleHours(cells) : Array.from({ length: 16 }, (_, i) => 6 + i);
   // Phones show one day at a time, starting today.
@@ -237,6 +262,16 @@ export function CourtCalendar(props: CourtCalendarProps) {
     if (row) scrollRef.current.scrollTop = row.offsetTop - (headRef.current?.offsetHeight ?? 0);
   }, [cells, hours, sel, weekStart, thisWeek]);
 
+  // After the grid's own scroll above, so the restored pick ends up mid-screen.
+  useEffect(() => {
+    if (!reveal.current || !sel) return;
+    reveal.current = false;
+    const found = scrollRef.current?.querySelectorAll<HTMLElement>(`[data-cell="${sel.start}"]`) ?? [];
+    Array.from(found)
+      .find((el) => el.offsetParent)
+      ?.scrollIntoView({ block: "center" });
+  }, [sel]);
+
   const canPrev = weekStart > thisWeek;
   const canNext = !!bookableUntil && addDaysToDateString(weekStart, 7) <= bookableUntil;
 
@@ -245,6 +280,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
     setSelection(null);
     setFocusIndex(null);
     setNotice(null);
+    setSwitched(false);
     setActiveDay(week === thisWeek ? Math.max(0, weekDates(week).indexOf(today)) : 0);
   }
 
@@ -256,14 +292,22 @@ export function CourtCalendar(props: CourtCalendarProps) {
       return;
     }
     setFocusIndex(index);
+    setSwitched(false);
     if (cell.state !== "available") {
-      setNotice(`${hour12(cell.hour)}: ${unavailableReason(cell)}`);
+      setNotice({ text: `${hour12(cell.hour)}: ${unavailableReason(cell)}` });
       return;
     }
     const next = selectCell(cells, sel, index);
     // Couldn't stretch the pick to this hour (a taken hour in between, or over 12).
     const refused = !!sel && (index < sel.start || index >= sel.start + sel.count) && next?.start === index && next.count === 1;
-    setNotice(refused ? "Hours must be back to back, up to 12. Started again from this hour." : null);
+    const stretched = !!sel && !!next && next.count - sel.count >= 4;
+    setNotice(
+      refused
+        ? { text: "Hours must be back to back, up to 12. Started again from this hour." }
+        : stretched
+          ? { text: `Extended to ${hoursLabel(next.count)}.`, justIndex: index }
+          : null,
+    );
     setSelection(next);
   }
 
@@ -307,7 +351,12 @@ export function CourtCalendar(props: CourtCalendarProps) {
     selStart && selEnd
       ? bookingTimeLabel(selStart.slotStart, new Date(new Date(selEnd.slotStart).getTime() + 3600_000))
       : null;
-  const message = lostSelection ? "Someone just booked part of the hours you picked. Please choose again." : notice;
+  const message = lostSelection
+    ? switched
+      ? `Those hours aren't free on ${props.courtName}. Pick another time.`
+      : "Someone just booked part of the hours you picked. Please choose again."
+    : notice?.text;
+  const justIndex = lostSelection ? undefined : notice?.justIndex;
   const weekLabel = `${formatManila(manilaDateHourToUtc(dates[0], 12), "MMM d")} – ${formatManila(
     manilaDateHourToUtc(dates[6], 12),
     "MMM d",
@@ -546,7 +595,20 @@ export function CourtCalendar(props: CourtCalendarProps) {
             {message && (
               <p className="flex items-start gap-2 rounded-xl bg-pending-soft px-3 py-2 text-sm text-pending">
                 <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-                {message}
+                <span className="min-w-0 flex-1">{message}</span>
+                {sel && justIndex !== undefined && (
+                  <button
+                    type="button"
+                    className="-my-2 min-h-11 shrink-0 px-1 font-semibold underline"
+                    onClick={() => {
+                      setSelection({ start: justIndex, count: 1 });
+                      setFocusIndex(justIndex);
+                      setNotice(null);
+                    }}
+                  >
+                    Just {hour12(justIndex % 24)}
+                  </button>
+                )}
               </p>
             )}
             {sel && (

@@ -205,9 +205,8 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
             )}
             {selected && (
               <div id="calendar" className="scroll-mt-24">
-                {/* The key starts a fresh week and selection for each court. */}
+                {/* No key: the day and picked hours carry over when switching courts. */}
                 <CourtCalendar
-                  key={selected.id}
                   courtId={selected.id}
                   courtName={selected.name}
                   venueName={venue.name}
