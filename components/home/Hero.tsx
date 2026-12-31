@@ -30,7 +30,7 @@ export function Hero() {
             id="hero-title"
             className="text-5xl font-extrabold leading-[1.02] tracking-tight [text-shadow:0_2px_4px_rgb(0_0_0/0.35),0_2px_24px_rgb(0_0_0/0.5)] sm:text-6xl lg:text-7xl [@media(max-height:760px)_and_(max-width:639px)]:text-4xl"
           >
-            <span className="block">Every court in Alaminos,</span>
+            <span className="block text-balance">Every court in Alaminos,</span>
             <span className="block text-accent">one tap away.</span>
           </h1>
           <p className="max-w-md text-pretty text-base text-on-primary [text-shadow:0_1px_3px_rgb(0_0_0/0.5),0_1px_14px_rgb(0_0_0/0.6)] md:text-lg [@media(max-height:760px)]:text-sm">
@@ -43,8 +43,8 @@ export function Hero() {
           <HeroSearch />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-on-primary">
             <p className="rounded-full bg-primary-deep/70 px-3 py-1">Free to use. Pay after you play, GCash or cash.</p>
-            <Link href="/owner/apply" className="inline-flex min-h-11 items-center rounded-full bg-primary-deep/70 px-3 font-semibold text-accent underline underline-offset-2">
-              List your court (sign in)
+            <Link href="/owner/apply" className="inline-flex min-h-11 items-center font-semibold text-accent">
+              <span className="rounded-full bg-primary-deep/70 px-3 py-1 underline underline-offset-2">List your court (sign in)</span>
             </Link>
           </div>
         </div>

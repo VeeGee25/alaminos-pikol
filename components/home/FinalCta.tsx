@@ -15,10 +15,10 @@ export function FinalCta() {
       <Reveal>
       <Container className="relative z-[2] py-16 text-center text-on-primary md:py-20">
         <div className="mx-auto max-w-xl [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
-          <h2 id="cta-title" className="text-4xl font-extrabold tracking-tight md:text-5xl">
+          <h2 id="cta-title" className="text-balance text-4xl font-extrabold tracking-tight md:text-5xl">
             Play, explore, and enjoy Alaminos.
           </h2>
-          <p className="mt-4 text-base text-on-primary/90 md:text-lg">
+          <p className="mt-4 text-pretty text-base text-on-primary/90 md:text-lg">
             Book a court, gather your crew, and make every game part of your Alaminos experience.
           </p>
           <LinkButton href="/search" variant="accent" size="lg" className="mt-6 [text-shadow:none]">

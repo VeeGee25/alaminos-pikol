@@ -17,7 +17,7 @@ async function NextSession() {
   const [s] = sessions;
   if (!s) {
     return (
-      <p data-empty className="p-4 text-center font-semibold">
+      <p data-empty className="text-balance p-4 text-center font-semibold">
         No open sessions yet. Be the first to host one.
       </p>
     );
@@ -82,7 +82,7 @@ export function OpenPlaySection() {
               Host a session
             </LinkButton>
           </div>
-          <p className="mt-3 max-w-xl text-pretty text-sm text-on-primary">To host, book a court, then open it to players from your booking. You&apos;ll need to log in.</p>
+          <p className="mt-3 max-w-md text-pretty text-sm text-on-primary">To host, book a court, then open it to players from your booking. You&apos;ll need to log in.</p>
         </div>
 
         {/* Opaque enough to stay readable over the sand. */}

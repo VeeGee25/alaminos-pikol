@@ -356,7 +356,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
               <p className="text-2xl font-bold text-accent">{peso(total)}</p>
             </>
           ) : (
-            <p className="text-sm text-white">
+            <p className="text-balance text-sm text-white">
               Tap a start time, then an end time
               <span className="block text-xs text-white/90">Up to {MAX_BOOKING_HOURS} hours in a row</span>
             </p>

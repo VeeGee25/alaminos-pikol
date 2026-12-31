@@ -20,7 +20,7 @@ export function MapTeaser() {
           <h2 id="map-title" className="text-4xl font-extrabold tracking-tight text-primary-deep md:max-w-[13ch] md:text-5xl">
             Courts across Alaminos
           </h2>
-          <p className="max-w-sm text-muted">Open the map, then tap a pin to see the court details.</p>
+          <p className="max-w-sm text-pretty text-muted">Open the map, then tap a pin to see the court details.</p>
         </div>
         <Suspense fallback={<div aria-hidden="true" className="h-[22rem] animate-pulse md:h-[30rem] rounded-card bg-border/40" />}>
           <TeaserMap />

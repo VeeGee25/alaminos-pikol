@@ -64,7 +64,7 @@ export function WhySection() {
           <div>
             <h2
               id="why-title"
-              className="max-w-md text-4xl font-extrabold tracking-tight md:text-5xl"
+              className="max-w-lg text-balance text-4xl font-extrabold tracking-tight md:text-5xl"
             >
               Free hours this week, bookable now
             </h2>

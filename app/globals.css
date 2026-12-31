@@ -111,6 +111,14 @@ body:has(.dashboard-shell) .site-chrome {
     background: var(--color-primary);
     border: 3px solid var(--color-surface);
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    position: relative;
+  }
+
+  /* A thumb-sized (44px) tap area around the small pin. */
+  .map-pin::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
   }
 
   /* Selected venue: accent fill, bigger, deep-green ring. */

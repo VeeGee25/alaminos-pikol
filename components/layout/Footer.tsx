@@ -31,7 +31,7 @@ export function Footer() {
           </p>
         </div>
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6 text-sm">
+          <ul className="flex flex-wrap gap-x-5 text-sm">
             {LINKS.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="inline-flex min-h-11 min-w-11 items-center text-muted hover:text-primary">

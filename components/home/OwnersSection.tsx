@@ -44,13 +44,15 @@ export function OwnersSection() {
               </li>
             ))}
           </ul>
-          <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
-            <LinkButton href="/owner/apply" variant="accent" size="lg" className="w-full justify-center text-center sm:w-80">
-              Apply as a court owner
-            </LinkButton>
-            <OwnersGuide />
+          <div className="space-y-3">
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
+              <LinkButton href="/owner/apply" variant="accent" size="lg" className="w-full justify-center text-center sm:w-80">
+                Apply as a court owner
+              </LinkButton>
+              <OwnersGuide />
+            </div>
+            <p className="text-sm text-on-primary/90">Sign in to apply.</p>
           </div>
-          <p className="!mt-3 text-sm text-on-primary/90">Sign in to apply.</p>
         </div>
 
         {/* Illustration: an owner's incoming request */}
@@ -65,7 +67,9 @@ export function OwnersSection() {
               </p>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-pending-soft px-2.5 py-1 text-xs font-semibold text-pending">
                 <Icon name="clock" className="h-3.5 w-3.5" />
-                <Countdown /> left
+                <span>
+                  <Countdown /> left
+                </span>
               </span>
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
