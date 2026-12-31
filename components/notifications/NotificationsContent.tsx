@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Icon } from "@/components/layout/Icon";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { SubmitButton } from "@/components/ui/SubmitButton";
+import { MarkAllReadForm, RowButton } from "@/components/notifications/NotificationControls";
 import { requireUser } from "@/lib/auth/guards";
 import { emailNotificationsEnabled } from "@/lib/env";
 import { cn } from "@/lib/cn";
-import { markAllNotificationsRead, openNotification } from "@/lib/notifications/actions";
+import { openNotification } from "@/lib/notifications/actions";
 import { notificationAction, notificationLook, notificationTime } from "@/lib/notifications/display";
 import { getNotifications } from "@/lib/notifications/queries";
 
@@ -28,17 +28,11 @@ export async function NotificationsContent({ base = "" }: { base?: "" | "/owner"
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
           {unread > 0 ? `${unread} unread` : "You're all caught up."}{" "}
-          <Link href={`${base}/settings#notifications`} className="font-medium text-primary hover:underline">
+          <Link href={`${base}/settings#notifications`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
             {emailNotificationsEnabled ? "Email and push settings" : "Push settings"}
           </Link>
         </p>
-        {unread > 0 && (
-          <form action={markAllNotificationsRead}>
-            <SubmitButton variant="secondary" pendingText="Marking…">
-              Mark all as read
-            </SubmitButton>
-          </form>
-        )}
+        {unread > 0 && <MarkAllReadForm />}
       </div>
 
       {items.length === 0 ? (
@@ -56,8 +50,7 @@ export async function NotificationsContent({ base = "" }: { base?: "" | "/owner"
               <li key={n.id}>
                 <form action={openNotification}>
                   <input type="hidden" name="id" value={n.id} />
-                  <button
-                    type="submit"
+                  <RowButton
                     className={cn(
                       "flex w-full gap-3 p-4 text-left hover:bg-primary-light/40 focus-visible:bg-primary-light/40",
                       !n.read_at && "bg-primary-light/25",
@@ -86,7 +79,7 @@ export async function NotificationsContent({ base = "" }: { base?: "" | "/owner"
                         <span className="sr-only">Unread</span>
                       </span>
                     )}
-                  </button>
+                  </RowButton>
                 </form>
               </li>
             );

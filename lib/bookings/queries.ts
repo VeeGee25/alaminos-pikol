@@ -3,12 +3,12 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { addDaysToDateString, manilaDateHourToUtc, manilaDateString, weekDates } from "@/lib/time";
-import { ENDED_STATUSES, LIVE_STATUSES } from "./status";
+import { ENDED_STATUSES, LIVE_STATUSES, paymentOwed } from "./status";
 
 export type BookingRow = Database["public"]["Tables"]["bookings"]["Row"];
 
 const PLAYER_SELECT =
-  "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, address, barangay, lat, lng, contact_number, cancellation_cutoff_hours, cancellation_policy_note, gcash_name, gcash_number, qr_image_path))" as const;
+  "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, is_published, is_suspended, deleted_at, address, barangay, lat, lng, contact_number, cancellation_cutoff_hours, cancellation_policy_note, gcash_name, gcash_number, qr_image_path))" as const;
 
 const OWNER_SELECT =
   "*, court:courts!inner(id, name, venue:venues!inner(id, name, slug, owner_id)), player:profiles!bookings_booked_by_fkey(full_name, mobile_number)" as const;
@@ -23,6 +23,9 @@ export type PlayerBooking = BookingRow & {
       id: string;
       name: string;
       slug: string;
+      is_published: boolean;
+      is_suspended: boolean;
+      deleted_at: string | null;
       address: string;
       barangay: string;
       lat: number | null;
@@ -77,6 +80,28 @@ export async function getMyBookings(userId: string, tab: PlayerTab): Promise<Pla
   const { data, error } = await query;
   if (error) throw error;
   return data as PlayerBooking[];
+}
+
+/** Players can open a venue's pages only while it is public. */
+export function venueIsOpen(venue: PlayerBooking["court"]["venue"]): boolean {
+  return venue.is_published && !venue.is_suspended && !venue.deleted_at;
+}
+
+/** Finished games still to be paid, oldest first. */
+export async function getBookingsToPay(userId: string): Promise<PlayerBooking[]> {
+  const supabase = await createClient();
+  const now = new Date();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(PLAYER_SELECT)
+    .eq("booked_by", userId)
+    .in("status", LIVE_STATUSES)
+    .eq("payment_status", "unpaid")
+    .lte("ends_at", now.toISOString())
+    .order("starts_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data as PlayerBooking[]).filter((b) => paymentOwed(b, now)).reverse();
 }
 
 export async function getMyBooking(id: string, userId: string): Promise<PlayerBooking | null> {

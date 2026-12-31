@@ -7,14 +7,16 @@ import { openProblemReport } from "@/lib/reports/client";
 export function ReportProblemButton({
   className,
   errorId,
+  message,
   children = "Report a problem",
 }: {
   className?: string;
   errorId?: string;
+  message?: string;
   children?: ReactNode;
 }) {
   return (
-    <button type="button" aria-haspopup="dialog" className={className} onClick={() => openProblemReport({ errorId })}>
+    <button type="button" aria-haspopup="dialog" className={className} onClick={() => openProblemReport({ errorId, message })}>
       {children}
     </button>
   );

@@ -7,6 +7,8 @@ export const OPEN_EVENT = "report-problem";
 export interface OpenDetail {
   /** Next.js error digest, to match the server log. */
   errorId?: string;
+  /** Starts the description, e.g. with the booking it is about. */
+  message?: string;
 }
 
 export function openProblemReport(detail: OpenDetail = {}) {

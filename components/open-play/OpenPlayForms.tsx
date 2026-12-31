@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useState, useEffect, useRef } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { hoursLabel } from "@/lib/bookings/status";
 import { hostOpenPlay, joinOpenPlay, leaveOpenPlay, ownerHostOpenPlay } from "@/lib/open-play/actions";
@@ -53,7 +53,19 @@ function SelectField({
 }
 
 /** Title, max players, price, skill level, description. */
-function SessionDetailsFields({ state, idPrefix, defaultMax }: { state: FormState; idPrefix: string; defaultMax: number }) {
+function SessionDetailsFields({
+  state,
+  idPrefix,
+  defaultMax,
+  defaultPrice = "0",
+  autoFocus,
+}: {
+  state: FormState;
+  idPrefix: string;
+  defaultMax: number;
+  defaultPrice?: string;
+  autoFocus?: boolean;
+}) {
   const v = state.values ?? {};
   const fe = state.fieldErrors ?? {};
   return (
@@ -65,6 +77,7 @@ function SessionDetailsFields({ state, idPrefix, defaultMax }: { state: FormStat
         placeholder="e.g. Friday night doubles"
         maxLength={80}
         required
+        autoFocus={autoFocus}
         defaultValue={v.title}
         errors={fe.title}
       />
@@ -92,8 +105,8 @@ function SessionDetailsFields({ state, idPrefix, defaultMax }: { state: FormStat
           min={0}
           step="0.01"
           required
-          defaultValue={v.price_per_person ?? "0"}
-          hint="0 for free"
+          defaultValue={v.price_per_person ?? defaultPrice}
+          hint={defaultPrice === "0" ? "0 for free" : "Your total split 4 ways. 0 for free."}
           errors={fe.price_per_person}
         />
         <SelectField id={`${idPrefix}-skill`} name="skill_level" label="Skill level" state={state} defaultValue="all">
@@ -119,13 +132,20 @@ function SessionDetailsFields({ state, idPrefix, defaultMax }: { state: FormStat
 }
 
 /** Player: open a confirmed booking as Open Play. */
-export function HostOpenPlayForm({ bookingId }: { bookingId: string }) {
+export function HostOpenPlayForm({ bookingId, total }: { bookingId: string; total: number }) {
   const [result, action] = useActionState<FormState, FormData>(hostOpenPlay, {});
   const [state, check] = useLiveErrors(playerHostSchema, result);
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  // "Not now" removes the form, so send focus back to the button that opened it.
+  useEffect(() => {
+    if (open) opened.current = true;
+    else if (opened.current) trigger.current?.focus();
+  }, [open]);
   if (!open && !result.error && !result.fieldErrors) {
     return (
-      <Button variant="accent" onClick={() => setOpen(true)}>
+      <Button ref={trigger} variant="accent" onClick={() => setOpen(true)}>
         Host Open Play
       </Button>
     );
@@ -134,7 +154,7 @@ export function HostOpenPlayForm({ bookingId }: { bookingId: string }) {
     <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="booking_id" value={bookingId} />
-      <SessionDetailsFields state={state} idPrefix="host" defaultMax={4} />
+      <SessionDetailsFields state={state} idPrefix="host" defaultMax={4} defaultPrice={String(Math.ceil(total / 4))} autoFocus />
       <p className="text-xs text-muted">
         Players pay you directly. People who join see your first name and mobile number; the public sees only your first name.
       </p>

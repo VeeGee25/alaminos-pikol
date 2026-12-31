@@ -11,7 +11,16 @@ import { cn } from "@/lib/cn";
  * Live "4:32 left" until a pending booking's respond_by. When it reaches zero
  * the page refreshes, so the booking shows as auto-accepted.
  */
-export function ResponseCountdown({ respondBy, className }: { respondBy: string; className?: string }) {
+export function ResponseCountdown({
+  respondBy,
+  className,
+  audience = "owner",
+}: {
+  respondBy: string;
+  className?: string;
+  /** The player has nothing to do: time running out confirms the booking. */
+  audience?: "player" | "owner";
+}) {
   const router = useRouter();
   const now = useNowSeconds();
   const deadline = Math.floor(new Date(respondBy).getTime() / 1000);
@@ -27,9 +36,10 @@ export function ResponseCountdown({ respondBy, className }: { respondBy: string;
     }
   }, [left, router]);
 
-  const urgent = left !== null && left > 0 && left <= 60;
+  const player = audience === "player";
+  const urgent = !player && left !== null && left > 0 && left <= 60;
   // Spoken only when it changes, so screen readers hear two warnings, not every second.
-  const warning = left === null || left <= 0 || left > 120 ? "" : urgent ? "1 minute left to respond" : "2 minutes left to respond";
+  const warning = player || left === null || left <= 0 || left > 120 ? "" : urgent ? "1 minute left to respond" : "2 minutes left to respond";
   return (
     <>
       <span
@@ -37,7 +47,17 @@ export function ResponseCountdown({ respondBy, className }: { respondBy: string;
         role="timer"
         aria-live="off"
       >
-        {left === null ? "–:––" : left > 0 ? `${urgent ? "Hurry, " : ""}${countdownLabel(left)} left` : "Time's up"}
+        {player
+          ? left === null
+            ? "Confirms automatically soon"
+            : left > 0
+              ? `Confirms automatically in ${countdownLabel(left)}`
+              : "Confirming…"
+          : left === null
+            ? "–:––"
+            : left > 0
+              ? `${urgent ? "Hurry, " : ""}${countdownLabel(left)} left`
+              : "Time's up"}
       </span>
       <span className="sr-only" aria-live="assertive">
         {warning}

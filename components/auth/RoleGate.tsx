@@ -11,11 +11,13 @@ export async function RoleGate({ role, next, children }: { role: "owner" | "admi
   return <>{children}</>;
 }
 
-export function PageSkeleton() {
+export function PageSkeleton({ title = true, label = "Loading" }: { title?: boolean; label?: string }) {
   return (
-    <div aria-hidden="true" className="space-y-4">
-      <div className="h-8 w-48 animate-pulse rounded-lg bg-border" />
-      <div className="h-40 animate-pulse rounded-card bg-border/50" />
+    <div role="status" className="space-y-4">
+      <span className="sr-only">{label}…</span>
+      {title && <div aria-hidden="true" className="h-8 w-48 animate-pulse rounded-lg bg-border" />}
+      <div aria-hidden="true" className="h-40 animate-pulse rounded-card bg-border/50" />
+      <div aria-hidden="true" className="h-28 animate-pulse rounded-card bg-border/50" />
     </div>
   );
 }

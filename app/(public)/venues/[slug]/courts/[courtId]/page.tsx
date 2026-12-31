@@ -30,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function CourtDetail({ params, searchParams }: Props) {
   const data = await load(params);
-  const { start, hours } = await searchParams;
+  const { start, hours, date } = await searchParams;
+  const initialDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
   const initialStart = typeof start === "string" && !Number.isNaN(Date.parse(start)) ? start : null;
   const initialHours = typeof hours === "string" && /^([1-9]|1[0-2])$/.test(hours) ? Number(hours) : null;
   if (!data) notFound();
@@ -61,6 +62,7 @@ async function CourtDetail({ params, searchParams }: Props) {
         policyNote={venue.cancellation_policy_note}
         contactNumber={venue.contact_number}
         initialStart={initialStart}
+        initialDate={initialDate}
         initialHours={initialHours}
       />
 

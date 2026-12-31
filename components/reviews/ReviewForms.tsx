@@ -36,10 +36,10 @@ function StarPicker({ value, onChange, error }: { value: number; onChange: (n: n
               aria-hidden="true"
               className={cn(
                 "flex h-11 w-11 items-center justify-center rounded-lg text-3xl leading-none transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary",
-                n <= value ? "text-pending" : "text-border hover:text-pending/60",
+                n <= value ? "text-pending" : "text-muted hover:text-pending",
               )}
             >
-              ★
+              {n <= value ? "★" : "☆"}
             </span>
           </label>
         ))}
@@ -161,5 +161,17 @@ export function DeleteReviewButton({ id, returnTo }: { id: string; returnTo: str
         Delete review
       </DeleteButton>
     </form>
+  );
+}
+
+/** The player's own review is shown read-only until they ask to change it. */
+export function EditReview(props: React.ComponentProps<typeof ReviewForm>) {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <ReviewForm {...props} />
+  ) : (
+    <Button variant="ghost" onClick={() => setOpen(true)}>
+      Edit review
+    </Button>
   );
 }

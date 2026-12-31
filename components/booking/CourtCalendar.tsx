@@ -47,6 +47,8 @@ export interface CourtCalendarProps {
   contactNumber: string | null;
   /** Open on this day, and preselect these hours (from search) if still available. */
   initialStart?: string | null;
+  /** Open on this day without picking any hours, `YYYY-MM-DD`. */
+  initialDate?: string | null;
   initialHours?: number | null;
 }
 
@@ -126,7 +128,8 @@ export function CourtCalendar(props: CourtCalendarProps) {
   const initial = props.initialStart ? { start: props.initialStart, hours: props.initialHours ?? 0 } : null;
   const preselect = useRef(initial);
   const [weekStart, setWeekStart] = useState(() => {
-    const week = initial ? startOfManilaWeek(initial.start) : thisWeek;
+    const from = initial?.start ?? (props.initialDate ? `${props.initialDate}T12:00:00+08:00` : null);
+    const week = from ? startOfManilaWeek(from) : thisWeek;
     return week > thisWeek ? week : thisWeek;
   });
   const [loaded, setLoaded] = useState<{ key: string; cells: WeekCell[] } | null>(null);
@@ -134,7 +137,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [activeDay, setActiveDay] = useState(() => {
-    const day = initial ? manilaDateString(initial.start) : today;
+    const day = initial ? manilaDateString(initial.start) : (props.initialDate ?? today);
     return Math.max(0, weekDates(weekStart).indexOf(day > today ? day : today));
   });
   const [focusIndex, setFocusIndex] = useState<number | null>(null);

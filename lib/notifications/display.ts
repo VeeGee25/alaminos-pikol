@@ -30,6 +30,8 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
       return { icon: "x", tone: "error" };
     case "venue_restored":
       return { icon: "store", tone: "primary" };
+    case "payment_due":
+      return { icon: "wallet", tone: "pending" };
     case "booking_reminder":
       return { icon: "clock", tone: "primary" };
     case "booking_window_opened":
@@ -47,6 +49,7 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
 
 /** A call to action shown as a button on the notification (it opens the notification's link). */
 export function notificationAction(type: NotificationType): string | null {
+  if (type === "payment_due") return "Pay now";
   return type === "booking_window_opened" ? "Book now" : null;
 }
 

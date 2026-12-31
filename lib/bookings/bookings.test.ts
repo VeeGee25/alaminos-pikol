@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   bookingTimeLabel,
+  paymentOwed,
+  playerStatus,
+  playerTimeLabel,
   countdownLabel,
   effectiveStatus,
   groupBreakdown,
@@ -42,7 +45,7 @@ describe("effectiveStatus", () => {
 
 describe("labels", () => {
   it("uses player and owner wording", () => {
-    expect(statusLabel("pending")).toBe("Waiting for owner");
+    expect(statusLabel("pending")).toBe("Waiting for venue");
     expect(statusLabel("pending", "owner")).toBe("Needs response");
     expect(statusLabel("auto_accepted")).toBe("Confirmed");
   });
@@ -233,5 +236,41 @@ describe("playerPaymentStep", () => {
     expect(playerPaymentStep("pending", "gcash_qr", "unpaid", future, now)).toBe("after_game");
     expect(playerPaymentStep("cancelled_by_owner", "gcash_qr", "unpaid", past, now)).toBe("none");
     expect(playerPaymentStep("rejected", "pay_at_venue", "unpaid", past, now)).toBe("none");
+  });
+});
+
+describe("player pages", () => {
+  const now = new Date("2027-01-04T06:00:00Z"); // Mon 2 PM in Manila
+  const owed = {
+    status: "accepted" as const,
+    respond_by: null,
+    ends_at: "2027-01-03T06:00:00Z",
+    payment_method: "gcash_qr" as const,
+    payment_status: "unpaid" as const,
+    total_amount: 200,
+    is_no_show: false,
+  };
+  it("asks for payment only after a confirmed, unpaid game", () => {
+    expect(paymentOwed(owed, now)).toBe(true);
+    expect(paymentOwed({ ...owed, ends_at: "2027-01-05T06:00:00Z" }, now)).toBe(false);
+    expect(paymentOwed({ ...owed, payment_status: "proof_submitted" }, now)).toBe(false);
+    expect(paymentOwed({ ...owed, status: "cancelled_by_owner" }, now)).toBe(false);
+  });
+  it("stops asking for unrecorded cash after a week", () => {
+    const cash = { ...owed, payment_method: "pay_at_venue" as const };
+    expect(paymentOwed(cash, now)).toBe(true);
+    expect(paymentOwed({ ...cash, ends_at: "2026-12-20T06:00:00Z" }, now)).toBe(false);
+  });
+  it("says when a game is finished or underway", () => {
+    const badge = (start: string, end: string) => playerStatus("accepted", start, end, false, now).label;
+    expect(badge("2027-01-04T05:00:00Z", "2027-01-04T07:00:00Z")).toBe("Playing now");
+    expect(badge("2027-01-03T05:00:00Z", "2027-01-03T07:00:00Z")).toBe("Played");
+    expect(badge("2027-01-05T05:00:00Z", "2027-01-05T07:00:00Z")).toBe("Confirmed");
+  });
+  it("names today, tomorrow and other years", () => {
+    const label = (start: string) => playerTimeLabel(start, new Date(Date.parse(start) + 3600_000), now);
+    expect(label("2027-01-04T08:00:00Z")).toBe("Today · 4 PM – 5 PM");
+    expect(label("2027-01-05T08:00:00Z")).toBe("Tomorrow · 4 PM – 5 PM");
+    expect(label("2026-12-21T08:00:00Z")).toBe("Mon, Dec 21, 2026 · 4 PM – 5 PM");
   });
 });

@@ -110,3 +110,18 @@ export async function getTakenCounts(sessionIds: string[]): Promise<Record<strin
   for (const row of data ?? []) counts[row.session_id] = (counts[row.session_id] ?? 0) + 1;
   return counts;
 }
+
+/** Other hosts' sessions the player has joined: they belong in "My bookings" too. */
+export async function getJoinedSessions(userId: string): Promise<OpenPlayDetail[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("open_play_participants")
+    .select("session_id")
+    .eq("user_id", userId)
+    .is("left_at", null)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  const sessions = await Promise.all((data ?? []).map((row) => getOpenPlay(row.session_id)));
+  return sessions.filter((s): s is OpenPlayDetail => !!s && !s.is_host);
+}

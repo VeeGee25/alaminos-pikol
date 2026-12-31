@@ -82,7 +82,9 @@ export function ProblemReporter() {
     function open(event: Event) {
       const box = dialog.current;
       if (!box || box.open) return;
-      const { errorId } = (event as CustomEvent<OpenDetail>).detail ?? {};
+      const { errorId, message } = (event as CustomEvent<OpenDetail>).detail ?? {};
+      // Never over something the user already typed.
+      if (message) setDescription((current) => current || message);
       const key = ++opened.current;
       setReport({ key, page: cleanPath(window.location.pathname), diagnostics: collectDiagnostics(errorId) });
       setInclude(false);

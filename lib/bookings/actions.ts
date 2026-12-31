@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { getSessionProfile, requireRole } from "@/lib/auth/guards";
+import { effectiveStatus, playerCancelState } from "@/lib/bookings/status";
 import type { FormState } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
@@ -97,6 +98,19 @@ export async function cancelMyBooking(_prev: FormState, fd: FormData): Promise<F
   const supabase = await createClient();
   const { error } = await supabase.rpc("player_cancel_booking", { p_booking_id: id.data });
   if (error) {
+    // The form only exists while cancelling is possible: if that has changed, say so on the page.
+    const { data: after } = await supabase
+      .from("bookings")
+      .select("status, respond_by, starts_at, court:courts!inner(venue:venues!inner(cancellation_cutoff_hours))")
+      .eq("id", id.data)
+      .maybeSingle();
+    if (after) {
+      const status = effectiveStatus(after.status, after.respond_by);
+      if (status === "cancelled_by_player") redirect(`/bookings/${id.data}?cancelled=1`);
+      if (playerCancelState(status, after.starts_at, after.court.venue.cancellation_cutoff_hours).kind !== "can_cancel") {
+        redirect(`/bookings/${id.data}?cancelled=failed`);
+      }
+    }
     refresh();
     return { error: dbMessage(error) };
   }

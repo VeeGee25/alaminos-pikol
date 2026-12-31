@@ -1,6 +1,8 @@
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { NoShowForm, OwnerPaymentActions, PaymentProofForm } from "@/components/payments/PaymentForms";
 import type { OwnerBooking, PlayerBooking } from "@/lib/bookings/queries";
 import {
@@ -26,6 +28,7 @@ const PAYMENT_BANNERS: Record<string, { tone: "success" | "info"; text: string }
   rejected: { tone: "info", text: "Payment rejected. The player has been asked to send it again." },
   no_show: { tone: "info", text: "Marked as a no-show." },
   no_show_undone: { tone: "info", text: "No-show removed." },
+  not_sent: { tone: "info", text: "Your payment proof wasn't sent because this booking changed. Check its status below." },
 };
 
 export function PaymentBanner({ value }: { value: string | string[] | undefined }) {
@@ -64,7 +67,12 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Payment</h2>
-        {status !== "pending" && <PaymentStatusBadge status={booking.payment_status} />}
+        {status !== "pending" &&
+          (booking.payment_status === "unpaid" && new Date(booking.starts_at) > now ? (
+            <Badge>Pay after your game</Badge>
+          ) : (
+            <PaymentStatusBadge status={booking.payment_status} />
+          ))}
       </div>
       <p className="text-sm">
         {PAYMENT_METHOD_LABELS[booking.payment_method]} · <span className="font-semibold">{amount}</span>
@@ -107,8 +115,14 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
           {venue.gcash_number || qrUrl ? (
             <div className="flex flex-wrap items-start gap-4 rounded-xl bg-primary-light/50 p-4">
               {qrUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-                <img src={qrUrl} alt={`GCash QR code for ${venue.name}`} className="h-44 w-44 rounded-xl border border-border bg-surface object-contain" />
+                <div className="space-y-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                  <img src={qrUrl} alt={`GCash QR code for ${venue.name}`} className="h-44 w-44 rounded-xl border border-border bg-surface object-contain" />
+                  {/* GCash can't scan this phone's own screen, so it can be saved and opened from the gallery. */}
+                  <LinkButton external href={`${qrUrl}&download=gcash-qr`} variant="secondary" fullWidth>
+                    Save QR
+                  </LinkButton>
+                </div>
               )}
               <dl className="space-y-2 text-sm">
                 {venue.gcash_name && (
@@ -120,12 +134,18 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
                 {venue.gcash_number && (
                   <div>
                     <dt className="text-xs text-muted">GCash number</dt>
-                    <dd className="font-mono text-base font-semibold tracking-wide">{formatPhMobile(venue.gcash_number)}</dd>
+                    <dd className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-base font-semibold tracking-wide">{formatPhMobile(venue.gcash_number)}</span>
+                      <CopyButton value={venue.gcash_number} label="Copy number" />
+                    </dd>
                   </div>
                 )}
                 <div>
                   <dt className="text-xs text-muted">Amount</dt>
-                  <dd className="font-semibold">{amount}</dd>
+                  <dd className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{amount}</span>
+                    <CopyButton value={String(booking.total_amount)} label="Copy amount" />
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -152,6 +172,10 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
             </p>
           )}
           {booking.payment_proof_path && <ProofImage url={proofUrls[booking.payment_proof_path]} alt="Your payment screenshot" />}
+          <p className="text-muted">
+            Sent the wrong screenshot? Ask the venue
+            {venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""} to reject it, then send it again.
+          </p>
         </div>
       )}
 

@@ -13,10 +13,14 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { proofSchema, rejectSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+import { reachServer } from "@/lib/reach-server";
 
 /** Player: upload a GCash screenshot, enter the reference, send. */
 export function PaymentProofForm({ bookingId }: { bookingId: string }) {
-  const [result, action] = useActionState<FormState, FormData>(submitPaymentProof, {});
+  const [result, action] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => submitPaymentProof(prev, fd), prev),
+    {},
+  );
   const [state, check] = useLiveErrors(proofSchema, result);
   const [proof, setProof] = useState<{ path: string; preview: string } | null>(null);
 
@@ -54,6 +58,7 @@ export function PaymentProofForm({ bookingId }: { bookingId: string }) {
         label="Reference number"
         hint="From your GCash receipt, e.g. 1009 876 543210."
         autoComplete="off"
+        inputMode="numeric"
         maxLength={100}
         defaultValue={state.values?.reference}
         errors={state.fieldErrors?.reference}
@@ -62,6 +67,7 @@ export function PaymentProofForm({ bookingId }: { bookingId: string }) {
       <SubmitButton pendingText="Sending…" disabled={!path}>
         Send payment proof
       </SubmitButton>
+      {!path && <p className="text-sm text-muted">Add a screenshot to send your proof.</p>}
     </form>
   );
 }

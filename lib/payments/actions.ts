@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { FormState } from "@/lib/auth/actions";
 import { getSessionProfile, requireRole } from "@/lib/auth/guards";
+import { effectiveStatus } from "@/lib/bookings/status";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
 import { proofSchema, rejectSchema } from "@/lib/validators/forms";
@@ -46,6 +47,16 @@ export async function submitPaymentProof(_prev: FormState, fd: FormData): Promis
     p_proof_path: parsed.data.proof_path,
   });
   if (error) {
+    // The upload form goes away once the booking stops awaiting proof, so report that on the page.
+    const { data: after } = await supabase
+      .from("bookings")
+      .select("status, respond_by, payment_status")
+      .eq("id", parsed.data.id)
+      .maybeSingle();
+    const status = after && effectiveStatus(after.status, after.respond_by);
+    if (after && (after.payment_status !== "unpaid" || (status !== "accepted" && status !== "auto_accepted"))) {
+      redirect(`/bookings/${parsed.data.id}?payment=not_sent`);
+    }
     refresh();
     return { error: dbMessage(error), values };
   }

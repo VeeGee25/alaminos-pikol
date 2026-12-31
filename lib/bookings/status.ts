@@ -25,7 +25,7 @@ export function effectiveStatus(
 type Tone = "neutral" | "success" | "warning" | "error" | "accent";
 
 const STATUS_INFO: Record<BookingStatus, { label: string; tone: Tone }> = {
-  pending: { label: "Waiting for owner", tone: "warning" },
+  pending: { label: "Waiting for venue", tone: "warning" },
   accepted: { label: "Confirmed", tone: "success" },
   auto_accepted: { label: "Confirmed", tone: "success" },
   rejected: { label: "Declined", tone: "error" },
@@ -184,4 +184,55 @@ export function playerPaymentStep(
   if (paymentStatus === "proof_submitted") return "waiting";
   if (method === "pay_at_venue") return "pay_at_venue";
   return new Date(startsAt).getTime() <= now.getTime() ? "send_proof" : "after_game";
+}
+
+/** The player's badge: once confirmed, a booking also says whether it has started or finished. */
+export function playerStatus(
+  status: BookingStatus,
+  startsAt: string | Date,
+  endsAt: string | Date,
+  isNoShow: boolean,
+  now: Date = new Date(),
+): { label: string; tone: Tone } {
+  if (status === "accepted" || status === "auto_accepted") {
+    if (isNoShow) return { label: "No-show", tone: "error" };
+    if (new Date(endsAt).getTime() <= now.getTime()) return { label: "Played", tone: "neutral" };
+    if (new Date(startsAt).getTime() <= now.getTime()) return { label: "Playing now", tone: "success" };
+  }
+  return STATUS_INFO[status];
+}
+
+/** How long an unrecorded cash payment keeps being asked for: many venues never mark cash in the app. */
+const CASH_REMINDER_DAYS = 7;
+
+/** A finished game the player still has to pay for. */
+export function paymentOwed(
+  b: {
+    status: BookingStatus;
+    respond_by: string | null;
+    ends_at: string;
+    payment_method: PaymentMethod;
+    payment_status: PaymentStatus;
+    total_amount: number;
+    is_no_show: boolean;
+  },
+  now: Date = new Date(),
+): boolean {
+  const status = effectiveStatus(b.status, b.respond_by, now);
+  if (status !== "accepted" && status !== "auto_accepted") return false;
+  if (b.payment_status !== "unpaid" || b.is_no_show || Number(b.total_amount) <= 0) return false;
+  const since = now.getTime() - new Date(b.ends_at).getTime();
+  if (since < 0) return false;
+  return b.payment_method === "gcash_qr" || since <= CASH_REMINDER_DAYS * 86_400_000;
+}
+
+/** bookingTimeLabel for the player's own pages: "Today" and "Tomorrow", and the year on games from an earlier one. */
+export function playerTimeLabel(startsAt: string | Date, endsAt: string | Date, now: Date = new Date()): string {
+  const label = bookingTimeLabel(startsAt, endsAt);
+  const day = manilaDateString(startsAt);
+  const rest = label.slice(label.indexOf(" · "));
+  if (day === manilaDateString(now)) return `Today${rest}`;
+  if (day === manilaDateString(new Date(now.getTime() + 86_400_000))) return `Tomorrow${rest}`;
+  const year = day.slice(0, 4);
+  return year >= manilaDateString(now).slice(0, 4) ? label : label.replace(" · ", `, ${year} · `);
 }

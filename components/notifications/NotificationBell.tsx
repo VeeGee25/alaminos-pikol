@@ -118,7 +118,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
             <Link
               href={toast.link ?? home}
               onClick={() => setToast(null)}
-              className="font-semibold hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold hover:underline"
             >
               {toast.title}
             </Link>
@@ -127,7 +127,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
               <LinkButton
                 href={toast.link ?? home}
                 onClick={() => setToast(null)}
-                className="mt-2 min-h-10 px-4"
+                className="mt-2 px-4"
               >
                 {toast.cta}
               </LinkButton>
@@ -137,7 +137,7 @@ export function NotificationBell({ userId, initialCount }: Props) {
             type="button"
             onClick={() => setToast(null)}
             aria-label="Dismiss"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-primary-light"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-primary-light"
           >
             <Icon name="x" className="h-4 w-4" />
           </button>

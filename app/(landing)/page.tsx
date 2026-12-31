@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { NextBooking } from "@/components/booking/NextBooking";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { WhySection } from "@/components/home/WhySection";
@@ -15,6 +17,9 @@ export default function LandingPage() {
     <div className="relative isolate">
       <ScuffTrail />
       <PickleballScroll />
+      <Suspense fallback={null}>
+        <NextBooking />
+      </Suspense>
       <Hero />
       <WhySection />
       <CourtsShowcase />

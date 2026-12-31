@@ -297,6 +297,9 @@ async function SearchContent({ searchParams }: Props) {
               >
                 Browse all venues
               </Link>
+        <Link href="/map" className="ml-5 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 md:hidden">
+          View the map
+        </Link>
             </Card>
           ) : (
             <ul className="grid items-start gap-4">

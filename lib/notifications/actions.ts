@@ -33,15 +33,17 @@ export async function openNotification(fd: FormData): Promise<void> {
   redirect(data?.link ? safeNextPath(data.link) : "/notifications");
 }
 
-export async function markAllNotificationsRead(): Promise<void> {
+export async function markAllNotificationsRead(): Promise<FormState> {
   const session = await requireSession("/notifications");
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("user_id", session.userId)
     .is("read_at", null);
+  if (error) return { error: "Couldn't mark them as read. Please try again." };
   refresh();
+  return {};
 }
 
 export async function updateNotificationPreferences(_prev: FormState, fd: FormData): Promise<FormState> {

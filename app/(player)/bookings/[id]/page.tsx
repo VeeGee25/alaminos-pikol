@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import { BookingStatusBadge, PriceBreakdown } from "@/components/booking/BookingBits";
+import { PriceBreakdown } from "@/components/booking/BookingBits";
 import { LiveBookings } from "@/components/booking/LiveBookings";
 import { PlayerCancelForm } from "@/components/booking/CancelForms";
 import { PaymentBanner, PlayerPaymentCard } from "@/components/payments/PaymentCards";
@@ -12,28 +12,31 @@ import { ResponseCountdown } from "@/components/booking/ResponseCountdown";
 import { OpenPlayStateBadge } from "@/components/open-play/OpenPlayBits";
 import { HostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
 import { ReviewItem } from "@/components/reviews/ReviewBits";
-import { ReviewForm } from "@/components/reviews/ReviewForms";
+import { EditReview, ReviewForm } from "@/components/reviews/ReviewForms";
 import { Alert } from "@/components/ui/Alert";
-import { Button, LinkButton } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { ReportProblemButton } from "@/components/reports/ReportProblemButton";
 import { Icon } from "@/components/layout/Icon";
 import { ShareBookingButton } from "@/components/booking/ShareBookingButton";
 import { directionsUrl } from "@/lib/venues/constants";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
-import { getMyBooking } from "@/lib/bookings/queries";
+import { getMyBooking, venueIsOpen } from "@/lib/bookings/queries";
 import {
   CANCEL_REASON_LABELS,
   playerCancelState,
-  bookingTimeLabel,
   effectiveStatus,
   hoursLabel,
+  playerStatus,
+  playerTimeLabel,
 } from "@/lib/bookings/status";
 import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
-import { getSessionForBooking } from "@/lib/open-play/queries";
+import { getSessionForBooking, getTakenCounts } from "@/lib/open-play/queries";
 import { reviewEligibility } from "@/lib/reviews/display";
 import { getMyReviewForVenue } from "@/lib/reviews/queries";
 import { peso } from "@/lib/schedule";
-import { formatManila } from "@/lib/time";
+import { formatManila, manilaDateString } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
 export const metadata: Metadata = { title: "Booking" };
@@ -46,7 +49,7 @@ async function BookingDetail({ params, searchParams }: Props) {
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getMyBooking(id, userId);
   if (!booking) notFound();
-  const { new: isNew, cancelled: justCancelled, payment, reviewed } = await searchParams;
+  const { new: isNew, cancelled, payment, reviewed } = await searchParams;
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
@@ -62,10 +65,20 @@ async function BookingDetail({ params, searchParams }: Props) {
       ? "The venue hasn't confirmed yet, so you can cancel this request any time before it starts."
       : cutoffHours > 0 && cutoffAt > now
         ? `You can cancel in the app until ${formatManila(cutoffAt, "EEE, MMM d, h a")}.`
-        : "You can cancel only while the venue hasn't confirmed. After that, it can't be cancelled in the app.";
+        : "You can cancel only until the venue confirms, which happens within 5 minutes. After that, it can't be cancelled in the app.";
   const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
   const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
-  const summary = `${booking.court.name}, ${venue.name} · ${bookingTimeLabel(booking.starts_at, booking.ends_at)}`;
+  const when = playerTimeLabel(booking.starts_at, booking.ends_at, now);
+  const summary = `${booking.court.name}, ${venue.name} · ${when}`;
+  const venueOpen = venueIsOpen(venue);
+  const confirmed = status === "accepted" || status === "auto_accepted";
+  const badge = playerStatus(status, booking.starts_at, booking.ends_at, booking.is_no_show, now);
+  const players = openPlay ? ((await getTakenCounts([openPlay.id]))[openPlay.id] ?? 0) : 0;
+  const sessionNote =
+    openPlay && openPlay.status !== "cancelled"
+      ? `Your Open Play "${openPlay.title}" will be cancelled too${players > 0 ? `, and ${players} ${players === 1 ? "player" : "players"} will be told` : ""}.`
+      : null;
+  const backTab = !live ? "?tab=cancelled" : ended ? "?tab=past" : "";
   const calendarStamp = (at: string) => new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, "");
   const calendarUrl = `https://calendar.google.com/calendar/render?${new URLSearchParams({
     action: "TEMPLATE",
@@ -85,8 +98,50 @@ async function BookingDetail({ params, searchParams }: Props) {
     now,
   );
 
+  const callVenue = venue.contact_number ? (
+    <LinkButton external href={`tel:${venue.contact_number}`} variant="secondary">
+      <Icon name="phone" className="h-4 w-4" />
+      Call the venue to cancel
+    </LinkButton>
+  ) : null;
+  const cancellation = live && !ended && (
+    <div className="space-y-3 text-sm">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-text">Change or cancel</h2>
+        <p className="text-pretty text-muted">
+          {cancel.kind === "can_cancel" && cancel.until === null
+            ? pendingCancelText
+            : cancel.kind === "can_cancel" && cancel.until
+              ? `You can cancel in the app until ${formatManila(cancel.until, "EEE, MMM d, h a")}.`
+              : cancel.kind === "too_late"
+                ? `The in-app cancellation window closed on ${formatManila(cancel.cutoffAt, "EEE, MMM d, h a")}.`
+                : cancel.kind === "no_cancellation"
+                  ? "This venue doesn't allow cancellations, so confirmed bookings can't be cancelled in the app."
+                  : "This booking can no longer be cancelled in the app."}
+        </p>
+        {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
+      </div>
+      {cancel.kind === "can_cancel" ? (
+        <PlayerCancelForm
+          id={booking.id}
+          summary={`${when} at ${booking.court.name}`}
+          sessionNote={sessionNote}
+          label={status === "pending" ? "Cancel request" : "Cancel booking"}
+        />
+      ) : (
+        callVenue
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-5">
+      <div>
+        <Link href={`/bookings${backTab}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+          ← My bookings
+        </Link>
+        <h1 className="text-2xl font-bold">Your booking</h1>
+      </div>
       <LiveBookings filter={`id=eq.${booking.id}`} />
 
       {isNew === "1" &&
@@ -97,7 +152,10 @@ async function BookingDetail({ params, searchParams }: Props) {
         ) : null)}
       <PaymentBanner value={payment} />
       {reviewed === "1" && myReview && <Alert tone="success">Thanks for your review! It&apos;s now on the venue&apos;s page.</Alert>}
-      {justCancelled === "1" && status === "cancelled_by_player" && (
+      {cancelled === "failed" && live && (
+        <Alert tone="error">Your booking was not cancelled: it can no longer be cancelled in the app.</Alert>
+      )}
+      {cancelled === "1" && status === "cancelled_by_player" && (
         <Alert tone="success">Booking cancelled. The hours are open for others again.</Alert>
       )}
 
@@ -107,17 +165,17 @@ async function BookingDetail({ params, searchParams }: Props) {
             <p className="text-sm text-muted">{venue.name}</p>
             <h2 className="text-xl font-bold">{booking.court.name}</h2>
           </div>
-          <BookingStatusBadge status={status} />
+          <Badge tone={badge.tone}>{badge.label}</Badge>
         </div>
 
-        <p className="text-lg font-semibold">{bookingTimeLabel(booking.starts_at, booking.ends_at)}</p>
+        <p className="text-lg font-semibold">{when}</p>
 
         {status === "pending" && booking.respond_by && (
           <div className="rounded-xl bg-pending-soft p-4 text-sm text-pending">
             <p className="font-semibold">
-              Waiting for the venue · <ResponseCountdown respondBy={booking.respond_by} />
+              Waiting for the venue · <ResponseCountdown respondBy={booking.respond_by} audience="player" />
             </p>
-            <p className="mt-1">
+            <p className="mt-1 text-pretty">
               The slot is held for you. If the venue doesn&apos;t respond in time, your booking is confirmed automatically.
               We&apos;ll notify you of the answer.
             </p>
@@ -158,37 +216,63 @@ async function BookingDetail({ params, searchParams }: Props) {
           <p className="text-sm text-muted">You cancelled this on {formatManila(booking.cancelled_at, "MMM d, h:mm a")}.</p>
         )}
 
+        {status === "pending" && cancellation}
+
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />
 
-        {(status === "rejected" || status === "cancelled_by_player" || status === "cancelled_by_owner") && (
-          <LinkButton
-            href={`/venues/${venue.slug}/courts/${booking.court.id}${ended ? "" : `?start=${encodeURIComponent(booking.starts_at)}`}`}
-            fullWidth
-          >
-            Pick another time
-          </LinkButton>
-        )}
-        {live && !ended && (
-          <div className="flex flex-wrap gap-2">
-            {venue.lat !== null && venue.lng !== null && (
-              <LinkButton external href={directionsUrl(venue.lat, venue.lng)} target="_blank" rel="noreferrer" variant="secondary">
-                <Icon name="navigate" className="h-4 w-4" />
-                Get directions
-              </LinkButton>
-            )}
-            <LinkButton external href={calendarUrl} target="_blank" rel="noreferrer" variant="secondary">
-              <Icon name="calendarDays" className="h-4 w-4" />
-              Add to Google Calendar
+        {!live &&
+          (venueOpen ? (
+            // The date only: the hour that was declined or closed isn't preselected again.
+            <LinkButton
+              href={`/venues/${venue.slug}/courts/${booking.court.id}${ended ? "" : `?date=${manilaDateString(booking.starts_at)}`}`}
+              fullWidth
+            >
+              Pick another time
             </LinkButton>
-            <ShareBookingButton text={summary} />
-          </div>
-        )}
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm text-muted">This venue isn&apos;t taking bookings right now.</p>
+              <LinkButton href={`/search${ended ? "" : `?date=${manilaDateString(booking.starts_at)}`}`} fullWidth>
+                Find another court
+              </LinkButton>
+            </div>
+          ))}
       </Card>
 
       <PlayerPaymentCard booking={booking} now={now} />
 
+      {live && !ended && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {venue.lat !== null && venue.lng !== null && (
+            <LinkButton external href={directionsUrl(venue.lat, venue.lng)} target="_blank" rel="noreferrer" variant="secondary">
+              <Icon name="navigate" className="h-4 w-4" />
+              Directions
+            </LinkButton>
+          )}
+          {/* A request can still be declined, so it isn't offered to calendars or teammates yet. */}
+          {confirmed && (
+            <>
+              <LinkButton external href={calendarUrl} target="_blank" rel="noreferrer" variant="secondary" className="px-2">
+                <Icon name="calendarDays" className="h-4 w-4" />
+                Google Calendar
+              </LinkButton>
+              <LinkButton external href={`/bookings/${booking.id}/calendar`} variant="secondary">
+                <Icon name="calendar" className="h-4 w-4" />
+                Calendar file
+              </LinkButton>
+              <ShareBookingButton
+                text={summary}
+                url={venue.lat !== null && venue.lng !== null ? directionsUrl(venue.lat, venue.lng) : undefined}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {status !== "pending" && cancellation && <Card>{cancellation}</Card>}
+
       {review === "can_review" && (
-        <Card className="space-y-3">
+        <Card id="review" className="scroll-mt-20 space-y-3">
           <div>
             <h2 className="font-semibold">How was {venue.name}?</h2>
             <p className="text-sm text-muted">Your review helps other players pick a court.</p>
@@ -210,6 +294,12 @@ async function BookingDetail({ params, searchParams }: Props) {
               ownerReply: myReview.owner_reply,
               ownerRepliedAt: myReview.owner_replied_at,
             }}
+          />
+          <EditReview
+            venueId={venue.id}
+            venueName={venue.name}
+            returnTo={`/bookings/${booking.id}`}
+            existing={{ rating: myReview.rating, comment: myReview.comment }}
           />
           {myReview.is_hidden && (
             <p className="text-xs text-muted">An admin hid this review, so it isn&apos;t shown on the venue page.</p>
@@ -242,55 +332,40 @@ async function BookingDetail({ params, searchParams }: Props) {
               Open this booking as Open Play. Others can join until it starts and pay their share to you.
             </p>
           </div>
-          <HostOpenPlayForm bookingId={booking.id} />
+          <HostOpenPlayForm bookingId={booking.id} total={Number(booking.total_amount)} />
         </Card>
       ) : null}
 
       <Card className="space-y-3">
         <h2 className="font-semibold">Venue</h2>
         <div className="text-sm">
-          <Link href={`/venues/${venue.slug}`} className="font-medium text-primary hover:underline">
-            {venue.name}
-          </Link>
+          {venueOpen ? (
+            <Link href={`/venues/${venue.slug}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+              {venue.name}
+            </Link>
+          ) : (
+            <p className="font-medium">{venue.name}</p>
+          )}
           <p className="text-muted">
             {[venue.address, venue.barangay].filter(Boolean).join(", ")}
           </p>
           {venue.contact_number && (
             <p className="mt-1">
               Contact:{" "}
-              <a href={`tel:${venue.contact_number}`} className="font-medium text-primary hover:underline">
+              <a href={`tel:${venue.contact_number}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
                 {formatPhMobile(venue.contact_number)}
               </a>
             </p>
           )}
         </div>
-        {live && !ended && (
-          <div className="space-y-3 border-t border-border pt-3 text-sm">
-            <div className="space-y-1">
-              <p className="font-semibold">Cancellation</p>
-              <p className="text-muted">
-                {cancel.kind === "can_cancel" && cancel.until === null
-                  ? pendingCancelText
-                  : cancel.kind === "can_cancel" && cancel.until
-                    ? `You can cancel in the app until ${formatManila(cancel.until, "EEE, MMM d, h a")}.`
-                    : cancel.kind === "too_late"
-                      ? `The in-app cancellation window closed on ${formatManila(cancel.cutoffAt, "EEE, MMM d, h a")}. ${venue.contact_number ? `To cancel now, call the venue at ${formatPhMobile(venue.contact_number)}.` : "It can't be cancelled in the app now."}`
-                      : cancel.kind === "no_cancellation"
-                        ? `This venue doesn't allow cancellations, so confirmed bookings can't be cancelled in the app. ${venue.contact_number ? `If something comes up, call the venue at ${formatPhMobile(venue.contact_number)}.` : ""}`
-                        : "This booking can no longer be cancelled."}
-              </p>
-              {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
-            </div>
-            {cancel.kind === "can_cancel" ? (
-              <PlayerCancelForm id={booking.id} />
-            ) : cancel.kind === "too_late" || cancel.kind === "no_cancellation" ? (
-              <Button variant="secondary" disabled>
-                Cancel booking
-              </Button>
-            ) : null}
-          </div>
-        )}
       </Card>
+
+      <ReportProblemButton
+        className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary hover:underline"
+        message={`About booking ${booking.id.slice(0, 8).toUpperCase()} (${summary}): `}
+      >
+        Problem with this booking?
+      </ReportProblemButton>
 
       <p className="text-xs text-muted">
         Booked {formatManila(booking.created_at, "MMM d, yyyy, h:mm a")} · Ref {booking.id.slice(0, 8).toUpperCase()}
@@ -301,12 +376,8 @@ async function BookingDetail({ params, searchParams }: Props) {
 
 export default function BookingPage(props: Props) {
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <Link href="/bookings" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
-        ← My bookings
-      </Link>
-      <h1 className="text-2xl font-bold">Your booking</h1>
-      <Suspense fallback={<PageSkeleton />}>
+    <div className="mx-auto max-w-2xl">
+      <Suspense fallback={<PageSkeleton label="Loading your booking" />}>
         <BookingDetail {...props} />
       </Suspense>
     </div>

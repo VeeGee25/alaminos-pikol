@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { cancelMyBooking, ownerCancelBooking } from "@/lib/bookings/actions";
 import { CANCEL_REASON_LABELS, type CancelReason } from "@/lib/bookings/status";
@@ -12,18 +12,44 @@ import { Select } from "@/components/ui/Select";
 import { TextareaField } from "@/components/ui/Textarea";
 import { ownerCancelSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+import { reachServer } from "@/lib/reach-server";
 
-/** Player: "Cancel booking" → confirm. */
-export function PlayerCancelForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(cancelMyBooking, {});
+/** Player: "Cancel booking" → confirm, naming what will be lost. */
+export function PlayerCancelForm({
+  id,
+  summary,
+  sessionNote,
+  label = "Cancel booking",
+}: {
+  id: string;
+  /** Which booking: court and time. */
+  summary: string;
+  /** What else goes with it, e.g. an Open Play session. */
+  sessionNote?: string | null;
+  label?: string;
+}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => cancelMyBooking(prev, fd), prev),
+    {},
+  );
   const [confirming, setConfirming] = useState(false);
   // "Keep it" puts away the error it was shown with.
   const [dismissed, setDismissed] = useState<FormState | null>(null);
+  const show = confirming || (!!state.error && state !== dismissed);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const question = useRef<HTMLParagraphElement>(null);
+  const was = useRef(false);
+  // Keep keyboard and screen-reader users with the control that just changed.
+  useEffect(() => {
+    if (show && !was.current) question.current?.focus();
+    if (!show && was.current) trigger.current?.focus();
+    was.current = show;
+  }, [show]);
 
-  if (!confirming && (!state.error || state === dismissed)) {
+  if (!show) {
     return (
-      <Button variant="secondary" onClick={() => setConfirming(true)}>
-        Cancel booking
+      <Button ref={trigger} variant="secondary" onClick={() => setConfirming(true)}>
+        {label}
       </Button>
     );
   }
@@ -31,7 +57,10 @@ export function PlayerCancelForm({ id }: { id: string }) {
     <form action={action} className="space-y-3">
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
-      <p className="text-sm font-medium">Cancel this booking? The hours go back on the calendar for others.</p>
+      <p ref={question} tabIndex={-1} className="text-sm font-medium text-text">
+        Cancel {summary}? This can&apos;t be undone, and the hours go back on the calendar for others.
+      </p>
+      {sessionNote && <p className="text-sm font-medium text-error">{sessionNote}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="danger" disabled={pending}>
           {pending ? "Cancelling…" : "Yes, cancel"}
