@@ -18,9 +18,11 @@ interface Props {
   /** Extra first field, such as the owner picker. */
   children?: (state: FormState) => ReactNode;
   note?: string;
+  /** Admins fill this in for someone else, so the wording changes. */
+  audience?: "owner" | "admin";
 }
 
-export function NewVenueForm({ submit = createVenue, children, note = "Your venue stays hidden until you publish it." }: Props) {
+export function NewVenueForm({ submit = createVenue, children, note = "Your venue stays hidden until you publish it.", audience = "owner" }: Props) {
   const [result, action] = useActionState<FormState, FormData>(submit, {});
   const [state, check] = useLiveErrors(venueCreateSchema, result);
   const v = state.values ?? {};
@@ -50,12 +52,13 @@ export function NewVenueForm({ submit = createVenue, children, note = "Your venu
         name="description"
         label="Description (optional)"
         rows={4}
-        placeholder="Surface, parking, what makes your courts great…"
+        placeholder={audience === "admin" ? "Surface, parking, what stands out…" : "Surface, parking, what makes your courts great…"}
         defaultValue={v.description}
         errors={state.fieldErrors?.description}
       />
       <LocationPicker
         required
+        audience={audience}
         defaultLat={v.lat}
         defaultLng={v.lng}
         error={state.fieldErrors?.lat?.[0] ?? state.fieldErrors?.lng?.[0]}

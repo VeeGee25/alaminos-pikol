@@ -64,8 +64,8 @@ export async function setVenueSuspended(_prev: FormState, fd: FormData): Promise
     p_note: note || undefined,
   });
   if (error) return { error: dbMessage(error), values: { note } };
-  refresh();
-  return { message: suspended ? "Venue suspended. The owner was notified." : "Venue restored. The owner was notified." };
+  // The row can leave the filtered list, so confirm at page level.
+  redirect(withFlag(str(fd, "return_to"), "/admin/venues", "changed", suspended ? "suspended" : "restored"));
 }
 
 /** Suspend or restore a user account. */
@@ -87,6 +87,7 @@ function withFlag(returnTo: string, fallback: string, key: string, value: string
   const url = new URL(back === fallback || back.startsWith(`${fallback}?`) ? back : fallback, "http://local");
   url.searchParams.delete("deleted");
   url.searchParams.delete("moderated");
+  url.searchParams.delete("changed");
   url.searchParams.set(key, value);
   return `${url.pathname}${url.search}`;
 }
@@ -114,10 +115,16 @@ export async function setReportResolved(fd: FormData): Promise<void> {
   await requireRole("admin", "/admin/problems");
   const id = z.guid().safeParse(str(fd, "id"));
   if (!id.success) return;
+  const resolve = str(fd, "resolved") === "true";
   const supabase = await createClient();
-  const resolvedAt = str(fd, "resolved") === "true" ? new Date().toISOString() : null;
-  await supabase.from("problem_reports").update({ resolved_at: resolvedAt }).eq("id", id.data);
-  refresh();
+  const { data, error } = await supabase
+    .from("problem_reports")
+    .update({ resolved_at: resolve ? new Date().toISOString() : null })
+    .eq("id", id.data)
+    .select("id");
+  // The card leaves this tab either way, so the page says what happened.
+  const done = error || !data?.length ? "failed" : resolve ? "resolved" : "reopened";
+  redirect(`/admin/problems?${new URLSearchParams({ ...(!resolve && { filter: "resolved" }), done, report: id.data })}`);
 }
 
 /** Delete a problem report and its screenshot for good. */
@@ -130,8 +137,7 @@ export async function deleteReport(_prev: FormState, fd: FormData): Promise<Form
   if (error) return { error: dbMessage(error) };
   const paths = data.flatMap((r) => r.screenshot_path ?? []);
   if (paths.length) await supabase.storage.from(BUCKETS.problemScreenshots).remove(paths);
-  refresh();
-  return {};
+  redirect("/admin/problems?done=deleted");
 }
 
 /**
@@ -223,7 +229,7 @@ export async function inviteCourtOwner(_prev: ClaimLinkState, fd: FormData): Pro
   if (error) {
     console.error("inviteCourtOwner: auth admin call failed", { code: error.code, status: error.status, message: error.message });
     if (error.code === "email_exists") {
-      return { error: "That email already has an account. Find it under Users and choose Make owner.", values };
+      return { error: "That email already has an account. Find it under Users, open View details and set Role to Owner.", values };
     }
     if (error.code === "over_email_send_rate_limit") {
       return { error: "Too many emails were sent just now. Try again later.", values };
@@ -269,9 +275,9 @@ export async function createClaimLink(_prev: ClaimLinkState, fd: FormData): Prom
 }
 
 /**
- * Set or correct the email of an owner who has never signed in, and send them
- * the set-password email there. Refused once they've signed in: changing the
- * email of an account in use would hand it to whoever controls the new address.
+ * Set or correct an account's email. Someone who has never signed in is sent the
+ * set-password email there. For an account in use this changes the address they
+ * sign in with, so the dialog asks the admin to confirm it.
  */
 export async function setOwnerEmail(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireRole("admin", "/admin/users");

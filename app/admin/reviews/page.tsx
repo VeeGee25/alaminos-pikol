@@ -8,6 +8,7 @@ import { DeleteReviewButton, HideReviewButton } from "@/components/reviews/Revie
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { EmptyList } from "@/components/admin/EmptyList";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminReviews } from "@/lib/reviews/queries";
 import { formatManila } from "@/lib/time";
@@ -44,8 +45,13 @@ async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">
         ]}
       />
 
+      {reviews.length >= 100 && <p className="text-sm text-muted">Showing the newest 100 reviews.</p>}
+
       {reviews.length === 0 ? (
-        <Card className="text-center text-sm text-muted">No reviews here.</Card>
+        <EmptyList
+          text={filter === "all" ? "No reviews yet." : filter === "low" ? "No 1–2 star reviews." : "No hidden reviews."}
+          clearHref={filter === "all" ? undefined : "/admin/reviews"}
+        />
       ) : (
         <ul className="space-y-3">
           {reviews.map((r) => (

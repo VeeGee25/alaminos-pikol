@@ -19,7 +19,7 @@ export function PageHeader({
     <div className="space-y-2">
       {back && (
         <nav aria-label="Breadcrumb">
-          <Link href={back.href} className="text-sm font-medium text-primary hover:underline">
+          <Link href={back.href} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
             ← {back.label}
           </Link>
         </nav>

@@ -139,7 +139,7 @@ export function HideReviewButton({ id, hidden, returnTo }: { id: string; hidden:
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="hidden" value={hidden ? "false" : "true"} />
       <input type="hidden" name="return_to" value={returnTo} />
-      <SubmitButton variant={hidden ? "secondary" : "danger"} pendingText="Saving…">
+      <SubmitButton variant="secondary" pendingText="Saving…">
         {hidden ? "Show review" : "Hide review"}
       </SubmitButton>
     </form>
@@ -155,6 +155,7 @@ export function DeleteReviewButton({ id, returnTo }: { id: string; returnTo: str
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
       <DeleteButton
+        variant="danger-soft"
         pendingText="Deleting…"
         confirmMessage="Delete this review for good? It can't be brought back. Hiding it can be undone."
       >

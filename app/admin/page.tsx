@@ -4,7 +4,8 @@ import { ActivityList } from "@/components/admin/ActivityList";
 import { BookingTrend } from "@/components/dashboard/BookingTrend";
 import { MoreLink, PanelHeader, QuickActions, Stat, WeekToggle } from "@/components/dashboard/DashboardBits";
 import { PageSkeleton } from "@/components/auth/RoleGate";
-import type { IconName } from "@/components/layout/Icon";
+import Link from "next/link";
+import { Icon, type IconName } from "@/components/layout/Icon";
 import { Card } from "@/components/ui/Card";
 import { getAdminDashboard } from "@/lib/admin/dashboard";
 import { getAdminOverview } from "@/lib/admin/queries";
@@ -15,19 +16,10 @@ import { APP_NAME } from "@/lib/config";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { SheetSyncGuide } from "@/components/dashboard/SheetSyncGuide";
 import { serviceAccount } from "@/lib/sheets/google";
-import { LinkTabs } from "@/components/booking/BookingBits";
+import { getAdminAttention, type AdminAttention } from "@/lib/admin/attention";
+import { manilaDateString, startOfManilaWeek, weekDates } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Dashboard · Admin" };
-
-const TABS: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: "/admin", label: "Overview", icon: "home" },
-  { href: "/admin/bookings", label: "Bookings", icon: "calendar" },
-  { href: "/admin/venues", label: "Courts", icon: "court" },
-  { href: "/admin/applications", label: "Court Owners", icon: "users" },
-  { href: "/admin/users", label: "Users", icon: "user" },
-  { href: "/admin/reviews", label: "Reviews", icon: "star" },
-  { href: "/admin/stats", label: "Reports", icon: "chart" },
-];
 
 function Sparkline({ values }: { values: number[] }) {
   const max = Math.max(1, ...values);
@@ -40,27 +32,58 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
+const WAITING: Array<{ key: keyof AdminAttention; href: string; icon: IconName; one: string; many: string }> = [
+  { key: "applications", href: "/admin/applications", icon: "store", one: "owner application to review", many: "owner applications to review" },
+  { key: "problems", href: "/admin/problems", icon: "chat", one: "problem report to look at", many: "problem reports to look at" },
+  { key: "brokenSheets", href: "/admin/venues?filter=sheet", icon: "layers", one: "Google Sheet failing to sync", many: "Google Sheets failing to sync" },
+  { key: "drafts", href: "/admin/venues?filter=unpublished", icon: "court", one: "venue still a draft", many: "venues still drafts" },
+];
+
+/** The operator's to-do list: only what is actually waiting. */
+function NeedsYou({ attention }: { attention: AdminAttention }) {
+  const items = WAITING.filter((w) => attention[w.key] > 0);
+  return (
+    <Card>
+      <PanelHeader title="Needs you" icon="clock" />
+      {items.length === 0 ? (
+        <p className="text-sm text-muted">Nothing is waiting for you.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {items.map((w) => (
+            <li key={w.key}>
+              <Link href={w.href} className="flex min-h-14 items-center gap-3 rounded-xl px-2 hover:bg-primary-light">
+                <Icon name={w.icon} className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="mr-1 text-lg font-bold tabular-nums">{attention[w.key]}</span>
+                  {attention[w.key] === 1 ? w.one : w.many}
+                </span>
+                <Icon name="arrowRight" className="h-4 w-4 shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
   await requireRole("admin", "/admin");
   const { week } = await searchParams;
   const last = week === "last";
-  const [o, d] = await Promise.all([getAdminOverview(), getAdminDashboard()]);
+  const [o, d, attention] = await Promise.all([getAdminOverview(), getAdminDashboard(), getAdminAttention()]);
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
-  const change = weekChange(sum(d.thisWeek), sum(d.lastWeek));
+  // Compare the same days, so a week that has only started doesn't read as a collapse.
+  const days = weekDates(startOfManilaWeek(new Date())).indexOf(manilaDateString(new Date())) + 1;
+  const change = weekChange(sum(d.thisWeek), sum(d.lastWeek.slice(0, days)));
 
   return (
     <div className="space-y-5">
       <PageHeader title="Dashboard" description={`Monitor bookings, users, and court activity in ${APP_NAME}.`} />
 
-      <div className="border-b border-border pb-3">
-        <LinkTabs
-          variant="underline"
-          label="Dashboard sections"
-          items={TABS.map((t) => ({ ...t, active: t.href === "/admin" }))}
-        />
-      </div>
+      <NeedsYou attention={attention} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Stat
           href="/admin/stats"
           icon="calendar"
@@ -82,22 +105,13 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
         <Stat
           href="/admin/venues?filter=live"
           icon="court"
-          label="Active Courts"
+          label="Bookable courts"
           value={d.activeCourts}
           note={`Across ${o.liveVenues} live ${o.liveVenues === 1 ? "venue" : "venues"}`}
         />
-        <Stat
-          href="/admin/applications"
-          icon="store"
-          label="Pending Applications"
-          value={o.pendingApplications}
-          note={o.pendingApplications ? "Needs attention" : "Nothing waiting"}
-          noteClassName={o.pendingApplications ? "text-pending" : "text-muted"}
-          attention={o.pendingApplications > 0}
-        />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-[7fr_6fr]">
         <Card>
           <PanelHeader title="Booking Trend" icon="chart">
             <WeekToggle base="/admin" last={last} />
@@ -113,7 +127,7 @@ async function AdminDashboardContent({ searchParams }: PageProps<"/admin">) {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[7fr_6fr]">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-[7fr_6fr]">
         <Card>
           <PanelHeader title="Today’s Schedule" icon="calendar">
             <MoreLink href="/admin/bookings?view=today">View Bookings</MoreLink>

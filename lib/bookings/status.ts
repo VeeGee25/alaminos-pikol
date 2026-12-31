@@ -43,8 +43,16 @@ const OWNER_LABELS: Partial<Record<BookingStatus, string>> = {
   cancelled_by_owner: "Cancelled by you",
 };
 
-export function statusLabel(status: BookingStatus, audience: "player" | "owner" = "player"): string {
-  return (audience === "owner" && OWNER_LABELS[status]) || STATUS_INFO[status].label;
+/** The operator is neither side of the booking, so cancellations name who did it. */
+const ADMIN_LABELS: Partial<Record<BookingStatus, string>> = {
+  ...OWNER_LABELS,
+  pending: "Waiting for owner",
+  cancelled_by_owner: "Cancelled by owner",
+};
+
+export function statusLabel(status: BookingStatus, audience: "player" | "owner" | "admin" = "player"): string {
+  const labels = audience === "admin" ? ADMIN_LABELS : audience === "owner" ? OWNER_LABELS : undefined;
+  return labels?.[status] ?? STATUS_INFO[status].label;
 }
 
 export function statusTone(status: BookingStatus): Tone {

@@ -18,6 +18,7 @@ export function EditEmailDialog({
   userId,
   email,
   invite,
+  current,
   result,
   action,
 }: {
@@ -25,6 +26,8 @@ export function EditEmailDialog({
   userId: string;
   email: string;
   invite: boolean;
+  /** The address on the account now; empty for a placeholder. */
+  current: string;
   result: FormState;
   action: (fd: FormData) => void;
 }) {
@@ -42,7 +45,18 @@ export function EditEmailDialog({
       aria-labelledby={titleId}
       className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40"
     >
-      <form onChange={check} action={action} className="space-y-4" noValidate>
+      <form
+        onChange={check}
+        action={action}
+        onSubmit={(e) => {
+          const next = String(new FormData(e.currentTarget).get("email")).trim().toLowerCase();
+          if (!invite && next !== current.toLowerCase() && !window.confirm(`Change the sign-in email to ${next}? They sign in with the new address from now on.`)) {
+            e.preventDefault();
+          }
+        }}
+        className="space-y-4"
+        noValidate
+      >
         <h2 id={titleId} className="text-lg font-bold">
           Edit email
         </h2>
@@ -51,10 +65,10 @@ export function EditEmailDialog({
         <Field
           id={`email-${userId}`}
           name="email"
-          label={invite ? "Owner's email" : "Email"}
+          label={invite ? "Their email" : "Sign-in email"}
           type="email"
           autoComplete="off"
-          hint={invite ? "We email them a link to set their own password." : "Their password stays the same."}
+          hint={invite ? "We email them a link to set their own password." : "They sign in with this from now on. Their password stays the same."}
           defaultValue={state.values?.email ?? email}
           errors={state.fieldErrors?.email}
         />

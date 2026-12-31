@@ -63,6 +63,12 @@ export function UserCard(props: UserCardProps) {
   const details = useRef<HTMLDialogElement>(null);
   const emailDialog = useRef<HTMLDialogElement>(null);
 
+  // Only what's there to know: a row of zeros says nothing.
+  const count = (n: number, one: string) => (n > 0 ? `${n} ${one}${n === 1 ? "" : "s"}` : "");
+  const history = [count(props.bookings, "booking"), count(props.noShows, "no-show"), count(props.venues, "venue")]
+    .filter(Boolean)
+    .join(" · ");
+
   const canClaim = Boolean(claim) && role === "owner" && !suspended;
   const hasMenu = canClaim || !isSelf;
 
@@ -78,16 +84,17 @@ export function UserCard(props: UserCardProps) {
 
   return (
     <li ref={root}>
-      <Card className="space-y-4 sm:px-6">
+      <Card className="space-y-2 !p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
-            <Avatar src={props.avatarUrl} name={fullName ?? email} className="!h-14 !w-14 shrink-0 !rounded-2xl text-lg" />
+            <Avatar src={props.avatarUrl} name={fullName ?? email} className="!h-11 !w-11 shrink-0 !rounded-xl text-sm" />
             <div className="min-w-0">
-              <h2 className="break-words text-lg font-bold leading-tight">
+              <h2 className="break-words text-base font-bold leading-tight">
                 {fullName || <span className="text-muted">No name yet</span>}
                 {isSelf && <span className="ml-2 text-sm font-normal text-muted">(you)</span>}
               </h2>
               <p className="break-all text-sm text-muted">{email}</p>
+              {history && <p className={`text-sm ${props.noShows > 0 ? "text-error" : "text-muted"}`}>{history}</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -96,14 +103,19 @@ export function UserCard(props: UserCardProps) {
             {claim && <Badge tone="neutral" className="!px-3 !py-1.5">Not claimed</Badge>}
           </div>
           <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-            <Button className="flex-1 sm:flex-none" aria-haspopup="dialog" aria-label={`View details for ${name}`} onClick={() => details.current?.showModal()}>
+            <Button variant="secondary" className="flex-1 sm:flex-none" aria-haspopup="dialog" aria-label={`View details for ${name}`} onClick={() => details.current?.showModal()}>
               View details
             </Button>
             {hasMenu && (
               <RowMenu label={`More actions for ${name}`} icon="dotsHorizontal" summaryClassName="border border-border" stayOpen>
                 {canClaim && (
                   <>
-                    <form action={createLink}>
+                    <form
+                      action={createLink}
+                      onSubmit={(e) => {
+                        if (claim?.active && !window.confirm("Make a new link? The one you sent before stops working.")) e.preventDefault();
+                      }}
+                    >
                       <input type="hidden" name="user_id" value={userId} />
                       <SubmitButton variant="ghost" fullWidth className={`${MENU_ITEM} !text-text`} pendingText="Making…">
                         <Icon name="copy" />
@@ -183,11 +195,6 @@ export function UserCard(props: UserCardProps) {
         <FormMessages state={emailState} />
         {made.claim && canClaim && claim?.active && <ClaimLink key={made.claim.url} url={made.claim.url} />}
 
-        <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-4">
-          <Stat icon="calendar" label="Bookings" value={props.bookings} />
-          <Stat icon="eyeOff" label="No-shows" value={props.noShows} bad={props.noShows > 0} />
-          <Stat icon="pin" label="Venues" value={props.venues} />
-        </dl>
       </Card>
 
       <DetailsDialog {...props} name={name} dialog={details} />
@@ -196,7 +203,8 @@ export function UserCard(props: UserCardProps) {
           dialog={emailDialog}
           userId={userId}
           email={props.editableEmail}
-          invite={role === "owner" && !props.lastSignIn}
+          invite={!props.lastSignIn}
+          current={props.editableEmail}
           result={emailState}
           action={emailAction}
         />
@@ -214,18 +222,6 @@ function RoleBadge({ role }: { role: UserRole }) {
   );
 }
 
-function Stat({ icon, label, value, bad }: { icon: IconName; label: string; value: number; bad?: boolean }) {
-  return (
-    <div className="flex flex-col items-center gap-1 px-2 text-center sm:flex-row sm:gap-3 sm:px-5 sm:text-left sm:first:pl-0">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
-        <Icon name={icon} />
-      </span>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className={`text-base font-bold ${bad ? "text-error" : ""}`}>{value}</dd>
-    </div>
-  );
-}
-
 /** Everything about the account, and its role. */
 function DetailsDialog({ dialog, name, ...u }: UserCardProps & { name: string; dialog: RefObject<HTMLDialogElement | null> }) {
   const [roleState, roleAction] = useActionState<FormState, FormData>(setUserRole, {});
@@ -237,7 +233,7 @@ function DetailsDialog({ dialog, name, ...u }: UserCardProps & { name: string; d
     [
       "Mobile number",
       u.mobile ? (
-        <a href={`tel:${u.mobile}`} className="text-primary hover:underline">
+        <a href={`tel:${u.mobile}`} className="inline-flex min-h-11 items-center text-primary hover:underline">
           {u.mobile}
         </a>
       ) : (
@@ -298,7 +294,7 @@ function DetailsDialog({ dialog, name, ...u }: UserCardProps & { name: string; d
             <Label htmlFor={roleId} className="text-sm text-muted">
               Role
             </Label>
-            <Select id={roleId} name="role" defaultValue={u.role} className="min-w-36 flex-1">
+            <Select key={u.role} id={roleId} name="role" defaultValue={u.role} className="min-w-36 flex-1">
               <option value="player">Player</option>
               <option value="owner">Owner</option>
               <option value="admin">Admin</option>

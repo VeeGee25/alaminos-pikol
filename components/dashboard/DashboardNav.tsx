@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { NavLink } from "@/components/layout/NavLink";
 
@@ -7,6 +8,8 @@ export interface NavItem {
   icon: IconName;
   exact?: boolean;
   also?: string[];
+  /** A count of what is waiting there. */
+  badge?: ReactNode;
 }
 
 export interface NavGroup {
@@ -44,6 +47,7 @@ export function SidebarNav({ label, groups }: NavProps) {
                 >
                   <Icon name={item.icon} />
                   {item.label}
+                  {item.badge && <span className="ml-auto">{item.badge}</span>}
                 </NavLink>
               </li>
             ))}

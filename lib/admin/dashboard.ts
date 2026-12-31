@@ -1,12 +1,13 @@
 import "server-only";
 import { getAdminActivity, type Activity } from "@/lib/admin/activity";
-import { LIVE_STATUSES, type BookingStatus } from "@/lib/bookings/status";
+import { LIVE_STATUSES, type BookingStatus, type PaymentMethod, type PaymentStatus } from "@/lib/bookings/status";
 import { createClient } from "@/lib/supabase/server";
 import { addDaysToDateString, manilaDateHourToUtc, manilaDateString, startOfManilaWeek, weekDates } from "@/lib/time";
 
 const HEAD = { count: "exact", head: true } as const;
-const BOOKING_SELECT =
-  "id, starts_at, ends_at, created_at, status, respond_by, total_amount, court:courts!inner(name, venue:venues!inner(name)), player:profiles!bookings_booked_by_fkey(full_name)";
+const VENUE =
+  "court:courts!inner(name, venue:venues!inner(id, name, owner:profiles!venues_owner_id_fkey(full_name, mobile_number)))";
+const BOOKING_SELECT = `id, starts_at, ends_at, created_at, status, respond_by, total_amount, payment_method, payment_status, ${VENUE}, player:profiles!bookings_booked_by_fkey(full_name, mobile_number)`;
 
 export interface AdminBooking {
   id: string;
@@ -16,13 +17,18 @@ export interface AdminBooking {
   status: BookingStatus;
   respond_by: string | null;
   total_amount: number | null;
-  court: { name: string; venue: { name: string } };
-  player: { full_name: string | null } | null;
+  payment_method?: PaymentMethod;
+  payment_status?: PaymentStatus;
+  court: {
+    name: string;
+    venue: { id: string; name: string; owner: { full_name: string | null; mobile_number: string | null } | null };
+  };
+  player: { full_name: string | null; mobile_number?: string | null } | null;
   /** Imported from the venue's Google Sheet rather than booked in the app. */
   fromSheet?: boolean;
 }
 
-const SHEET_SELECT = "id, starts_at, ends_at, created_at, name, total_amount, court:courts!inner(name, venue:venues!inner(name))";
+const SHEET_SELECT = `id, starts_at, ends_at, created_at, name, total_amount, ${VENUE}`;
 
 export type BookingView = "all" | "today" | "upcoming" | "past";
 
@@ -38,28 +44,22 @@ export async function getAdminCourts(): Promise<Array<{ id: string; label: strin
 /** The API returns at most this many rows per request. */
 const BATCH = 1000;
 
-async function allRows(batch: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>) {
-  const rows: unknown[] = [];
-  for (let from = 0; ; from += BATCH) {
-    const { data, error } = await batch(from, from + BATCH - 1);
-    if (error) throw error;
-    rows.push(...(data as unknown[]));
-    if ((data as unknown[]).length < BATCH) return rows;
-  }
-}
-
 /**
- * One page of app and sheet bookings. Search and paging happen here because the
- * two tables are merged, and a search spans the name, venue, court and reference.
+ * One page of app and sheet bookings. The two tables are merged here: without a
+ * search only the rows that could reach this page are read. A search spans the
+ * name, venue, court and reference, so it reads every row in the range.
  */
 export async function getAdminBookings({
   view,
+  date,
   courtId,
   q,
   page,
   pageSize,
 }: {
   view: BookingView;
+  /** A Manila calendar day; replaces the view's date range. */
+  date?: string;
   courtId?: string;
   q: string;
   page: number;
@@ -67,25 +67,50 @@ export async function getAdminBookings({
 }): Promise<{ rows: AdminBooking[]; total: number; page: number }> {
   const supabase = await createClient();
   const now = new Date();
-  const today = manilaDateString(now);
-  const build = (table: "bookings" | "external_reservations") => {
-    let query = supabase.from(table).select(table === "bookings" ? BOOKING_SELECT : SHEET_SELECT);
+  const day = date ?? (view === "today" ? manilaDateString(now) : undefined);
+  const ascending = Boolean(day) || view === "upcoming";
+  type Table = "bookings" | "external_reservations";
+  const build = (table: Table, select: string, head = false) => {
+    let query = supabase.from(table).select(select, head ? HEAD : undefined);
     if (courtId) query = query.eq("court_id", courtId);
-    if (view === "all") query = query.gt("ends_at", now.toISOString());
-    else if (view === "upcoming") query = query.gt("starts_at", now.toISOString());
-    else if (view === "past") query = query.lte("ends_at", now.toISOString());
-    else {
+    if (day) {
       query = query
-        .gte("starts_at", manilaDateHourToUtc(today, 0).toISOString())
-        .lt("starts_at", manilaDateHourToUtc(today, 24).toISOString());
-    }
-    // A stable order, so batches never repeat or skip rows.
-    return query.order("id");
+        .gte("starts_at", manilaDateHourToUtc(day, 0).toISOString())
+        .lt("starts_at", manilaDateHourToUtc(day, 24).toISOString());
+    } else if (view === "upcoming") query = query.gt("starts_at", now.toISOString());
+    else if (view === "past") query = query.lte("ends_at", now.toISOString());
+    return query;
   };
-  const [app, outside] = await Promise.all([
-    allRows((from, to) => build("bookings").range(from, to)),
-    allRows((from, to) => build("external_reservations").range(from, to)),
-  ]);
+
+  let total = 0;
+  let need = Infinity;
+  let current = page;
+  if (!q) {
+    const counts = await Promise.all([build("bookings", "id", true), build("external_reservations", "id", true)]);
+    for (const c of counts) {
+      if (c.error) throw c.error;
+      total += c.count ?? 0;
+    }
+    current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
+    need = current * pageSize;
+  }
+
+  // Ordered the same way as the merge below, so the first `need` rows of each are enough.
+  const read = async (table: Table, select: string) => {
+    const rows: unknown[] = [];
+    while (rows.length < need) {
+      const size = Math.min(BATCH, need - rows.length);
+      const { data, error } = await build(table, select)
+        .order("starts_at", { ascending })
+        .order("id")
+        .range(rows.length, rows.length + size - 1);
+      if (error) throw error;
+      rows.push(...(data as unknown[]));
+      if ((data as unknown[]).length < size) break;
+    }
+    return rows;
+  };
+  const [app, outside] = await Promise.all([read("bookings", BOOKING_SELECT), read("external_reservations", SHEET_SELECT)]);
 
   const needle = q.toLowerCase();
   const matches = [
@@ -102,16 +127,13 @@ export async function getAdminBookings({
       !needle ||
       [b.player?.full_name, b.court.venue.name, b.court.name, b.id].some((text) => text?.toLowerCase().includes(needle)),
   );
+  matches.sort((a, b) => (ascending ? 1 : -1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)) || a.id.localeCompare(b.id));
 
-  // "all" lists the latest entries first. A sheet import shares one created_at, so the soonest goes first.
-  const key = view === "all" ? "created_at" : "starts_at";
-  const direction = view === "all" || view === "past" ? -1 : 1;
-  matches.sort(
-    (a, b) => direction * (Date.parse(a[key]) - Date.parse(b[key])) || Date.parse(a.starts_at) - Date.parse(b.starts_at),
-  );
-
-  const current = Math.min(page, Math.max(1, Math.ceil(matches.length / pageSize)));
-  return { rows: matches.slice((current - 1) * pageSize, current * pageSize), total: matches.length, page: current };
+  if (q) {
+    total = matches.length;
+    current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
+  }
+  return { rows: matches.slice((current - 1) * pageSize, current * pageSize), total, page: current };
 }
 
 export interface AdminDashboard {

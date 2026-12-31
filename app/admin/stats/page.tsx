@@ -28,8 +28,43 @@ function columnName(start: string, bucket: Bucket): string {
   return bucket === "week" ? `week of ${name}` : name;
 }
 
-function cellTitle(venue: string, column: string, c: WeekCell): string {
-  return `${venue}, ${column}: ${c.bookings} bookings, ${c.hours} h, ${c.cancelled} cancelled or rejected, ${c.noShows} no-shows, ${peso(c.paid)} paid`;
+/** A number that opens its breakdown: tap, click or Enter. Native popover, so no script. */
+function Cell({ id, venue, column, c }: { id: string; venue: string; column: string; c: WeekCell }) {
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget={id}
+        aria-label={`${c.bookings} bookings, ${venue}, ${column}. Show details`}
+        className="block min-h-11 w-full min-w-11 cursor-pointer px-2 text-right tabular-nums underline decoration-dotted underline-offset-4"
+      >
+        {c.bookings}
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        className="m-auto w-[min(20rem,calc(100vw-2rem))] rounded-card border border-border bg-surface p-4 text-left text-sm font-normal text-text shadow-lg"
+      >
+        <p className="font-semibold">
+          {venue}, {column}
+        </p>
+        <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+          {[
+            ["Bookings", c.bookings],
+            ["Hours", c.hours],
+            ["Cancelled or rejected", c.cancelled],
+            ["No-shows", c.noShows],
+            ["Paid", peso(c.paid)],
+          ].map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-muted">{label}</dt>
+              <dd className="text-right font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </>
+  );
 }
 
 async function AdminStatsContent({ searchParams }: PageProps<"/admin/stats">) {
@@ -157,12 +192,8 @@ async function AdminStatsContent({ searchParams }: PageProps<"/admin/stats">) {
                     {v.venueName}
                   </th>
                   {v.weeks.map((c, i) => (
-                    <td
-                      key={weeks[i]}
-                      title={cellTitle(v.venueName, columnName(weeks[i], bucket), c)}
-                      className={`px-2 py-2 text-right tabular-nums ${shade(c.bookings, max)} ${c.bookings === 0 ? "text-muted" : ""}`}
-                    >
-                      {c.bookings}
+                    <td key={weeks[i]} className={`${shade(c.bookings, max)} ${c.bookings === 0 ? "text-muted" : ""}`}>
+                      <Cell id={`cell-${v.venueId}-${i}`} venue={v.venueName} column={columnName(weeks[i], bucket)} c={c} />
                     </td>
                   ))}
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">{v.total.bookings}</td>
@@ -177,8 +208,8 @@ async function AdminStatsContent({ searchParams }: PageProps<"/admin/stats">) {
                   All venues
                 </th>
                 {table.weekTotals.map((c, i) => (
-                  <td key={weeks[i]} title={cellTitle("All venues", columnName(weeks[i], bucket), c)} className="px-2 py-2 text-right tabular-nums">
-                    {c.bookings}
+                  <td key={weeks[i]}>
+                    <Cell id={`cell-all-${i}`} venue="All venues" column={columnName(weeks[i], bucket)} c={c} />
                   </td>
                 ))}
                 <td className="px-3 py-2 text-right tabular-nums">{t.bookings}</td>
@@ -189,9 +220,9 @@ async function AdminStatsContent({ searchParams }: PageProps<"/admin/stats">) {
           </table>
         </div>
       )}
-      <p className="text-xs text-muted">
+      <p className="max-w-prose text-xs text-muted">
         Live venues are always listed, even with no bookings. Suspended or unpublished venues appear only in weeks they
-        had bookings. Hover a number for hours, cancellations, no-shows and payments. Columns can be days, weeks or months,
+        had bookings. Select a number for hours, cancellations, no-shows and payments. Columns can be days, weeks or months,
         depending on the range; the first and last week count only the days inside it.
       </p>
     </div>

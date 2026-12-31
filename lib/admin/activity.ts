@@ -1,7 +1,7 @@
 import "server-only";
 import type { AdminBooking } from "@/lib/admin/dashboard";
 import type { BookingStatus } from "@/lib/bookings/status";
-import { displayEmail } from "@/lib/claims/placeholder";
+import { displayEmail, isPlaceholderEmail } from "@/lib/claims/placeholder";
 import { createClient } from "@/lib/supabase/server";
 
 export interface Activity {
@@ -11,6 +11,7 @@ export interface Activity {
   detail: string;
   at: string;
   status?: { status: BookingStatus; respondBy: string | null };
+  href: string;
 }
 
 /** The most rows admin_list_users returns per request. */
@@ -78,14 +79,16 @@ export async function getAdminActivity(page: number, pageSize: number): Promise<
       title: `New booking by ${b.player?.full_name ?? "a player"}`,
       detail: `${b.court.venue.name} · ${b.court.name}`,
       at: b.created_at,
+      href: `/admin/bookings?q=${b.id.slice(0, 8)}`,
       status: { status: b.status, respondBy: b.respond_by },
     })),
     ...users.map((u) => ({
       id: u.id,
       kind: "user" as const,
-      title: "New user registered",
+      title: `New user: ${u.full_name || "no name yet"}`,
       detail: displayEmail(u.email),
       at: u.created_at,
+      href: `/admin/users?q=${encodeURIComponent((isPlaceholderEmail(u.email) ? u.full_name : u.email) ?? "")}`,
     })),
     ...(reviews as unknown as Array<{ id: string; rating: number; created_at: string; venue: { name: string } }>).map((r) => ({
       id: r.id,
@@ -93,6 +96,7 @@ export async function getAdminActivity(page: number, pageSize: number): Promise<
       title: `${r.rating}-star review submitted`,
       detail: r.venue.name,
       at: r.created_at,
+      href: "/admin/reviews",
     })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 

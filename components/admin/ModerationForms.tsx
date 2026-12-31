@@ -43,9 +43,11 @@ function VenueActionForm({
   const noteId = useId();
   const titleId = useId();
 
+  const fieldKey = Object.values(fields).join();
+  // Saved: the page comes back with new values, or without this row at all.
   useEffect(() => {
     if (!state.error && !state.fieldErrors) dialog.current?.close();
-  }, [state]);
+  }, [state, fieldKey]);
 
   return (
     <form action={action}>
@@ -60,7 +62,7 @@ function VenueActionForm({
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] space-y-4 rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40 open:block"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] text-base space-y-4 rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40 open:block"
       >
         <h2 id={titleId} className="text-lg font-bold">
           {title}
@@ -71,7 +73,7 @@ function VenueActionForm({
           <Label htmlFor={noteId}>Note to the owner (optional)</Label>
           <Textarea id={noteId} name="note" rows={2} maxLength={500} defaultValue={state.values?.note} />
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex items-start justify-end gap-2">
           <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Cancel
           </Button>
@@ -89,13 +91,23 @@ function VenueActionForm({
 }
 
 /** Suspend or restore a venue. Suspending hides it everywhere public and blocks new bookings. */
-export function VenueSuspendForm({ venueId, venueName, suspended }: { venueId: string; venueName: string; suspended: boolean }) {
+export function VenueSuspendForm({
+  venueId,
+  venueName,
+  suspended,
+  returnTo,
+}: {
+  venueId: string;
+  venueName: string;
+  suspended: boolean;
+  returnTo: string;
+}) {
   const [state, action] = useActionState<FormState, FormData>(setVenueSuspended, {});
   return (
     <VenueActionForm
       action={action}
       state={state}
-      fields={{ venue_id: venueId, suspended: suspended ? "false" : "true" }}
+      fields={{ venue_id: venueId, suspended: suspended ? "false" : "true", return_to: returnTo }}
       trigger={suspended ? "Restore venue" : "Suspend venue"}
       icon={suspended ? "check" : "pause"}
       variant="secondary"
@@ -115,7 +127,17 @@ export function VenueSuspendForm({ venueId, venueName, suspended }: { venueId: s
  * everywhere, upcoming bookings cancelled, past bookings kept for players'
  * history and stats.
  */
-export function VenueDeleteForm({ venueId, venueName, returnTo }: { venueId: string; venueName: string; returnTo: string }) {
+export function VenueDeleteForm({
+  venueId,
+  venueName,
+  returnTo,
+  upcoming,
+}: {
+  venueId: string;
+  venueName: string;
+  returnTo: string;
+  upcoming: number;
+}) {
   const [state, action] = useActionState<FormState, FormData>(deleteVenue, {});
   return (
     <VenueActionForm
@@ -126,7 +148,9 @@ export function VenueDeleteForm({ venueId, venueName, returnTo }: { venueId: str
       icon="trash"
       variant="danger-soft"
       title={`Delete ${venueName}?`}
-      warning="This can't be undone. Its upcoming bookings are cancelled and the players told. Past bookings stay in players' history and the stats."
+      warning={`This can't be undone. ${
+        upcoming ? `${upcoming} upcoming ${upcoming === 1 ? "booking is" : "bookings are"} cancelled and the players told.` : "It has no upcoming app bookings."
+      } Past bookings stay in players' history and the stats.`}
       pendingText="Deleting…"
       destructive
     />

@@ -17,8 +17,8 @@ export default function AddOwnerPage() {
             They set their own password, from an email or a claim link. Already registered? Find them under{" "}
             <Link href="/admin/users" className="text-primary hover:underline">
               Users
-            </Link>{" "}
-            and choose Make owner.
+            </Link>
+            , open View details and set Role to Owner.
           </>
         }
       />

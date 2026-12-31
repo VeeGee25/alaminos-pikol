@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 /** The instructions to paste into ChatGPT so it fills the venue's Reservations tab. */
 export function ChatGptPrompt({ prompt }: { prompt: string }) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   return (
     <div className="space-y-3">
       <textarea
@@ -19,13 +20,24 @@ export function ChatGptPrompt({ prompt }: { prompt: string }) {
       <Button
         variant="secondary"
         onClick={async () => {
-          await navigator.clipboard.writeText(prompt);
+          try {
+            await navigator.clipboard.writeText(prompt);
+          } catch {
+            setFailed(true);
+            return;
+          }
+          setFailed(false);
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
         }}
       >
         {copied ? "Copied" : "Copy prompt"}
       </Button>
+      {failed && (
+        <p role="alert" className="text-sm text-error">
+          Couldn&apos;t copy. Select the text above and copy it by hand.
+        </p>
+      )}
     </div>
   );
 }

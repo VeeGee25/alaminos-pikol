@@ -48,7 +48,7 @@ export function SheetSyncGuide({ audience, serviceEmail }: { audience: Audience;
             <Icon name="layers" className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-bold">How to sync your Google Sheet</span>
+            <span className="block font-bold">{audience === "owner" ? "How to sync your Google Sheet" : "How Google Sheet sync works"}</span>
             <span className="block text-sm text-muted">
               {audience === "owner"
                 ? "Keep your reservations in a spreadsheet and in the app, always in step."

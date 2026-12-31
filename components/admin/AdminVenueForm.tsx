@@ -8,7 +8,7 @@ import { createVenueForOwner } from "@/lib/admin/actions";
 
 export function AdminVenueForm({ owners, ownerId }: { owners: Array<{ id: string; label: string }>; ownerId: string }) {
   return (
-    <NewVenueForm submit={createVenueForOwner} note="The venue stays hidden until the owner publishes it.">
+    <NewVenueForm audience="admin" submit={createVenueForOwner} note="The venue stays hidden until the owner publishes it.">
       {(state) => (
         <div>
           <Label htmlFor="owner_id">Court owner</Label>

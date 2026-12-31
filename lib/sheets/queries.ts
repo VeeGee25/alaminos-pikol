@@ -12,8 +12,16 @@ export async function getSheetLink(venueId: string): Promise<SheetLinkView | nul
     .eq("venue_id", venueId)
     .maybeSingle();
   if (error) throw error;
+  if (!data) return null;
+  const upcoming = await supabase
+    .from("external_reservations")
+    .select("id, court:courts!inner(venue_id)", { count: "exact", head: true })
+    .eq("court.venue_id", venueId)
+    .gt("ends_at", new Date().toISOString());
+  if (upcoming.error) throw upcoming.error;
   return (
-    data && {
+    {
+      upcoming: upcoming.count ?? 0,
       spreadsheetId: data.spreadsheet_id,
       verified: data.status === "active",
       code: data.verification_code,

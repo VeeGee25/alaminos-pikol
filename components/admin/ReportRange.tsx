@@ -20,15 +20,18 @@ export function ReportRange({ period, date, from, to }: Pick<Report, "period" | 
   };
 
   const picker = (name: "date" | "from" | "to", label: string, value: string) => (
-    <Input
-      key={name}
-      type="date"
-      aria-label={label}
-      defaultValue={value}
-      className="w-auto text-sm"
-      // A half-typed year reads as year 2 or 20; wait for a real one.
-      onChange={(e) => e.target.value >= "2000" && apply({ [name]: e.target.value })}
-    />
+    <label key={name} className="flex items-center gap-2 text-sm text-muted">
+      {label}
+      <span className="block w-44">
+        <Input
+          type="date"
+          defaultValue={value}
+          className="text-sm text-text"
+          // A half-typed year reads as year 2 or 20; wait for a real one.
+          onChange={(e) => e.target.value >= "2000" && apply({ [name]: e.target.value })}
+        />
+      </span>
+    </label>
   );
 
   return (
@@ -44,9 +47,8 @@ export function ReportRange({ period, date, from, to }: Pick<Report, "period" | 
       </div>
       {period === "custom" ? (
         <>
-          {picker("from", "From date", from)}
-          <span className="text-sm text-muted">to</span>
-          {picker("to", "To date", to)}
+          {picker("from", "From", from)}
+          {picker("to", "To", to)}
         </>
       ) : (
         picker("date", `Any date in the ${period}`, date)

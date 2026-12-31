@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
+import { EmptyList } from "@/components/admin/EmptyList";
+import { ListToolbar } from "@/components/admin/ListToolbar";
 import { UserCard } from "@/components/admin/UserCard";
 import { Alert } from "@/components/ui/Alert";
-import { Button, LinkButton } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { Select } from "@/components/ui/Select";
 import { requireRole } from "@/lib/auth/guards";
 import { displayEmail, isPlaceholderEmail } from "@/lib/claims/placeholder";
 import { ADMIN_USERS_PAGE_SIZE, getAdminUsers, getAvatarUrls, getOwnerClaims, type AdminUserFilter } from "@/lib/admin/queries";
@@ -45,45 +43,50 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
   const sp = await searchParams;
   const filter = parseFilter(sp);
   const { users, total } = await getAdminUsers(filter);
-  const pages = Math.max(1, Math.ceil(total / ADMIN_USERS_PAGE_SIZE));
   const returnTo = pageHref(filter, filter.page);
   const [claims, avatars] = await Promise.all([getOwnerClaims(users.map((u) => u.id)), getAvatarUrls(users.map((u) => u.id))]);
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Users"
-        description="Suspended users can still browse but can't book, join Open Play or post reviews. Make someone an owner here only if they skipped the application; an owner with venues can't be made a player. Deleting an account erases their login and personal details for good; past bookings and reviews stay as “Deleted user”. Delete an owner's venues before their account."
-      />
+      <PageHeader title="Users" description="Open an account to see its history or change its role." />
+      <details className="max-w-prose text-sm">
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">What each action does</summary>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>Suspended users can still browse but can&apos;t book, join Open Play or post reviews.</li>
+          <li>Make someone an owner only if they skipped the application. An owner with venues can&apos;t be made a player.</li>
+          <li>Deleting erases their login and personal details for good. Past bookings and reviews stay as “Deleted user”.</li>
+          <li>Delete an owner&apos;s venues before their account.</li>
+        </ul>
+      </details>
       {one(sp.deleted) === "user" && <Alert tone="success">Account deleted.</Alert>}
 
-      <form method="get" action="/admin/users" className="grid gap-3 rounded-card border border-border bg-surface p-4 shadow-sm sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
-        <div>
-          <Label htmlFor="q">Search</Label>
-          <Input id="q" name="q" type="search" placeholder="Name, email or mobile" defaultValue={filter.search} />
-        </div>
-        <div>
-          <Label htmlFor="role">Role</Label>
-          <Select id="role" name="role" defaultValue={filter.role ?? ""}>
-            <option value="">Any role</option>
-            <option value="player">Players</option>
-            <option value="owner">Owners</option>
-            <option value="admin">Admins</option>
-          </Select>
-        </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" name="suspended" value="1" defaultChecked={filter.suspended === true} className="h-4 w-4" />
-          Suspended only
-        </label>
-        <Button type="submit">
-          Search
-        </Button>
-      </form>
+      <ListToolbar
+        path="/admin/users"
+        params={{ q: filter.search, role: filter.role ?? "", suspended: filter.suspended ? "1" : "" }}
+        filters={[
+          {
+            name: "role",
+            label: "Role",
+            icon: "user",
+            none: "",
+            options: [["", "Any role"], ["player", "Players"], ["owner", "Owners"], ["admin", "Admins"]],
+          },
+          { name: "suspended", label: "Status", icon: "pause", none: "", options: [["", "Any status"], ["1", "Suspended only"]] },
+        ]}
+        searchLabel="Search users"
+        placeholder="Name, email or mobile"
+        page={filter.page}
+        pageSize={ADMIN_USERS_PAGE_SIZE}
+        total={total}
+        noun={["user", "users"]}
+      />
 
-      <p className="text-sm text-muted" aria-live="polite">
-        {total === 0 ? "No users match." : `${total} ${total === 1 ? "user" : "users"}`}
-        {pages > 1 && ` · page ${filter.page} of ${pages}`}
-      </p>
+      {users.length === 0 && (
+        <EmptyList
+          text="No users match this search and these filters."
+          clearHref={filter.search || filter.role || filter.suspended || filter.page > 1 ? "/admin/users" : undefined}
+        />
+      )}
 
       {users.length > 0 && (
         <ul className="space-y-3">
@@ -111,22 +114,6 @@ async function AdminUsersContent({ searchParams }: PageProps<"/admin/users">) {
         </ul>
       )}
 
-      {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-          {filter.page > 1 ? (
-            <LinkButton href={pageHref(filter, filter.page - 1)} variant="secondary">
-              ← Newer
-            </LinkButton>
-          ) : (
-            <span />
-          )}
-          {filter.page < pages && (
-            <LinkButton href={pageHref(filter, filter.page + 1)} variant="secondary">
-              Older →
-            </LinkButton>
-          )}
-        </nav>
-      )}
     </div>
   );
 }

@@ -25,6 +25,8 @@ export interface SheetLinkView {
   code: string;
   lastSyncedAt: string | null;
   lastError: string | null;
+  /** Sheet reservations still to come. */
+  upcoming: number;
 }
 
 type Action = (prev: SheetFormState, fd: FormData) => Promise<SheetFormState>;
@@ -38,6 +40,8 @@ function ActionForm({
   variant,
   children,
   onResult,
+  confirm,
+  disabled,
 }: {
   action: Action;
   venueId: string;
@@ -46,6 +50,9 @@ function ActionForm({
   variant?: "secondary" | "danger";
   children?: ReactNode;
   onResult?: (state: SheetFormState) => ReactNode;
+  /** The question to ask before running, if this submission needs one. */
+  confirm?: (data: FormData) => string | null;
+  disabled?: boolean;
 }) {
   const [state, run, pending] = useActionState<SheetFormState, FormData>(action, {});
 
@@ -53,6 +60,8 @@ function ActionForm({
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const question = confirm?.(data);
+    if (question && !window.confirm(question)) return;
     startTransition(() => run(data));
   }
 
@@ -61,7 +70,7 @@ function ActionForm({
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       {children}
-      <Button type="submit" variant={variant} disabled={pending}>
+      <Button type="submit" variant={variant} disabled={pending || disabled}>
         {pending ? busy : label}
       </Button>
       {!pending && onResult?.(state)}
@@ -89,11 +98,17 @@ function SheetLinkField() {
 function ImportPanel({ venueId }: { venueId: string }) {
   // Re-checking after an import replaces the old preview.
   const [imported, setImported] = useState(0);
+  // Import stays off until a check has shown there is something to import.
+  const [ready, setReady] = useState(0);
   return (
     <div className="space-y-4">
       <ActionForm
         key={imported}
-        action={previewImport}
+        action={async (prev, fd) => {
+          const result = await previewImport(prev, fd);
+          setReady(result.preview?.counts.new ?? 0);
+          return result;
+        }}
         venueId={venueId}
         label="Check the sheet"
         busy="Reading…"
@@ -121,11 +136,15 @@ function ImportPanel({ venueId }: { venueId: string }) {
       <ActionForm
         action={async (prev, fd) => {
           const result = await runImport(prev, fd);
-          if (result.message) setImported((n) => n + 1);
+          if (result.message) {
+            setImported((n) => n + 1);
+            setReady(0);
+          }
           return result;
         }}
         venueId={venueId}
-        label="Import reservations"
+        label={ready ? `Import ${ready} ${ready === 1 ? "reservation" : "reservations"}` : "Import reservations"}
+        disabled={!ready}
         busy="Importing…"
       />
     </div>
@@ -137,12 +156,14 @@ export function SheetSync({
   link,
   serviceEmail,
   helperEmail,
+  audience = "owner",
 }: {
   venueId: string;
   link: SheetLinkView | null;
   serviceEmail: string;
   /** Where to also share the sheet if the owner wants us to fill it in for them. */
   helperEmail?: string;
+  audience?: "owner" | "admin";
 }) {
   const share = (
     <>
@@ -172,7 +193,7 @@ export function SheetSync({
       href={`https://docs.google.com/spreadsheets/d/${link.spreadsheetId}`}
       target="_blank"
       rel="noreferrer"
-      className="font-medium text-primary hover:underline"
+      className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
     >
       Open the sheet ↗
     </a>
@@ -186,7 +207,7 @@ export function SheetSync({
           {link.lastError && <Alert tone="error">{link.lastError}</Alert>}
           <p className="text-sm text-muted">
             In the <b>Reservations</b> tab, add one reservation per row: Date, Start, End, Court, Name and Notes. Changes reach the
-            app within about 5 minutes. Cancel app bookings here in the app, not in the sheet. Signed-in players see each name on
+            app within about 5 minutes. {audience === "admin" ? "App bookings are cancelled in the app, not in the sheet." : "Cancel app bookings here in the app, not in the sheet."} Signed-in players see each name on
             the court calendar as you wrote it.
             {link.lastSyncedAt && <> Last synced {formatManila(link.lastSyncedAt, "MMM d, h:mm a")}.</>}
           </p>
@@ -208,9 +229,20 @@ export function SheetSync({
       )}
 
       <details className="text-sm">
-        <summary className="cursor-pointer font-medium text-muted">Disconnect this sheet</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-muted">Disconnect this sheet</summary>
         <div className="mt-3">
-          <ActionForm action={disconnectSheet} venueId={venueId} label="Disconnect" busy="Disconnecting…" variant="danger">
+          <ActionForm
+            action={disconnectSheet}
+            venueId={venueId}
+            label="Disconnect"
+            busy="Disconnecting…"
+            variant="danger"
+            confirm={(data) =>
+              data.get("remove") === "on"
+                ? `Disconnect and remove the reservations imported from this sheet? ${link.upcoming} upcoming ${link.upcoming === 1 ? "reservation" : "reservations"} came from the sheet, and removed hours become bookable again.`
+                : "Disconnect this sheet? Reservations stay, but stop syncing."
+            }
+          >
             {link.verified && <Checkbox name="remove" label="Also remove the reservations imported from it" />}
           </ActionForm>
         </div>

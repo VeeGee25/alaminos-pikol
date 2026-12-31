@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
@@ -28,6 +28,12 @@ function listHref(path: string, params: ListParams, filters: ListFilter[], page 
 
 const arrow = "grid h-11 w-11 place-items-center rounded-xl border border-border bg-surface";
 
+/** A calendar-day filter in the toolbar. */
+export interface ListDate {
+  name: string;
+  label: string;
+}
+
 /** Search and dropdown filters (applied as they change) with the page controls, for admin lists. */
 export function ListToolbar({
   path,
@@ -39,6 +45,7 @@ export function ListToolbar({
   pageSize,
   total,
   noun,
+  date,
 }: {
   path: string;
   /** The current search (`q`) and filter values. */
@@ -50,8 +57,10 @@ export function ListToolbar({
   pageSize: number;
   total: number;
   noun: [one: string, many: string];
+  date?: ListDate;
 }) {
   const router = useRouter();
+  const [loading, startLoading] = useTransition();
   const search = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -64,7 +73,7 @@ export function ListToolbar({
   const apply = (change: ListParams) => {
     clearTimeout(timer.current);
     const next = { ...params, q: search.current?.value.trim() ?? "", ...change };
-    router.replace(listHref(path, next, filters), { scroll: false });
+    startLoading(() => router.replace(listHref(path, next, filters), { scroll: false }));
   };
 
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -115,9 +124,22 @@ export function ListToolbar({
           </Select>
         </div>
       ))}
+      {date && (
+        <label className="flex min-h-11 items-center gap-2 text-sm text-muted">
+          {date.label}
+          <input
+            key={params[date.name]}
+            type="date"
+            defaultValue={params[date.name]}
+            // A half-typed year reads as year 2 or 20; wait for a real one.
+            onChange={(e) => (e.target.value === "" || e.target.value >= "2000") && apply({ [date.name]: e.target.value })}
+            className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-text"
+          />
+        </label>
+      )}
       <div className="ml-auto flex items-center gap-2">
-        <p className="text-sm text-muted tabular-nums">
-          {first}–{last} of {total} {noun[total === 1 ? 0 : 1]}
+        <p role="status" className="text-sm text-muted tabular-nums">
+          {loading ? "Loading…" : `${first}–${last} of ${total} ${noun[total === 1 ? 0 : 1]}`}
         </p>
         {pageLink(page - 1, "chevronLeft", "Previous page", page > 1)}
         {pageLink(page + 1, "chevronRight", "Next page", last < total)}

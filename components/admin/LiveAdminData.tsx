@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 /** Published for Realtime by the admin_realtime migration. */
 const TABLES = ["profiles", "venues", "courts", "reviews", "owner_applications", "problem_reports"];
 const EVERY_MS = 15_000;
+/** With Realtime connected the timer is only a safety net. */
+const LIVE_EVERY_MS = 60_000;
 
 /**
  * Keeps the admin pages current. Changes arrive over Realtime (bookings on their
@@ -22,6 +24,7 @@ export function LiveAdminData() {
     let cancelled = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let pending: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
 
     const scheduleRefresh = () => {
       clearTimeout(pending);
@@ -31,6 +34,7 @@ export function LiveAdminData() {
       if (document.visibilityState === "visible") router.refresh();
     };
 
+    timer = setInterval(refreshIfVisible, EVERY_MS);
     supabase.auth.getSession().then(({ data }) => {
       if (cancelled || !data.session) return;
       supabase.realtime.setAuth(data.session.access_token);
@@ -38,10 +42,12 @@ export function LiveAdminData() {
       for (const table of TABLES) {
         live.on("postgres_changes", { event: "*", schema: "public", table }, scheduleRefresh);
       }
-      channel = live.subscribe();
+      channel = live.subscribe((status) => {
+        clearInterval(timer);
+        timer = setInterval(refreshIfVisible, status === "SUBSCRIBED" ? LIVE_EVERY_MS : EVERY_MS);
+      });
     });
 
-    const timer = setInterval(refreshIfVisible, EVERY_MS);
     document.addEventListener("visibilitychange", refreshIfVisible);
     return () => {
       cancelled = true;

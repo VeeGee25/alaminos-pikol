@@ -120,7 +120,7 @@ export async function getOwnerClaims(userIds: string[]): Promise<Map<string, { a
 // Venues
 // ---------------------------------------------------------------------------
 
-export type AdminVenueFilter = "all" | "live" | "unpublished" | "suspended";
+export type AdminVenueFilter = "all" | "live" | "unpublished" | "suspended" | "sheet";
 
 export interface AdminVenue {
   id: string;
@@ -133,6 +133,7 @@ export interface AdminVenue {
   owner: { id: string; full_name: string | null; mobile_number: string | null } | null;
   court_count: number;
   active_court_count: number;
+  sheet_error: boolean;
 }
 
 export async function getAdminVenues(filter: AdminVenueFilter): Promise<AdminVenue[]> {
@@ -140,7 +141,7 @@ export async function getAdminVenues(filter: AdminVenueFilter): Promise<AdminVen
   let query = supabase
     .from("venues")
     .select(
-      "id, name, slug, barangay, is_published, is_suspended, created_at, owner:profiles!venues_owner_id_fkey(id, full_name, mobile_number), courts(id, is_active)",
+      "id, name, slug, barangay, is_published, is_suspended, created_at, owner:profiles!venues_owner_id_fkey(id, full_name, mobile_number), courts(id, is_active), sheet_links(last_error)",
     )
     .is("deleted_at", null)
     .order("name")
@@ -150,11 +151,29 @@ export async function getAdminVenues(filter: AdminVenueFilter): Promise<AdminVen
   else if (filter === "suspended") query = query.eq("is_suspended", true);
   const { data, error } = await query;
   if (error) throw error;
-  return data.map(({ courts, ...v }) => ({
+  const rows = data.map(({ courts, sheet_links, ...v }) => ({
     ...v,
+    sheet_error: [sheet_links].flat().some((l) => l?.last_error),
     court_count: courts.length,
     active_court_count: courts.filter((c) => c.is_active).length,
   }));
+  return filter === "sheet" ? rows.filter((v) => v.sheet_error) : rows;
+}
+
+/** How many app bookings deleting each venue would cancel. */
+export async function getUpcomingCounts(venueIds: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (venueIds.length === 0) return counts;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("court:courts!inner(venue_id)")
+    .in("court.venue_id", venueIds)
+    .in("status", LIVE_STATUSES)
+    .gt("starts_at", new Date().toISOString());
+  if (error) throw error;
+  for (const b of data) counts.set(b.court.venue_id, (counts.get(b.court.venue_id) ?? 0) + 1);
+  return counts;
 }
 
 // ---------------------------------------------------------------------------

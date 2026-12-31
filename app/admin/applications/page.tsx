@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/auth/RoleGate";
+import { NewClaimLink } from "@/components/admin/NewClaimLink";
 import { ReviewForm } from "@/components/admin/ReviewForm";
+import { displayEmail, isPlaceholderEmail } from "@/lib/claims/placeholder";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
@@ -14,7 +17,7 @@ import { PageHeader } from "@/components/owner/PageHeader";
 import { EditorSection } from "@/components/owner/EditorSection";
 import { Icon } from "@/components/layout/Icon";
 
-export const metadata: Metadata = { title: "Owner applications" };
+export const metadata: Metadata = { title: "Court owners · Admin" };
 
 const STATUS = {
   pending: { tone: "warning", label: "Pending" },
@@ -39,7 +42,7 @@ function ApplicationCard({ a }: { a: ApplicationWithApplicant }) {
         <div>
           <dt className="text-xs text-muted">Contact number</dt>
           <dd>
-            <a href={`tel:${a.contact_number}`} className="text-primary hover:underline">
+            <a href={`tel:${a.contact_number}`} className="inline-flex min-h-11 items-center text-primary hover:underline">
               {a.contact_number}
             </a>
           </dd>
@@ -52,7 +55,7 @@ function ApplicationCard({ a }: { a: ApplicationWithApplicant }) {
           <dt className="text-xs text-muted">Document</dt>
           <dd>
             {a.documentUrl ? (
-              <a href={a.documentUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+              <a href={a.documentUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-primary hover:underline">
                 Open document ↗
               </a>
             ) : (
@@ -67,29 +70,43 @@ function ApplicationCard({ a }: { a: ApplicationWithApplicant }) {
           </div>
         )}
       </dl>
-      {a.status === "pending" && <ReviewForm id={a.id} />}
+      {a.status === "pending" && <ReviewForm id={a.id} business={a.business_name} />}
     </Card>
   );
 }
 
-function OwnerRow({ o, invited }: { o: AdminUser; invited: boolean }) {
-  const tone = o.is_suspended ? "error" : invited ? "warning" : "success";
-  const label = o.is_suspended ? "Suspended" : invited ? "Invited" : "Active";
+function OwnerRow({ o, claim }: { o: AdminUser; claim?: { active: boolean } }) {
+  const tone = o.is_suspended ? "error" : claim ? "warning" : "success";
+  const label = o.is_suspended ? "Suspended" : claim ? "Invited" : "Active";
+  // The Users search matches name, email or mobile; a placeholder address is none of those.
+  const find = isPlaceholderEmail(o.email) ? o.mobile_number || o.full_name || "" : (o.email ?? "");
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3">
-      <div className="min-w-0">
-        <p className="font-semibold">{o.full_name || o.email}</p>
-        <p className="truncate text-sm text-muted">
-          {o.email}
-          {o.mobile_number ? ` · ${o.mobile_number}` : ""}
-        </p>
+    <li className="space-y-3 rounded-xl border border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href={`/admin/users?q=${encodeURIComponent(find)}`} className="group flex min-h-11 min-w-0 flex-col justify-center">
+          <span className="break-words font-semibold text-primary group-hover:underline">{o.full_name || displayEmail(o.email)}</span>
+          <span className="break-all text-sm text-muted">{displayEmail(o.email)}</span>
+        </Link>
+        <div className="flex items-center gap-3 text-sm text-muted">
+          <span>
+            {o.venue_count} {Number(o.venue_count) === 1 ? "venue" : "venues"}
+          </span>
+          <Badge tone={tone}>{label}</Badge>
+        </div>
       </div>
-      <div className="flex items-center gap-3 text-sm text-muted">
-        <span>
-          {o.venue_count} {o.venue_count === 1 ? "venue" : "venues"}
-        </span>
-        <Badge tone={tone}>{label}</Badge>
-      </div>
+      {!o.is_suspended && (
+        <div className="flex flex-wrap items-start gap-2">
+          {o.mobile_number && (
+            <LinkButton external href={`tel:${o.mobile_number}`} variant="secondary">
+              Call {o.mobile_number}
+            </LinkButton>
+          )}
+          <LinkButton href={`/admin/venues/new?owner=${o.id}`} variant="secondary">
+            Add venue
+          </LinkButton>
+          {claim && <NewClaimLink userId={o.id} replaces={claim.active} />}
+        </div>
+      )}
     </li>
   );
 }
@@ -109,7 +126,7 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Owner applications"
+        title="Court owners"
         description="Review who wants to list courts, and invite owners yourself."
         actions={
           <LinkButton href="/admin/owners/new">
@@ -120,6 +137,8 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
       />
       {done === "approved" && <Alert tone="success">Approved. They can now list venues.</Alert>}
       {done === "rejected" && <Alert tone="success">Rejected. The applicant will see your note.</Alert>}
+      {apps.length >= 200 && <p className="text-sm text-muted">Showing the first 200 applications.</p>}
+      {owners.length >= 200 && <p className="text-sm text-muted">Showing the newest 200 court owners. Find older ones under Users.</p>}
       <EditorSection id="pending" icon="clock" title={`Waiting for review (${pending.length})`}>
         {pending.length === 0 ? (
           <p className="text-sm text-muted">No pending applications.</p>
@@ -133,9 +152,9 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
         ) : (
           <div className="space-y-5">
             {[
-              { title: "Active", list: active, invited: false },
-              { title: "Invited, not yet claimed", list: invited, invited: true },
-              { title: "Suspended", list: suspended, invited: false },
+              { title: "Active", list: active },
+              { title: "Invited, not yet claimed", list: invited },
+              { title: "Suspended", list: suspended },
             ]
               .filter((g) => g.list.length > 0)
               .map((g) => (
@@ -145,7 +164,7 @@ async function AdminApplicationsPageContent({ searchParams }: PageProps<"/admin/
                   </h3>
                   <ul className="space-y-2">
                     {g.list.map((o) => (
-                      <OwnerRow key={o.id} o={o} invited={g.invited} />
+                      <OwnerRow key={o.id} o={o} claim={claims.get(o.id)} />
                     ))}
                   </ul>
                 </div>

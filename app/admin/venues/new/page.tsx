@@ -34,6 +34,7 @@ async function AddVenueContent({ searchParams }: PageProps<"/admin/venues/new">)
         </Card>
       ) : (
         <EditorSection id="new-venue" icon="store" title="Venue details">
+          {users.length >= 200 && <p className="text-sm text-muted">The list shows the newest 200 owners.</p>}
           <AdminVenueForm key={ownerId} owners={owners} ownerId={ownerId} />
         </EditorSection>
       )}

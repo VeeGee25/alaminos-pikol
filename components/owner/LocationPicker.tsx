@@ -27,11 +27,13 @@ export function LocationPicker({
   defaultLng,
   error,
   required = false,
+  audience = "owner",
 }: {
   defaultLat?: string | number | null;
   defaultLng?: string | number | null;
   error?: string;
   required?: boolean;
+  audience?: "owner" | "admin";
 }) {
   const lat0 = coord(defaultLat);
   const lng0 = coord(defaultLng);
@@ -66,16 +68,17 @@ export function LocationPicker({
       </legend>
       <input type="hidden" name="lat" value={point ? point.lat.toFixed(6) : ""} />
       <input type="hidden" name="lng" value={point ? point.lng.toFixed(6) : ""} />
-      <p className="text-xs text-muted">
-        Tap the map to drop the pin on your courts, then drag it to fine-tune. Standing at the courts? Use your current
-        location. Players see this pin on the court map and use it for directions.
+      <p className="max-w-prose text-xs text-muted">
+        Tap the map to drop the pin on {audience === "admin" ? "the venue" : "your courts"}, then drag it to fine-tune.{" "}
+        {audience === "owner" && "Standing at the courts? Use your current location. "}Players see this pin on the court map
+        and use it for directions.
       </p>
       <div className="h-72 overflow-hidden rounded-card border border-border">
         <LeafletMap value={point} onPick={setPoint} className="h-full" label="Pick the venue location" />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" onClick={useMyLocation} disabled={locating}>
-          {locating ? "Locating…" : "Use my current location"}
+          {locating ? "Locating…" : audience === "admin" ? "I'm at the venue: use my location" : "Use my current location"}
         </Button>
         {point && (
           <>

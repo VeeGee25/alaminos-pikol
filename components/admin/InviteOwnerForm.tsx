@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ClaimLink } from "@/components/admin/ClaimLink";
 import { LinkButton } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -14,11 +14,19 @@ export function InviteOwnerForm() {
   const [result, action] = useActionState<ClaimLinkState, FormData>(inviteCourtOwner, {});
   const [state, check] = useLiveErrors(ownerInviteSchema, result);
   const v = state.values ?? {};
+  const [sent, setSent] = useState(false);
   if (state.claim) {
     return (
       <div className="space-y-4">
-        <ClaimLink url={state.claim.url} />
-        <LinkButton href={`/admin/venues/new?owner=${state.claim.userId}`}>Add their venue</LinkButton>
+        <ClaimLink url={state.claim.url} onSent={() => setSent(true)} />
+        <LinkButton
+          href={`/admin/venues/new?owner=${state.claim.userId}`}
+          onClick={(e) => {
+            if (!sent && !window.confirm("You haven't copied the link. It can't be shown again. Leave anyway?")) e.preventDefault();
+          }}
+        >
+          Add their venue
+        </LinkButton>
       </div>
     );
   }

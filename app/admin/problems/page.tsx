@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { PageHeader } from "@/components/owner/PageHeader";
 import { DeleteReportForm } from "@/components/reports/DeleteReportForm";
+import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { setReportResolved } from "@/lib/admin/actions";
@@ -18,7 +19,8 @@ export const metadata: Metadata = { title: "Problems · Admin" };
 async function ProblemsContent({ searchParams }: PageProps<"/admin/problems">) {
   await requireRole("admin", "/admin/problems");
   after(purgeOldScreenshots);
-  const resolved = (await searchParams).filter === "resolved";
+  const { filter, done, report } = await searchParams;
+  const resolved = filter === "resolved";
   const reports = await getProblemReports(resolved);
 
   return (
@@ -35,6 +37,22 @@ async function ProblemsContent({ searchParams }: PageProps<"/admin/problems">) {
           { href: "/admin/problems?filter=resolved", label: "Resolved", icon: "check", active: resolved },
         ]}
       />
+
+      {done === "failed" && <Alert tone="error">That didn&apos;t save. Please try again.</Alert>}
+      {done === "deleted" && <Alert tone="success">Report deleted.</Alert>}
+      {(done === "resolved" || done === "reopened") && typeof report === "string" && (
+        <Alert tone="success">
+          <form action={setReportResolved} className="flex flex-wrap items-center gap-3">
+            {done === "resolved" ? "Marked resolved." : "Reopened."}
+            <input type="hidden" name="id" value={report} />
+            <input type="hidden" name="resolved" value={done === "resolved" ? "false" : "true"} />
+            <SubmitButton variant="secondary" pendingText="Undoing…">
+              Undo
+            </SubmitButton>
+          </form>
+        </Alert>
+      )}
+      {reports.length >= 100 && <p className="text-sm text-muted">Showing the newest 100 reports.</p>}
 
       {reports.length === 0 ? (
         <Card className="text-center text-sm text-muted">{resolved ? "Nothing resolved yet." : "No new reports."}</Card>

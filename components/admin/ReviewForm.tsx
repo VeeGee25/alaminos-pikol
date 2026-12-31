@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { reviewOwnerApplication } from "@/lib/admin/actions";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +11,8 @@ import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 const noteSchema = reviewNoteSchema.pick({ note: true });
 
-export function ReviewForm({ id }: { id: string }) {
+export function ReviewForm({ id, business }: { id: string; business: string }) {
+  const [decision, setDecision] = useState<"approve" | "reject">("approve");
   const [result, action, pending] = useActionState<FormState, FormData>(reviewOwnerApplication, {});
   const [state, check] = useLiveErrors(noteSchema, result);
   return (
@@ -28,11 +29,27 @@ export function ReviewForm({ id }: { id: string }) {
         errors={state.fieldErrors?.note}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="decision" value="approve" disabled={pending}>
-          Approve
+        <Button
+          type="submit"
+          name="decision"
+          value="approve"
+          disabled={pending}
+          onClick={(e) => {
+            if (!window.confirm(`Approve ${business}? They become a court owner and can list venues.`)) e.preventDefault();
+            else setDecision("approve");
+          }}
+        >
+          {pending && decision === "approve" ? "Approving…" : "Approve"}
         </Button>
-        <Button type="submit" name="decision" value="reject" variant="secondary" disabled={pending}>
-          Reject
+        <Button
+          type="submit"
+          name="decision"
+          value="reject"
+          variant="secondary"
+          disabled={pending}
+          onClick={() => setDecision("reject")}
+        >
+          {pending && decision === "reject" ? "Rejecting…" : "Reject"}
         </Button>
       </div>
     </form>

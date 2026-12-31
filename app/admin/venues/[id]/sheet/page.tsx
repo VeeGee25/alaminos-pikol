@@ -40,9 +40,9 @@ async function AdminSheetContent({ params }: PageProps<"/admin/venues/[id]/sheet
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <PageHeader
-        title={`Google Sheet · ${venue.name}`}
+        title={<span className="text-balance">Google Sheet · {venue.name}</span>}
         description={venue.owner?.full_name ? `Owner: ${venue.owner.full_name}` : undefined}
-        back={{ href: "/admin/venues", label: "Venues" }}
+        back={{ href: `/admin/venues/${venue.id}`, label: venue.name }}
       />
       {!account ? (
         <Alert tone="error">Google Sheets isn&apos;t set up on this site yet (GOOGLE_SERVICE_ACCOUNT_KEY).</Alert>
@@ -50,13 +50,13 @@ async function AdminSheetContent({ params }: PageProps<"/admin/venues/[id]/sheet
         <>
           <EditorSection id="connect" icon="layers" title="1. Connect the owner's sheet" description="The app and the sheet stay in step both ways once it's connected.">
             <div className="space-y-3">
-              <p className="text-sm">
+              <p className="max-w-prose text-sm">
                 Ask the owner to share their sheet as an <b>Editor</b> with both{" "}
                 <CopyEmail email={account.client_email} /> (the app) and{" "}
                 <CopyEmail email={ADMIN_SHEET_EMAIL} /> (so ChatGPT can fill it in). Then paste their link
                 here.
               </p>
-              <SheetSync venueId={venue.id} link={link} serviceEmail={account.client_email} />
+              <SheetSync venueId={venue.id} link={link} serviceEmail={account.client_email} audience="admin" />
             </div>
           </EditorSection>
 
@@ -68,7 +68,7 @@ async function AdminSheetContent({ params }: PageProps<"/admin/venues/[id]/sheet
               description="Paste this into ChatGPT with your Google connection on. When it's done, the app picks the rows up on its own."
             >
               <ChatGptPrompt prompt={chatGptPrompt(sheetUrl, courts)} />
-              <p className="mt-3 text-sm text-muted">
+              <p className="mt-3 max-w-prose text-sm text-muted">
                 The app checks the sheet within seconds of an edit (or within 5 minutes at worst). Rows that clash or can&apos;t be
                 read show in the Status column. Press <b>Sync now</b> above to check straight away.
               </p>

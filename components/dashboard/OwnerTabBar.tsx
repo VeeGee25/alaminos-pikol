@@ -11,7 +11,7 @@ import type { NavItem } from "./DashboardNav";
 
 const tab = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium";
 
-/** Phone navigation for owners: the four daily pages, and the rest under More. */
+/** Phone navigation for the dashboards: the four daily pages, and the rest under More. */
 export function OwnerTabBar({ label, main, more }: { label: string; main: NavItem[]; more: NavItem[] }) {
   const pathname = usePathname();
   const pending = usePendingCount();
@@ -32,7 +32,7 @@ export function OwnerTabBar({ label, main, more }: { label: string; main: NavIte
       {open && (
         <>
           <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setOpenOn(null)} className="fixed inset-0 -z-10 bg-text/30" />
-          <ul id="owner-more" className="absolute inset-x-2 bottom-full mb-2 grid grid-cols-2 gap-1 rounded-card border border-border bg-surface p-2 shadow-lg">
+          <ul id="dashboard-more" className="absolute inset-x-2 bottom-full mb-2 grid grid-cols-2 gap-1 rounded-card border border-border bg-surface p-2 shadow-lg">
             {more.map((item) => {
               const active = isActivePath(pathname, item.href, item.also, item.exact);
               return (
@@ -45,6 +45,7 @@ export function OwnerTabBar({ label, main, more }: { label: string; main: NavIte
                   >
                     <Icon name={item.icon} />
                     {item.label}
+                    {item.badge && <span className="ml-auto">{item.badge}</span>}
                   </Link>
                 </li>
               );
@@ -61,6 +62,7 @@ export function OwnerTabBar({ label, main, more }: { label: string; main: NavIte
               <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(tab, active ? "text-primary" : "text-muted")}>
                 <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", active && "bg-primary-light")}>
                   <Icon name={item.icon} />
+                  {item.badge && <span className="absolute -top-1 right-0">{item.badge}</span>}
                   {badge > 0 && (
                     <span aria-hidden="true" className="absolute -top-1 right-0 min-w-5 rounded-full bg-error px-1 text-center text-xs font-bold leading-5 text-on-primary">
                       {badge}
@@ -77,7 +79,7 @@ export function OwnerTabBar({ label, main, more }: { label: string; main: NavIte
           <button
             type="button"
             aria-expanded={open}
-            aria-controls="owner-more"
+            aria-controls="dashboard-more"
             onClick={() => setOpenOn(open ? null : pathname)}
             className={cn(tab, moreActive || open ? "text-primary" : "text-muted")}
           >
