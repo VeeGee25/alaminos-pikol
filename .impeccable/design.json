@@ -1,0 +1,655 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T05:37:28.697Z",
+  "title": "Design System: Alaminos Pikol",
+  "extensions": {
+    "colorMeta": {
+      "court-green": {
+        "role": "primary",
+        "displayName": "Court Green",
+        "canonical": "#1f6b45",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 157.3)",
+          "oklch(26.0% 0.067 157.3)",
+          "oklch(37.0% 0.096 157.3)",
+          "oklch(48.0% 0.096 157.3)",
+          "oklch(60.0% 0.096 157.3)",
+          "oklch(72.0% 0.096 157.3)",
+          "oklch(84.0% 0.067 157.3)",
+          "oklch(95.0% 0.034 157.3)"
+        ]
+      },
+      "court-green-hover": {
+        "role": "primary",
+        "displayName": "Court Green Hover",
+        "canonical": "#175536",
+        "tonalRamp": [
+          "oklch(15.0% 0.029 157.3)",
+          "oklch(26.0% 0.057 157.3)",
+          "oklch(37.0% 0.082 157.3)",
+          "oklch(48.0% 0.082 157.3)",
+          "oklch(60.0% 0.082 157.3)",
+          "oklch(72.0% 0.082 157.3)",
+          "oklch(84.0% 0.057 157.3)",
+          "oklch(95.0% 0.029 157.3)"
+        ]
+      },
+      "court-green-light": {
+        "role": "primary",
+        "displayName": "Court Green Light",
+        "canonical": "#dcefe3",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 158.2)",
+          "oklch(26.0% 0.018 158.2)",
+          "oklch(37.0% 0.026 158.2)",
+          "oklch(48.0% 0.026 158.2)",
+          "oklch(60.0% 0.026 158.2)",
+          "oklch(72.0% 0.026 158.2)",
+          "oklch(84.0% 0.018 158.2)",
+          "oklch(95.0% 0.009 158.2)"
+        ]
+      },
+      "court-green-dark": {
+        "role": "primary",
+        "displayName": "Court Green Dark",
+        "canonical": "#143f2a",
+        "tonalRamp": [
+          "oklch(15.0% 0.021 159.0)",
+          "oklch(26.0% 0.043 159.0)",
+          "oklch(37.0% 0.061 159.0)",
+          "oklch(48.0% 0.061 159.0)",
+          "oklch(60.0% 0.061 159.0)",
+          "oklch(72.0% 0.061 159.0)",
+          "oklch(84.0% 0.043 159.0)",
+          "oklch(95.0% 0.021 159.0)"
+        ]
+      },
+      "court-green-deep": {
+        "role": "primary",
+        "displayName": "Court Green Deep",
+        "canonical": "#0f3221",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 159.3)",
+          "oklch(26.0% 0.036 159.3)",
+          "oklch(37.0% 0.051 159.3)",
+          "oklch(48.0% 0.051 159.3)",
+          "oklch(60.0% 0.051 159.3)",
+          "oklch(72.0% 0.051 159.3)",
+          "oklch(84.0% 0.036 159.3)",
+          "oklch(95.0% 0.018 159.3)"
+        ]
+      },
+      "on-court-green": {
+        "role": "primary",
+        "displayName": "On Court Green",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "pickle-accent": {
+        "role": "secondary",
+        "displayName": "Pickle Accent",
+        "canonical": "#c9d94b",
+        "tonalRamp": [
+          "oklch(15.0% 0.057 115.5)",
+          "oklch(26.0% 0.114 115.5)",
+          "oklch(37.0% 0.163 115.5)",
+          "oklch(48.0% 0.163 115.5)",
+          "oklch(60.0% 0.163 115.5)",
+          "oklch(72.0% 0.163 115.5)",
+          "oklch(84.0% 0.114 115.5)",
+          "oklch(95.0% 0.057 115.5)"
+        ]
+      },
+      "on-pickle-accent": {
+        "role": "secondary",
+        "displayName": "On Pickle Accent",
+        "canonical": "#1c2421",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 170.5)",
+          "oklch(26.0% 0.009 170.5)",
+          "oklch(37.0% 0.013 170.5)",
+          "oklch(48.0% 0.013 170.5)",
+          "oklch(60.0% 0.013 170.5)",
+          "oklch(72.0% 0.013 170.5)",
+          "oklch(84.0% 0.009 170.5)",
+          "oklch(95.0% 0.004 170.5)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#faf6ec",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 88.7)",
+          "oklch(26.0% 0.010 88.7)",
+          "oklch(37.0% 0.014 88.7)",
+          "oklch(48.0% 0.014 88.7)",
+          "oklch(60.0% 0.014 88.7)",
+          "oklch(72.0% 0.014 88.7)",
+          "oklch(84.0% 0.010 88.7)",
+          "oklch(95.0% 0.005 88.7)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fffdf7",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 91.5)",
+          "oklch(26.0% 0.006 91.5)",
+          "oklch(37.0% 0.008 91.5)",
+          "oklch(48.0% 0.008 91.5)",
+          "oklch(60.0% 0.008 91.5)",
+          "oklch(72.0% 0.008 91.5)",
+          "oklch(84.0% 0.006 91.5)",
+          "oklch(95.0% 0.003 91.5)"
+        ]
+      },
+      "sand-line": {
+        "role": "neutral",
+        "displayName": "Sand Line",
+        "canonical": "#e8e1cf",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 89.2)",
+          "oklch(26.0% 0.018 89.2)",
+          "oklch(37.0% 0.025 89.2)",
+          "oklch(48.0% 0.025 89.2)",
+          "oklch(60.0% 0.025 89.2)",
+          "oklch(72.0% 0.025 89.2)",
+          "oklch(84.0% 0.018 89.2)",
+          "oklch(95.0% 0.009 89.2)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1c2421",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 170.5)",
+          "oklch(26.0% 0.009 170.5)",
+          "oklch(37.0% 0.013 170.5)",
+          "oklch(48.0% 0.013 170.5)",
+          "oklch(60.0% 0.013 170.5)",
+          "oklch(72.0% 0.013 170.5)",
+          "oklch(84.0% 0.009 170.5)",
+          "oklch(95.0% 0.004 170.5)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#5f6b64",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 160.2)",
+          "oklch(26.0% 0.013 160.2)",
+          "oklch(37.0% 0.018 160.2)",
+          "oklch(48.0% 0.018 160.2)",
+          "oklch(60.0% 0.018 160.2)",
+          "oklch(72.0% 0.018 160.2)",
+          "oklch(84.0% 0.013 160.2)",
+          "oklch(95.0% 0.006 160.2)"
+        ]
+      },
+      "dashboard-ground": {
+        "role": "neutral",
+        "displayName": "Dashboard Ground",
+        "canonical": "#f8faf8",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 145.5)",
+          "oklch(26.0% 0.002 145.5)",
+          "oklch(37.0% 0.003 145.5)",
+          "oklch(48.0% 0.003 145.5)",
+          "oklch(60.0% 0.003 145.5)",
+          "oklch(72.0% 0.003 145.5)",
+          "oklch(84.0% 0.002 145.5)",
+          "oklch(95.0% 0.001 145.5)"
+        ]
+      },
+      "dashboard-surface": {
+        "role": "neutral",
+        "displayName": "Dashboard Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "dashboard-line": {
+        "role": "neutral",
+        "displayName": "Dashboard Line",
+        "canonical": "#e5ebe6",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 150.7)",
+          "oklch(26.0% 0.006 150.7)",
+          "oklch(37.0% 0.009 150.7)",
+          "oklch(48.0% 0.009 150.7)",
+          "oklch(60.0% 0.009 150.7)",
+          "oklch(72.0% 0.009 150.7)",
+          "oklch(84.0% 0.006 150.7)",
+          "oklch(95.0% 0.003 150.7)"
+        ]
+      },
+      "sea": {
+        "role": "tertiary",
+        "displayName": "Sea",
+        "canonical": "#bfe0d4",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 171.4)",
+          "oklch(26.0% 0.027 171.4)",
+          "oklch(37.0% 0.038 171.4)",
+          "oklch(48.0% 0.038 171.4)",
+          "oklch(60.0% 0.038 171.4)",
+          "oklch(72.0% 0.038 171.4)",
+          "oklch(84.0% 0.027 171.4)",
+          "oklch(95.0% 0.013 171.4)"
+        ]
+      },
+      "sea-deep": {
+        "role": "tertiary",
+        "displayName": "Sea Deep",
+        "canonical": "#86bfa9",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 168.5)",
+          "oklch(26.0% 0.047 168.5)",
+          "oklch(37.0% 0.067 168.5)",
+          "oklch(48.0% 0.067 168.5)",
+          "oklch(60.0% 0.067 168.5)",
+          "oklch(72.0% 0.067 168.5)",
+          "oklch(84.0% 0.047 168.5)",
+          "oklch(95.0% 0.024 168.5)"
+        ]
+      },
+      "sand": {
+        "role": "tertiary",
+        "displayName": "Sand",
+        "canonical": "#f3e9cf",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 89.4)",
+          "oklch(26.0% 0.025 89.4)",
+          "oklch(37.0% 0.036 89.4)",
+          "oklch(48.0% 0.036 89.4)",
+          "oklch(60.0% 0.036 89.4)",
+          "oklch(72.0% 0.036 89.4)",
+          "oklch(84.0% 0.025 89.4)",
+          "oklch(95.0% 0.013 89.4)"
+        ]
+      },
+      "leaf": {
+        "role": "tertiary",
+        "displayName": "Leaf",
+        "canonical": "#2f8a5b",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 157.0)",
+          "oklch(26.0% 0.079 157.0)",
+          "oklch(37.0% 0.113 157.0)",
+          "oklch(48.0% 0.113 157.0)",
+          "oklch(60.0% 0.113 157.0)",
+          "oklch(72.0% 0.113 157.0)",
+          "oklch(84.0% 0.079 157.0)",
+          "oklch(95.0% 0.040 157.0)"
+        ]
+      },
+      "pending": {
+        "role": "status",
+        "displayName": "Pending",
+        "canonical": "#92400e",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 46.2)",
+          "oklch(26.0% 0.087 46.2)",
+          "oklch(37.0% 0.125 46.2)",
+          "oklch(48.0% 0.125 46.2)",
+          "oklch(60.0% 0.125 46.2)",
+          "oklch(72.0% 0.125 46.2)",
+          "oklch(84.0% 0.087 46.2)",
+          "oklch(95.0% 0.044 46.2)"
+        ]
+      },
+      "pending-soft": {
+        "role": "status",
+        "displayName": "Pending Soft",
+        "canonical": "#fef3c7",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 95.6)",
+          "oklch(26.0% 0.041 95.6)",
+          "oklch(37.0% 0.058 95.6)",
+          "oklch(48.0% 0.058 95.6)",
+          "oklch(60.0% 0.058 95.6)",
+          "oklch(72.0% 0.058 95.6)",
+          "oklch(84.0% 0.041 95.6)",
+          "oklch(95.0% 0.020 95.6)"
+        ]
+      },
+      "closed": {
+        "role": "status",
+        "displayName": "Closed",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 256.8)",
+          "oklch(26.0% 0.018 256.8)",
+          "oklch(37.0% 0.026 256.8)",
+          "oklch(48.0% 0.026 256.8)",
+          "oklch(60.0% 0.026 256.8)",
+          "oklch(72.0% 0.026 256.8)",
+          "oklch(84.0% 0.018 256.8)",
+          "oklch(95.0% 0.009 256.8)"
+        ]
+      },
+      "closed-soft": {
+        "role": "status",
+        "displayName": "Closed Soft",
+        "canonical": "#e5e7eb",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 264.5)",
+          "oklch(26.0% 0.004 264.5)",
+          "oklch(37.0% 0.006 264.5)",
+          "oklch(48.0% 0.006 264.5)",
+          "oklch(60.0% 0.006 264.5)",
+          "oklch(72.0% 0.006 264.5)",
+          "oklch(84.0% 0.004 264.5)",
+          "oklch(95.0% 0.002 264.5)"
+        ]
+      },
+      "openplay": {
+        "role": "status",
+        "displayName": "Openplay",
+        "canonical": "#4d5a0f",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 119.4)",
+          "oklch(26.0% 0.067 119.4)",
+          "oklch(37.0% 0.096 119.4)",
+          "oklch(48.0% 0.096 119.4)",
+          "oklch(60.0% 0.096 119.4)",
+          "oklch(72.0% 0.096 119.4)",
+          "oklch(84.0% 0.067 119.4)",
+          "oklch(95.0% 0.034 119.4)"
+        ]
+      },
+      "openplay-soft": {
+        "role": "status",
+        "displayName": "Openplay Soft",
+        "canonical": "#eef3c4",
+        "tonalRamp": [
+          "oklch(15.0% 0.021 112.5)",
+          "oklch(26.0% 0.043 112.5)",
+          "oklch(37.0% 0.061 112.5)",
+          "oklch(48.0% 0.061 112.5)",
+          "oklch(60.0% 0.061 112.5)",
+          "oklch(72.0% 0.061 112.5)",
+          "oklch(84.0% 0.043 112.5)",
+          "oklch(95.0% 0.021 112.5)"
+        ]
+      },
+      "error": {
+        "role": "status",
+        "displayName": "Error",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "oklch(15.0% 0.064 29.5)",
+          "oklch(26.0% 0.127 29.5)",
+          "oklch(37.0% 0.182 29.5)",
+          "oklch(48.0% 0.182 29.5)",
+          "oklch(60.0% 0.182 29.5)",
+          "oklch(72.0% 0.182 29.5)",
+          "oklch(84.0% 0.127 29.5)",
+          "oklch(95.0% 0.064 29.5)"
+        ]
+      },
+      "error-soft": {
+        "role": "status",
+        "displayName": "Error Soft",
+        "canonical": "#fde8e6",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 24.1)",
+          "oklch(26.0% 0.016 24.1)",
+          "oklch(37.0% 0.023 24.1)",
+          "oklch(48.0% 0.023 24.1)",
+          "oklch(60.0% 0.023 24.1)",
+          "oklch(72.0% 0.023 24.1)",
+          "oklch(84.0% 0.016 24.1)",
+          "oklch(95.0% 0.008 24.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section headings."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The h1 of app pages."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and card headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default app text."
+      },
+      "input": {
+        "displayName": "Input",
+        "purpose": "Text fields, large enough that phones do not zoom."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Badges and captions."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "Small uppercase line above some landing headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "resting",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Cards, stat tiles, active nav pills."
+      },
+      {
+        "name": "floating",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Sticky booking bar and menus."
+      },
+      {
+        "name": "hero-lift",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.2), 0 8px 10px -6px rgb(0 0 0 / 0.2)",
+        "purpose": "Search panel over the hero."
+      },
+      {
+        "name": "glass",
+        "value": "0 10px 30px rgb(20 63 42 / 0.14)",
+        "purpose": "Outer shadow of glass surfaces."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and state color changes."
+      },
+      {
+        "name": "reveal",
+        "value": "0.7s ease-out",
+        "purpose": "Landing sections rise 2rem and fade in once."
+      },
+      {
+        "name": "hero-fade",
+        "value": "0.7s ease",
+        "purpose": "Hero scene appears once its layers are decoded."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Review booking</button>",
+      "css": ".ds-btn-primary { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s, filter .15s; background: #1f6b45; color: #fff; } .ds-btn-primary:hover { background: #175536; } .ds-btn-primary:active { filter: brightness(.92); } .ds-btn-primary:focus-visible { outline: 3px solid #1f6b45; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting actions.",
+      "html": "<button class=\"ds-btn-secondary\">Previous week</button>",
+      "css": ".ds-btn-secondary { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s, filter .15s; background: #fffdf7; color: #1c2421; border-color: #e8e1cf; } .ds-btn-secondary:hover { background: #dcefe3; } .ds-btn-secondary:active { filter: brightness(.92); } .ds-btn-secondary:focus-visible { outline: 3px solid #1f6b45; outline-offset: 2px; }"
+    },
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "A rare spark, mostly on dark green landing sections.",
+      "html": "<button class=\"ds-btn-accent\">Apply as a court owner</button>",
+      "css": ".ds-btn-accent { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s, filter .15s; background: #c9d94b; color: #1c2421; min-height: 48px; font-size: 16px; padding: 0 24px; } .ds-btn-accent:hover { filter: brightness(.95); } .ds-btn-accent:active { filter: brightness(.92); } .ds-btn-accent:focus-visible { outline: 3px solid #1f6b45; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled text field.",
+      "html": "<input class=\"ds-input\" placeholder=\"Full name\" aria-label=\"Full name\">",
+      "css": ".ds-input { font-family: Geist, ui-sans-serif, system-ui, sans-serif; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #e8e1cf; border-radius: 12px; background: #fffdf7; color: #1c2421; font-size: 16px; } .ds-input::placeholder { color: #5f6b64; } .ds-input:hover { border-color: #e8e1cf; } .ds-input:active { border-color: #1f6b45; } .ds-input:focus-visible { outline: 3px solid #1f6b45; outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The standard surface for grouped content.",
+      "html": "<div class=\"ds-card\"><h3>Court 1</h3><p>Outdoor, with lights</p></div>",
+      "css": ".ds-card { font-family: Geist, ui-sans-serif, system-ui, sans-serif; background: #fffdf7; color: #1c2421; border: 1px solid #e8e1cf; border-radius: 20px; padding: 20px; box-shadow: 0 1px 3px rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); } .ds-card h3 { margin: 0; font-size: 18px; font-weight: 700; } .ds-card p { margin: 4px 0 0; font-size: 14px; color: #5f6b64; }"
+    },
+    {
+      "name": "Pending Badge",
+      "kind": "chip",
+      "refersTo": "badge-pending",
+      "description": "A booking waiting for the owner.",
+      "html": "<span class=\"ds-badge\">Pending</span>",
+      "css": ".ds-badge { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 10px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; }"
+    },
+    {
+      "name": "Calendar Cell",
+      "kind": "custom",
+      "refersTo": "calendar-cell-available",
+      "description": "One bookable hour; click to select.",
+      "html": "<button class=\"ds-cell\" aria-pressed=\"false\">₱300</button>",
+      "css": ".ds-cell { font-family: Geist, ui-sans-serif, system-ui, sans-serif; width: 96px; height: 44px; border: 0; border-radius: 8px; background: #fffdf7; color: #1c2421; box-shadow: inset 0 0 0 1px #e8e1cf; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; } .ds-cell:hover { background: #dcefe3; box-shadow: inset 0 0 0 1px rgb(31 107 69 / .4); } .ds-cell:active, .ds-cell[aria-pressed=\"true\"] { background: #1f6b45; color: #fff; } .ds-cell:focus-visible { outline: 3px solid #1f6b45; outline-offset: 2px; }"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "description": "On/off setting.",
+      "html": "<input class=\"ds-switch\" type=\"checkbox\" role=\"switch\" aria-label=\"Push notifications\" checked>",
+      "css": ".ds-switch { appearance: none; position: relative; width: 44px; height: 24px; border-radius: 9999px; background: rgb(75 85 99 / .4); cursor: pointer; transition: background-color .15s; } .ds-switch::before { content: \"\"; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 9999px; background: #fffdf7; box-shadow: 0 1px 3px rgb(0 0 0 / .2); transition: transform .15s; } .ds-switch:checked { background: #1f6b45; } .ds-switch:checked::before { transform: translateX(20px); } .ds-switch:hover { filter: brightness(.95); } .ds-switch:active { filter: brightness(.9); } .ds-switch:focus-visible { outline: 3px solid #1f6b45; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "description": "Phone navigation, fixed to the bottom.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Home</a><a href=\"#\">Search</a><a href=\"#\">Map</a><a href=\"#\">Open Play</a><a href=\"#\">Account</a></nav>",
+      "css": ".ds-tabs { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: grid; grid-template-columns: repeat(5, 1fr); background: rgb(255 253 247 / .95); border-top: 1px solid #e8e1cf; } .ds-tabs a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-size: 11px; font-weight: 500; color: #5f6b64; text-decoration: none; } .ds-tabs a:hover, .ds-tabs a:active, .ds-tabs a[aria-current=\"page\"] { color: #1f6b45; } .ds-tabs a:focus-visible { outline: 3px solid #1f6b45; outline-offset: -3px; }"
+    },
+    {
+      "name": "Glass Panel",
+      "kind": "custom",
+      "description": "Dialogs and landing panels over imagery.",
+      "html": "<div class=\"ds-glass-stage\"><div class=\"ds-glass\">Log in to book</div></div>",
+      "css": ".ds-glass-stage { font-family: Geist, ui-sans-serif, system-ui, sans-serif; padding: 24px; background: linear-gradient(135deg, #0f3221, #2f8a5b 55%, #c9d94b); border-radius: 20px; } .ds-glass { padding: 24px; border-radius: 32px; color: #1c2421; font-weight: 700; background: linear-gradient(150deg, rgb(255 255 255 / .74), rgb(255 255 255 / .56) 45%, rgb(226 244 232 / .66)); backdrop-filter: blur(22px) saturate(1.8) brightness(1.15); box-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 0 22px rgb(255 255 255 / .45), 0 10px 30px rgb(20 63 42 / .14); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Neighborhood Court",
+    "overview": "**Creative North Star: \"The Neighborhood Court\"**\n\nAlaminos Pikol feels like the local court on a good evening: warm, lively and familiar up front, with a plain, clear schedule behind it. The landing page carries the liveliness through layered court scenery, a moving pickleball and big headlines. The booking, account and dashboard screens stay calm so availability, money and deadlines read at a glance.\n\nThe base is deep court green on cream, with a yellow-green ball color used in small doses. Controls are rounded and large enough for a thumb. Public screens sit on cream; owner and admin dashboards use the same components on a cooler, near-white ground so long work sessions feel like a tool.\n\nIt should never look like corporate software, a generic startup template, a loud sports promo or a children's game.",
+    "keyCharacteristics": [
+      "Deep green and cream, with yellow-green as a spark.",
+      "Rounded controls (12px) and rounder cards (20px).",
+      "44px minimum touch targets.",
+      "One typeface, Geist, with contrast from weight and size.",
+      "Lively landing page, quiet task screens.",
+      "Status always carries a word or icon as well as a color."
+    ],
+    "rules": [
+      {
+        "name": "The Ball Spark Rule",
+        "body": "Yellow-green is a fill behind Ink or a highlight on dark green. It is never text on cream or paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token Rule",
+        "body": "Interface colors come from the tokens in `app/globals.css`. Raw hex is reserved for third-party brand marks and artwork.",
+        "section": "colors"
+      },
+      {
+        "name": "The Steady Numbers Rule",
+        "body": "Prices, counts and calendar cells use tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Needs a View Rule",
+        "body": "Glass is for dialogs and landing panels that have something behind them to blur. Task screens and dashboards use solid surfaces. Glass falls back to solid Paper when the user asks for reduced transparency.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the color tokens and the shared components in `components/ui/` before writing a new style.",
+      "**Do** keep touch targets at least 44px.",
+      "**Do** pair every status color with a word or icon.",
+      "**Do** keep text at WCAG AA contrast, including text over hero imagery and glass.",
+      "**Do** give motion a reduced-motion path and keep content visible without it.",
+      "**Do** keep liveliness on the landing page and keep booking and dashboard screens calm.",
+      "**Do** use glass only where something sits behind it, with the solid fallback."
+    ],
+    "donts": [
+      "**Don't** make it look like corporate software: cold grey dashboards and enterprise booking screens.",
+      "**Don't** make it look like a generic startup template: purple gradients and rows of identical feature cards.",
+      "**Don't** make it a loud sports promo: neon, dark and aggressive, or betting-app styling.",
+      "**Don't** make it childish: cartoon or bubbly game decoration.",
+      "**Don't** set yellow-green text on cream or paper.",
+      "**Don't** put glass behind dense task content such as the calendar, tables or forms on dashboard pages."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "98b7b0364bae404fc8c408784ecd2a437ed1570333b1681a1094a91b6d65923b"
+  }
+}
