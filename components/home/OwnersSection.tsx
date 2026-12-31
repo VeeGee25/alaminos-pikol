@@ -44,14 +44,11 @@ export function OwnersSection() {
               </li>
             ))}
           </ul>
-          <div className="space-y-3">
-            <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
-              <LinkButton href="/owner/apply" variant="accent" size="lg" className="w-full justify-center text-center sm:w-80">
-                Apply as a court owner
-              </LinkButton>
-              <OwnersGuide />
-            </div>
-            <p className="text-sm text-on-primary/90">Sign in to apply.</p>
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
+            <LinkButton href="/owner/apply" variant="accent" size="lg" className="w-full justify-center text-center sm:w-80">
+              Apply as a court owner
+            </LinkButton>
+            <OwnersGuide />
           </div>
         </div>
 

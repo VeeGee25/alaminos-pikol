@@ -17,7 +17,7 @@ export function Toggle({
       <input
         type="checkbox"
         role="switch"
-        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-closed/40 transition-colors before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-surface before:shadow before:transition-transform checked:bg-primary checked:before:translate-x-5"
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none disabled:cursor-not-allowed disabled:opacity-60 rounded-full bg-closed/40 transition-colors before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-surface before:shadow before:transition-transform checked:bg-primary checked:before:translate-x-5"
         {...props}
       />
     </label>

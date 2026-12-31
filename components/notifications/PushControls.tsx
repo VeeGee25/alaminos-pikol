@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { sendTestNotification, updateNotificationPreferences } from "@/lib/notifications/actions";
 import { emailNotificationsEnabled } from "@/lib/env";
@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { Icon } from "@/components/layout/Icon";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 
 const subscribeNoop = () => () => {};
 /** True on iPhone/iPad Safari when not opened from the Home Screen. */
@@ -38,57 +37,65 @@ function blockedReason(state: PushState, iosOutsideApp: boolean): string | null 
 
 /** Settings: email/push preferences, push on this device, and a test. */
 export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabled: boolean; pushEnabled: boolean }) {
-  const [state, action] = useActionState<FormState, FormData>(updateNotificationPreferences, {});
+  const [prefs, setPrefs] = useState({ email_enabled: emailEnabled, push_enabled: pushEnabled });
+  const [state, setState] = useState<FormState>({});
+  const [, startSave] = useTransition();
   const push = usePushSubscription();
   const iosOutsideApp = useIosOutsideApp();
   const blocked = blockedReason(push.state, iosOutsideApp);
   const [test, setTest] = useState<{ error?: string; message?: string }>({});
   const [testing, startTest] = useTransition();
 
+  /** Each switch saves as it is flipped, and flips back if the save fails. */
+  function setPref(key: keyof typeof prefs, on: boolean) {
+    const next = { ...prefs, [key]: on };
+    setPrefs(next);
+    setState({});
+    startSave(async () => {
+      const fd = new FormData();
+      for (const [name, value] of Object.entries(next)) fd.set(name, value ? "on" : "");
+      const result = await updateNotificationPreferences({}, fd).catch(() => ({ error: "Could not save your settings. Please try again." }));
+      if ("error" in result && result.error) setPrefs((p) => ({ ...p, [key]: !on }));
+      setState(result);
+    });
+  }
+
   return (
     <div className="space-y-5">
-      <form action={action} className="space-y-1">
-        <FormMessages state={state} />
-        {emailNotificationsEnabled ? (
+      <div className="space-y-1">
+        {emailNotificationsEnabled && (
           <Toggle
-            name="email_enabled"
-            defaultChecked={emailEnabled}
+            checked={prefs.email_enabled}
+            onChange={(e) => setPref("email_enabled", e.target.checked)}
             label="Email"
             hint="Booking requests, confirmations, cancellations and reminders, sent to your sign-in email."
           />
-        ) : (
-          // Email isn't set up: hide the choice but keep the saved one for when it is.
-          <input type="hidden" name="email_enabled" value={emailEnabled ? "on" : ""} />
         )}
         <Toggle
-          name="push_enabled"
-          defaultChecked={pushEnabled}
+          checked={prefs.push_enabled}
+          onChange={(e) => setPref("push_enabled", e.target.checked)}
           label="Push notifications"
           hint="Pop-up alerts on the devices where you turn them on below."
         />
-        <SubmitButton variant="secondary" pendingText="Saving…">
-          Save
-        </SubmitButton>
-      </form>
+        <FormMessages state={state} />
+      </div>
 
       <div className="space-y-3 border-t border-border pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold">Push on this device</p>
-            <p className="text-xs text-muted">
-              {push.state === "on" ? "On. This browser will show alerts." : push.state === "loading" ? "Checking…" : "Off"}
-            </p>
-          </div>
-          {push.state === "on" ? (
-            <Button variant="secondary" onClick={push.disable} disabled={push.busy}>
-              {push.busy ? "Turning off…" : "Turn off"}
-            </Button>
-          ) : push.state === "off" ? (
-            <Button onClick={push.enable} disabled={push.busy}>
-              {push.busy ? "Turning on…" : "Turn on"}
-            </Button>
-          ) : null}
-        </div>
+        <Toggle
+          checked={push.state === "on"}
+          disabled={push.busy || (push.state !== "on" && push.state !== "off")}
+          onChange={(e) => (e.target.checked ? push.enable() : push.disable())}
+          label="Push on this device"
+          hint={
+            push.busy
+              ? "Saving…"
+              : push.state === "on"
+                ? "On. This browser will show alerts."
+                : push.state === "loading"
+                  ? "Checking…"
+                  : "Off"
+          }
+        />
         {blocked && <Alert tone="warning">{blocked}</Alert>}
         {push.error && <Alert tone="error">{push.error}</Alert>}
       </div>

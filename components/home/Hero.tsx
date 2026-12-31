@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { HeroSearch } from "./HeroSearch";
 import { ParallaxScene } from "./parallax/ParallaxScene";
@@ -41,12 +40,6 @@ export function Hero() {
         {/* Room for the artwork only where the screen is tall enough to spare it. */}
         <div className="mt-auto pt-[clamp(0px,calc(100svh-44rem),10rem)] lg:pt-8">
           <HeroSearch />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-on-primary">
-            <p className="rounded-full bg-primary-deep/70 px-3 py-1">Free to use. Pay after you play, GCash or cash.</p>
-            <Link href="/owner/apply" className="inline-flex min-h-11 items-center font-semibold text-accent">
-              <span className="rounded-full bg-primary-deep/70 px-3 py-1 underline underline-offset-2">List your court (sign in)</span>
-            </Link>
-          </div>
         </div>
       </Container>
     </section>

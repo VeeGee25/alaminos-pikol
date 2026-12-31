@@ -54,6 +54,7 @@ export async function updateNotificationPreferences(_prev: FormState, fd: FormDa
     .update({ email_enabled: fd.get("email_enabled") === "on", push_enabled: fd.get("push_enabled") === "on" })
     .eq("user_id", session.userId);
   if (error) return { error: "Could not save your settings. Please try again." };
+  refresh();
   return { message: "Notification settings saved." };
 }
 
