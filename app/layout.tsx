@@ -7,6 +7,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { AccountBanners } from "@/components/layout/AccountBanners";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { ProblemReporter } from "@/components/reports/ProblemReporter";
 import "./globals.css";
@@ -54,6 +55,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         </SiteChrome>
         {modal}
         <ServiceWorkerRegister />
+        <InstallPrompt />
         <ProblemReporter />
       </body>
     </html>
