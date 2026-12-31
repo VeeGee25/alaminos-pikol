@@ -7,16 +7,16 @@ import { Icon, type IconName } from "@/components/layout/Icon";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { LinkButton } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { PhotoViewer } from "@/components/venues/PhotoViewer";
 import { VenueMap } from "@/components/venues/VenueMap";
+import { HoursTable, RateList } from "@/components/venues/CourtSchedule";
 import { RatingSummary, ReviewItem } from "@/components/reviews/ReviewBits";
 import { ReviewForm } from "@/components/reviews/ReviewForms";
 import { Alert } from "@/components/ui/Alert";
 import { getSessionProfile } from "@/lib/auth/guards";
 import { getMyReviewForVenue, getVenueRating, getVenueReviews } from "@/lib/reviews/queries";
 import { createClient } from "@/lib/supabase/server";
-import { groupedHours, isOpen24x7, rateLegend } from "@/lib/schedule";
+import { isOpen24x7 } from "@/lib/schedule";
 import { venuePhotoUrl } from "@/lib/storage";
 import { amenityLabel, cancellationPolicyText, directionsUrl } from "@/lib/venues/constants";
 import { getPublicVenue } from "@/lib/venues/queries";
@@ -55,74 +55,38 @@ function SectionTitle({ id, icon, children }: { id: string; icon: IconName; chil
   );
 }
 
-/** A court in the list. Tapping it shows its calendar below. */
-function CourtCard({ court, slug, selected }: { court: Court; slug: string; selected: boolean }) {
-  const rates = rateLegend(court.rates);
+function CourtBadges({ court }: { court: Court }) {
   return (
-    <Card className={cn("relative space-y-4 transition-shadow hover:shadow-md", selected && "border-primary ring-1 ring-primary")}>
-      <div className="flex flex-wrap items-center gap-4">
-        <span aria-hidden="true" className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
-          <Icon name="court" className="h-12 w-12" />
-        </span>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="text-xl font-bold">
-            {/* The link's ::after covers the card, so the whole card selects the court. */}
-            <Link
-              href={`/venues/${slug}?court=${court.id}#calendar`}
-              replace
-              aria-current={selected ? "true" : undefined}
-              className="after:absolute after:inset-0 after:rounded-card"
-            >
-              {court.name}
-            </Link>
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge>{court.is_indoor ? "Indoor" : "Outdoor"}</Badge>
-            {court.has_lights && <Badge>Lights</Badge>}
-            {court.surface && <Badge>{court.surface}</Badge>}
-            {isOpen24x7(court.hours) && <Badge tone="accent">Open 24/7</Badge>}
-          </div>
-        </div>
-        <LinkButton href={`/venues/${slug}/courts/${court.id}`} className="relative">
-          <Icon name="arrowRight" className="h-4 w-4" />
-          View court
-        </LinkButton>
-      </div>
+    <div className="flex flex-wrap gap-1.5">
+      <Badge>{court.is_indoor ? "Indoor" : "Outdoor"}</Badge>
+      {court.has_lights && <Badge>Lights</Badge>}
+      {court.surface && <Badge>{court.surface}</Badge>}
+      {isOpen24x7(court.hours) && <Badge tone="accent">Open 24/7</Badge>}
+    </div>
+  );
+}
 
-      <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2 sm:divide-x sm:divide-border">
-        <div className="flex gap-3 sm:pr-4">
-          <Icon name="layers" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
-          <div className="min-w-0 flex-1">
-            <h4 className="font-semibold">Rate</h4>
-            {rates.length === 0 && <p className="text-sm text-muted">Rates not set.</p>}
-            <ul className="space-y-1">
-              {rates.map((l, i) => (
-                <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                  <span className="text-muted">
-                    {l.days} · {l.range}
-                    {l.label && ` (${l.label})`}
-                  </span>
-                  <span className="text-base font-semibold">{l.rate}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+/** The shown court's surface, rates and opening hours. */
+function CourtDetails({ court, slug }: { court: Court; slug: string }) {
+  return (
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold">{court.name}</h3>
+        <CourtBadges court={court} />
+      </div>
+      <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+        <div>
+          <h4 className="mb-1 font-semibold">Rates</h4>
+          <RateList rates={court.rates} />
         </div>
-        <div className="flex gap-3 sm:pl-4">
-          <Icon name="clock" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
-          <div>
-            <h4 className="font-semibold">Hours</h4>
-            <dl className="space-y-1 text-sm text-muted">
-              {groupedHours(court.hours).map((d) => (
-                <div key={d.days}>
-                  <dt>{d.days}</dt>
-                  <dd>{d.label}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+        <div>
+          <h4 className="mb-1 font-semibold">Opening hours</h4>
+          <HoursTable hours={court.hours} />
         </div>
       </div>
+      <Link href={`/venues/${slug}/courts/${court.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
+        View court page →
+      </Link>
     </Card>
   );
 }
@@ -175,13 +139,16 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
 
   return (
     <article className="space-y-6">
-      <Link href="/venues" className="inline-block text-sm font-semibold text-primary hover:underline">
+      <Link href="/venues" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
         ← All venues
       </Link>
       {cover && (
-        <div className="relative aspect-[16/9] overflow-hidden rounded-card bg-primary-light md:aspect-[10/3]">
+        <div className="relative aspect-[5/2] overflow-hidden rounded-card bg-primary-light md:aspect-[10/3]">
+          {/* The whole picture always shows (venues often upload logos); a blurred copy fills the frame. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-          <img src={venuePhotoUrl(cover.path)} alt={venue.name} className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
+          <img src={venuePhotoUrl(cover.path)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+          <img src={venuePhotoUrl(cover.path)} alt={venue.name} className="absolute inset-0 h-full w-full object-contain" fetchPriority="high" />
           <PhotoViewer venueName={venue.name} photos={photos.map((ph) => ({ id: ph.id, url: venuePhotoUrl(ph.path) }))} />
         </div>
       )}
@@ -213,27 +180,31 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
                 </LinkButton>
               )}
             </div>
-            {venue.description && <p className="whitespace-pre-line">{venue.description}</p>}
           </header>
 
           <section aria-labelledby="courts-title" className="space-y-4">
             <SectionTitle id="courts-title" icon="court">
-              Courts ({courts.length})
+              {courts.length === 1 ? courts[0].name : `Courts (${courts.length})`}
             </SectionTitle>
             {courts.length === 0 && <p className="text-sm text-muted">No courts are taking bookings yet.</p>}
-            {courts.length > 1 && <p className="text-sm text-muted">Tap a court to see its calendar.</p>}
-            <ul className="space-y-4">
-              {courts.map((c) => (
-                <li key={c.id}>
-                  <CourtCard court={c} slug={venue.slug} selected={courts.length > 1 && c.id === selected?.id} />
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {selected && (
-            <div id="calendar" className="scroll-mt-24">
-              <Card>
+            {courts.length > 1 && (
+              <ul className="flex flex-wrap gap-2">
+                {courts.map((c) => (
+                  <li key={c.id}>
+                    <LinkButton
+                      href={`/venues/${venue.slug}?court=${c.id}#calendar`}
+                      replace
+                      variant={c.id === selected?.id ? "primary" : "secondary"}
+                      aria-current={c.id === selected?.id ? "true" : undefined}
+                    >
+                      {c.name}
+                    </LinkButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {selected && (
+              <div id="calendar" className="scroll-mt-24">
                 {/* The key starts a fresh week and selection for each court. */}
                 <CourtCalendar
                   key={selected.id}
@@ -244,13 +215,15 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
                   bookableUntil={selected.bookable_until}
                   cutoffHours={venue.cancellation_cutoff_hours}
                   policyNote={venue.cancellation_policy_note}
-                  rateLines={rateLegend(selected.rates)}
+                  contactNumber={venue.contact_number}
                   initialStart={initialStart}
                   initialHours={initialHours}
                 />
-              </Card>
-            </div>
-          )}
+              </div>
+            )}
+            {selected && <CourtDetails court={selected} slug={venue.slug} />}
+            {venue.description && <p className="whitespace-pre-line text-pretty">{venue.description}</p>}
+          </section>
 
           <section aria-labelledby="reviews-title" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -328,7 +301,7 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
             <SectionTitle id="policy-title" icon="calendar">
               Cancellation policy
             </SectionTitle>
-            <p className="text-sm text-muted">{cancellationPolicyText(venue.cancellation_cutoff_hours)}</p>
+            <p className="text-sm text-pretty text-muted">{cancellationPolicyText(venue.cancellation_cutoff_hours)}</p>
             {venue.cancellation_policy_note && (
               <p className="whitespace-pre-line text-sm text-muted">{venue.cancellation_policy_note}</p>
             )}
@@ -337,9 +310,9 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
             <SectionTitle id="paying-title" icon="wallet">
               Paying
             </SectionTitle>
-            <p className="text-sm text-muted">
-              Pay the venue by GCash after you request a booking, then upload your receipt. Payment details show once
-              you&apos;re signed in.
+            <p className="text-sm text-pretty text-muted">
+              Pay after you play: GCash (upload the receipt) or cash at the venue. Payment details show once you&apos;re
+              signed in.
             </p>
           </Card>
         </aside>

@@ -128,6 +128,11 @@ describe("selectCell", () => {
     expect(selectCell(cells, { start: 14, count: 4 }, 15)).toEqual({ start: 15, count: 1 });
   });
 
+  it("drops the first or last hour of a longer selection", () => {
+    expect(selectCell(cells, { start: 14, count: 4 }, 17)).toEqual({ start: 14, count: 3 });
+    expect(selectCell(cells, { start: 14, count: 4 }, 14)).toEqual({ start: 15, count: 3 });
+  });
+
   it("ignores unavailable cells", () => {
     const sel = { start: 14, count: 1 };
     expect(selectCell(cells, sel, 12)).toBe(sel);

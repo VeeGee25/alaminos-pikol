@@ -20,7 +20,12 @@ export function AuthModal({ path, ...props }: Props & { path: string }) {
 function Dialog({ label, standalone = false, children }: Props) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
-  const close = () => (standalone ? router.replace("/") : router.back());
+  // Opened directly from a venue's calendar: closing goes back there, not home.
+  const close = () => {
+    if (!standalone) return router.back();
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.replace(next?.startsWith("/venues/") ? next : "/");
+  };
 
   const filter = useLiquidGlass(ref);
 
@@ -59,7 +64,7 @@ function Dialog({ label, standalone = false, children }: Props) {
           type="button"
           aria-label="Close"
           onClick={close}
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-border/50"
+          className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-border/50"
         >
           &times;
         </button>

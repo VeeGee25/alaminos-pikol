@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { LinkButton } from "@/components/ui/Button";
+import { Icon } from "@/components/layout/Icon";
+import { cancellationPolicyText, directionsUrl } from "@/lib/venues/constants";
+import { formatPhMobile } from "@/lib/validators/profile";
 import { HoursTable, RateList } from "@/components/venues/CourtSchedule";
-import { WeekTimeline } from "@/components/venues/WeekTimeline";
-import { isOpen24x7, rateLegend } from "@/lib/schedule";
+import { isOpen24x7 } from "@/lib/schedule";
 import { CourtCalendar } from "@/components/booking/CourtCalendar";
 import { getPublicVenue } from "@/lib/venues/queries";
 
@@ -36,7 +39,7 @@ async function CourtDetail({ params, searchParams }: Props) {
   return (
     <article className="space-y-6">
       <div className="space-y-2">
-        <Link href={`/venues/${venue.slug}`} className="text-sm font-medium text-primary hover:underline">
+        <Link href={`/venues/${venue.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
           ← {venue.name}
         </Link>
         <h1 className="text-3xl font-bold">{court.name}</h1>
@@ -56,27 +59,44 @@ async function CourtDetail({ params, searchParams }: Props) {
         bookableUntil={court.bookable_until}
         cutoffHours={venue.cancellation_cutoff_hours}
         policyNote={venue.cancellation_policy_note}
-        rateLines={rateLegend(court.rates)}
+        contactNumber={venue.contact_number}
         initialStart={initialStart}
         initialHours={initialHours}
       />
+
+      <Card className="space-y-2 text-sm">
+        <h2 className="text-lg font-semibold">Before you book</h2>
+        <p className="text-muted">{[venue.address, venue.barangay].filter(Boolean).join(", ")}</p>
+        <p className="text-pretty">Pay after you play: GCash or cash at the venue.</p>
+        <p className="text-pretty">{cancellationPolicyText(venue.cancellation_cutoff_hours)}</p>
+        {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
+        <div className="flex flex-wrap gap-3 pt-1">
+          {venue.contact_number && (
+            <LinkButton external href={`tel:${venue.contact_number}`} variant="secondary">
+              <Icon name="phone" className="h-4 w-4" />
+              Call {formatPhMobile(venue.contact_number)}
+            </LinkButton>
+          )}
+          {venue.lat !== null && venue.lng !== null && (
+            <LinkButton external href={directionsUrl(venue.lat, venue.lng)} target="_blank" rel="noreferrer" variant="secondary">
+              <Icon name="navigate" className="h-4 w-4" />
+              Get directions
+            </LinkButton>
+          )}
+        </div>
+      </Card>
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 text-lg font-semibold">Rates</h2>
           <RateList rates={court.rates} />
-          <p className="mt-3 text-xs text-muted">Bookings are charged hour by hour at the rate for each hour.</p>
+          <p className="mt-3 text-xs text-pretty text-muted">Bookings are charged hour by hour at the rate for each hour.</p>
         </Card>
         <Card>
           <h2 className="mb-3 text-lg font-semibold">Opening hours</h2>
           <HoursTable hours={court.hours} />
         </Card>
       </div>
-
-      <Card>
-        <h2 className="mb-3 text-lg font-semibold">Week at a glance</h2>
-        <WeekTimeline hours={court.hours} rates={court.rates} showGaps={false} />
-      </Card>
     </article>
   );
 }

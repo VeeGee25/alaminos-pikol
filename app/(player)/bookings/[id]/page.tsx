@@ -14,7 +14,10 @@ import { HostOpenPlayForm } from "@/components/open-play/OpenPlayForms";
 import { ReviewItem } from "@/components/reviews/ReviewBits";
 import { ReviewForm } from "@/components/reviews/ReviewForms";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { Icon } from "@/components/layout/Icon";
+import { ShareBookingButton } from "@/components/booking/ShareBookingButton";
+import { directionsUrl } from "@/lib/venues/constants";
 import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
 import { getMyBooking } from "@/lib/bookings/queries";
@@ -53,6 +56,14 @@ async function BookingDetail({ params, searchParams }: Props) {
   const cancel = playerCancelState(status, booking.starts_at, venue.cancellation_cutoff_hours, now);
   const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
   const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
+  const summary = `${booking.court.name}, ${venue.name} · ${bookingTimeLabel(booking.starts_at, booking.ends_at)}`;
+  const calendarStamp = (at: string) => new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const calendarUrl = `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE",
+    text: `Pickleball: ${booking.court.name}, ${venue.name}`,
+    dates: `${calendarStamp(booking.starts_at)}/${calendarStamp(booking.ends_at)}`,
+    location: [venue.name, venue.address, venue.barangay].filter(Boolean).join(", "),
+  })}`;
   const myReview = ended && live ? await getMyReviewForVenue(venue.id, userId) : null;
   const review = reviewEligibility(
     {
@@ -99,6 +110,7 @@ async function BookingDetail({ params, searchParams }: Props) {
             </p>
             <p className="mt-1">
               The slot is held for you. If the venue doesn&apos;t respond in time, your booking is confirmed automatically.
+              We&apos;ll notify you of the answer.
             </p>
           </div>
         )}
@@ -128,7 +140,8 @@ async function BookingDetail({ params, searchParams }: Props) {
             {booking.cancel_note && <p className="mt-1">{booking.cancel_note}</p>}
             <p className="mt-1">
               You&apos;re charged {peso(Number(booking.total_amount))} for {hoursLabel(booking.hours)} instead of{" "}
-              {peso(Number(booking.original_total))}. If you already paid more, contact the venue about the difference.
+              {peso(Number(booking.original_total))}. If you already paid more,{" "}
+              {venue.contact_number ? `call the venue at ${formatPhMobile(venue.contact_number)}` : "ask at the venue"} about the difference.
             </p>
           </Alert>
         )}
@@ -137,6 +150,30 @@ async function BookingDetail({ params, searchParams }: Props) {
         )}
 
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />
+
+        {(status === "rejected" || status === "cancelled_by_player" || status === "cancelled_by_owner") && (
+          <LinkButton
+            href={`/venues/${venue.slug}/courts/${booking.court.id}${ended ? "" : `?start=${encodeURIComponent(booking.starts_at)}`}`}
+            fullWidth
+          >
+            Pick another time
+          </LinkButton>
+        )}
+        {live && !ended && (
+          <div className="flex flex-wrap gap-2">
+            {venue.lat !== null && venue.lng !== null && (
+              <LinkButton external href={directionsUrl(venue.lat, venue.lng)} target="_blank" rel="noreferrer" variant="secondary">
+                <Icon name="navigate" className="h-4 w-4" />
+                Get directions
+              </LinkButton>
+            )}
+            <LinkButton external href={calendarUrl} target="_blank" rel="noreferrer" variant="secondary">
+              <Icon name="calendarDays" className="h-4 w-4" />
+              Add to Google Calendar
+            </LinkButton>
+            <ShareBookingButton text={summary} />
+          </div>
+        )}
       </Card>
 
       <PlayerPaymentCard booking={booking} now={now} />
@@ -228,9 +265,9 @@ async function BookingDetail({ params, searchParams }: Props) {
                   : cancel.kind === "can_cancel" && cancel.until
                     ? `You can cancel in the app until ${formatManila(cancel.until, "EEE, MMM d, h a")}.`
                     : cancel.kind === "too_late"
-                      ? `The in-app cancellation window closed on ${formatManila(cancel.cutoffAt, "EEE, MMM d, h a")}. To cancel now, contact the venue${venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""}.`
+                      ? `The in-app cancellation window closed on ${formatManila(cancel.cutoffAt, "EEE, MMM d, h a")}. ${venue.contact_number ? `To cancel now, call the venue at ${formatPhMobile(venue.contact_number)}.` : "It can't be cancelled in the app now."}`
                       : cancel.kind === "no_cancellation"
-                        ? `This venue doesn't allow cancellations, so confirmed bookings can't be cancelled in the app. If something comes up, contact the venue${venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""}.`
+                        ? `This venue doesn't allow cancellations, so confirmed bookings can't be cancelled in the app. ${venue.contact_number ? `If something comes up, call the venue at ${formatPhMobile(venue.contact_number)}.` : ""}`
                         : "This booking can no longer be cancelled."}
               </p>
               {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
@@ -256,9 +293,10 @@ async function BookingDetail({ params, searchParams }: Props) {
 export default function BookingPage(props: Props) {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Link href="/bookings" className="text-sm font-medium text-primary hover:underline">
+      <Link href="/bookings" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
         ← My bookings
       </Link>
+      <h1 className="text-2xl font-bold">Your booking</h1>
       <Suspense fallback={<PageSkeleton />}>
         <BookingDetail {...props} />
       </Suspense>

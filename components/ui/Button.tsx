@@ -50,10 +50,13 @@ export interface LinkButtonProps extends AnchorHTMLAttributes<HTMLAnchorElement>
   fullWidth?: boolean;
   /** A plain <a>, for downloads, phone numbers and other sites. */
   external?: boolean;
+  /** As on next/link; ignored by external links. */
+  replace?: boolean;
+  scroll?: boolean;
 }
 
 /** A link that looks like a button. */
-export function LinkButton({ variant, size, fullWidth, className, external, ...props }: LinkButtonProps) {
+export function LinkButton({ variant, size, fullWidth, className, external, replace, scroll, ...props }: LinkButtonProps) {
   const classes = buttonClasses({ variant, size, fullWidth, className });
-  return external ? <a className={classes} {...props} /> : <Link className={classes} {...props} />;
+  return external ? <a className={classes} {...props} /> : <Link className={classes} replace={replace} scroll={scroll} {...props} />;
 }

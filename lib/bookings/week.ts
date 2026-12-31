@@ -81,7 +81,8 @@ function allAvailable(cells: WeekCell[], from: number, to: number): boolean {
  * Next selection after the user picks the cell at `index`:
  * - nothing selected: select that hour
  * - the only selected hour again: clear
- * - inside a longer selection: start over from that hour
+ * - the first or last hour of a longer selection: drop that hour
+ * - in the middle of a longer selection: start over from that hour
  * - after / before the selection: extend to it when every hour between is
  *   available and the total stays within the limit; otherwise start over
  */
@@ -96,7 +97,10 @@ export function selectCell(
 
   const end = selection.start + selection.count - 1;
   if (index >= selection.start && index <= end) {
-    return selection.count === 1 ? null : { start: index, count: 1 };
+    if (selection.count === 1) return null;
+    if (index === end) return { start: selection.start, count: selection.count - 1 };
+    if (index === selection.start) return { start: index + 1, count: selection.count - 1 };
+    return { start: index, count: 1 };
   }
   if (index > end) {
     const count = index - selection.start + 1;

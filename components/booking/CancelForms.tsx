@@ -17,8 +17,10 @@ import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 export function PlayerCancelForm({ id }: { id: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(cancelMyBooking, {});
   const [confirming, setConfirming] = useState(false);
+  // "Keep it" puts away the error it was shown with.
+  const [dismissed, setDismissed] = useState<FormState | null>(null);
 
-  if (!confirming && !state.error) {
+  if (!confirming && (!state.error || state === dismissed)) {
     return (
       <Button variant="secondary" onClick={() => setConfirming(true)}>
         Cancel booking
@@ -34,7 +36,14 @@ export function PlayerCancelForm({ id }: { id: string }) {
         <Button type="submit" variant="danger" disabled={pending}>
           {pending ? "Cancelling…" : "Yes, cancel"}
         </Button>
-        <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setConfirming(false);
+            setDismissed(state);
+          }}
+          disabled={pending}
+        >
           Keep it
         </Button>
       </div>

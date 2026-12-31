@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createBooking } from "@/lib/bookings/actions";
 import {
@@ -13,6 +15,7 @@ import {
   type PriceLine,
 } from "@/lib/bookings/status";
 import { formatManila } from "@/lib/time";
+import { formatPhMobile } from "@/lib/validators/profile";
 import { peso } from "@/lib/schedule";
 import { useNowSeconds } from "@/lib/hooks/useNow";
 import { cn } from "@/lib/cn";
@@ -29,7 +32,10 @@ interface Props {
   hours: number;
   cutoffHours: number;
   policyNote: string | null;
+  contactNumber: string | null;
   returnPath: string;
+  /** The picked hours stopped being free while the sheet was open. */
+  gone: boolean;
   /** "taken": the slot is gone, so the calendar should reload. */
   onClose: (reason?: "taken") => void;
 }
@@ -45,16 +51,34 @@ const PAYMENT_HELP: Record<PaymentMethod, string> = {
   pay_at_venue: "Pay the venue in cash after your game.",
 };
 
+const METHOD_KEY = "ap:pay-method";
+
+/** The method used last time, if the browser remembers one. */
+function lastMethod(): PaymentMethod | null {
+  try {
+    const saved = localStorage.getItem(METHOD_KEY);
+    return saved && saved in PAYMENT_METHOD_LABELS ? (saved as PaymentMethod) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Errors that no retry of the same hours can fix. */
+const SLOT_GONE = /taken|just booked|reserved|closed|passed|started|opening hours|no rate|open through/i;
+
 /** Confirm sheet: server-computed price, payment method, policy, then book. */
 export function BookingSheet(props: Props) {
   const { courtId, startsAt, hours, onClose } = props;
   const supabase = useMemo(() => createClient(), []);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
-  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [quoteError, setQuoteError] = useState<{ text: string; retry: boolean } | null>(null);
+  const [quoteTry, setQuoteTry] = useState(0);
+  // The sheet only ever mounts in the browser, after a tap.
+  const [method, setMethod] = useState<PaymentMethod | null>(lastMethod);
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
   const [pending, startTransition] = useTransition();
   const now = useNowSeconds();
 
@@ -69,7 +93,13 @@ export function BookingSheet(props: Props) {
     supabase.rpc("quote_booking", { p_court_id: courtId, p_starts_at: startsAt, p_hours: hours }).then(({ data, error }) => {
       if (ignore) return;
       if (error || !data || typeof data !== "object") {
-        setQuoteError(error?.message || "We couldn't price that time. Please pick again.");
+        // Messages raised by the database are written for people; anything else is a connection fault.
+        const known = !!error && ["P0001", "P0002", "22023", "42501"].includes(error.code);
+        setQuoteError(
+          known
+            ? { text: error.message, retry: false }
+            : { text: "We couldn't get the price. Check your connection and try again.", retry: true },
+        );
         return;
       }
       const q = data as { breakdown: unknown; total: number | string; ends_at: string };
@@ -78,7 +108,7 @@ export function BookingSheet(props: Props) {
     return () => {
       ignore = true;
     };
-  }, [supabase, courtId, startsAt, hours]);
+  }, [supabase, courtId, startsAt, hours, quoteTry]);
 
   const startsSoon = now !== null && new Date(startsAt).getTime() / 1000 - now < 30 * 60;
   const cutoffAt = new Date(new Date(startsAt).getTime() - props.cutoffHours * 3600_000);
@@ -91,13 +121,29 @@ export function BookingSheet(props: Props) {
       return;
     }
     setError(null);
+    setOffline(false);
+    try {
+      localStorage.setItem(METHOD_KEY, method);
+    } catch {
+      // Private browsing: just don't remember it.
+    }
+    // Comes back with the hours still picked if booking has to stop for a login or profile step.
+    const sep = props.returnPath.includes("?") ? "&" : "?";
+    const returnTo = `${props.returnPath}${sep}start=${encodeURIComponent(startsAt)}&hours=${hours}`;
     startTransition(async () => {
-      const result = await createBooking({ courtId, startsAt, hours, paymentMethod: method, displayName, returnTo: props.returnPath });
-      if (result?.error) setError(result.error);
+      try {
+        const result = await createBooking({ courtId, startsAt, hours, paymentMethod: method, displayName, returnTo });
+        if (result?.error) setError(result.error);
+      } catch (e) {
+        unstable_rethrow(e);
+        setOffline(true);
+      }
     });
   }
 
-  const taken = !!quoteError || /taken|just booked/i.test(error ?? "");
+  // While sending, the live update may be this very booking.
+  const gone = props.gone && !pending && !offline;
+  const taken = gone || (!!quoteError && !quoteError.retry) || SLOT_GONE.test(error ?? "");
 
   return (
     <dialog
@@ -106,6 +152,13 @@ export function BookingSheet(props: Props) {
       onCancel={(e) => {
         e.preventDefault();
         if (!pending) onClose();
+      }}
+      // A second Escape or back gesture can close the dialog without asking.
+      onClose={() => {
+        const dialog = dialogRef.current;
+        if (!dialog || dialog.open) return;
+        if (pending) dialog.showModal();
+        else onClose();
       }}
       className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-card bg-surface p-0 text-text backdrop:bg-text/40 md:m-auto md:max-w-lg md:rounded-card"
     >
@@ -131,7 +184,21 @@ export function BookingSheet(props: Props) {
         </div>
 
         {quoteError ? (
-          <Alert tone="error">{quoteError}</Alert>
+          <Alert tone="error">
+            <p>{quoteError.text}</p>
+            {quoteError.retry && (
+              <Button
+                variant="secondary"
+                className="mt-2"
+                onClick={() => {
+                  setQuoteError(null);
+                  setQuoteTry((n) => n + 1);
+                }}
+              >
+                Try again
+              </Button>
+            )}
+          </Alert>
         ) : !quote ? (
           <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-border/40" />
         ) : (
@@ -199,7 +266,7 @@ export function BookingSheet(props: Props) {
 
         <div className="space-y-1 text-sm">
           <p className="font-semibold">Cancellation policy</p>
-          <p className="text-muted">
+          <p className="text-pretty text-muted">
             {props.cutoffHours < 0
               ? "This venue doesn't allow cancellations. Once your booking is confirmed, it can't be cancelled in the app. You can still withdraw a request before the venue confirms it."
               : props.cutoffHours === 0
@@ -207,11 +274,20 @@ export function BookingSheet(props: Props) {
               : windowClosed
               ? `This booking starts in less than ${hoursLabel(props.cutoffHours)}, inside the venue's cancellation window, so it can't be cancelled in the app once confirmed.${
                   startsSoon ? "" : " You can still withdraw the request before the venue confirms it."
-                } If something comes up, contact the venue.`
+                }`
               : `You can cancel in the app until ${formatManila(cutoffAt, "EEE, MMM d, h a")} (${props.cutoffHours} ${
                   props.cutoffHours === 1 ? "hour" : "hours"
-                } before start). After that, contact the venue.`}
+                } before start).`}
           </p>
+          {props.cutoffHours !== 0 && props.contactNumber && (
+            <p className="text-muted">
+              If something comes up, call the venue at{" "}
+              <a href={`tel:${props.contactNumber}`} className="font-semibold text-primary underline">
+                {formatPhMobile(props.contactNumber)}
+              </a>
+              .
+            </p>
+          )}
           {props.policyNote && <p className="whitespace-pre-line text-muted">{props.policyNote}</p>}
         </div>
 
@@ -222,6 +298,16 @@ export function BookingSheet(props: Props) {
         </Alert>
 
         {error && <Alert tone="error">{error}</Alert>}
+        {gone && <Alert tone="error">These hours are no longer available. Please pick another time.</Alert>}
+        {offline && (
+          <Alert tone="error">
+            Couldn&apos;t reach us. Check{" "}
+            <Link href="/bookings" className="font-semibold underline">
+              My bookings
+            </Link>{" "}
+            before trying again.
+          </Alert>
+        )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {taken ? (
@@ -233,7 +319,7 @@ export function BookingSheet(props: Props) {
               Back
             </Button>
           )}
-          <Button onClick={submit} disabled={pending || !quote || !!quoteError} aria-busy={pending || undefined}>
+          <Button onClick={submit} disabled={pending || !quote || !!quoteError || taken} aria-busy={pending || undefined}>
             {pending ? "Booking…" : quote ? `Book for ${peso(quote.total)}` : "Book"}
           </Button>
         </div>

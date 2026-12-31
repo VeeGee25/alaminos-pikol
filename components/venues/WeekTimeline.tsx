@@ -27,8 +27,8 @@ export function WeekTimeline({
   return (
     <figure className={cn("space-y-2", className)}>
       <div className="overflow-x-auto">
-        <div className="min-w-[30rem]">
-          <div className="ml-11 flex justify-between pb-1 text-[0.65rem] text-muted" aria-hidden="true">
+        <div>
+          <div className="ml-11 flex justify-between pb-1 text-xs text-muted" aria-hidden="true">
             {AXIS.map((h) => (
               <span key={h}>{h === 24 ? "12 AM" : hour12(h)}</span>
             ))}
@@ -70,8 +70,9 @@ export function WeekTimeline({
         </span>
         {prices.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-sea-deep" aria-hidden="true" />
-            <span className="h-3 w-3 rounded-sm bg-primary" aria-hidden="true" /> Open ({prices.length > 1 ? `${peso(prices[0])}–${peso(prices[prices.length - 1])}` : peso(prices[0])}/hr, darker = pricier)
+            {prices.length > 1 && <span className="h-3 w-3 rounded-sm bg-sea-deep" aria-hidden="true" />}
+            <span className="h-3 w-3 rounded-sm bg-primary" aria-hidden="true" /> Open (
+            {prices.length > 1 ? `${peso(prices[0])}–${peso(prices[prices.length - 1])}/hr, darker = pricier` : `${peso(prices[0])}/hr`})
           </span>
         )}
         {anyGap && (

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { hour12, peso, WEEKDAY_LONG, WEEKDAY_SHORT } from "@/lib/schedule";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/time";
 import { bookingTimeLabel, hoursLabel } from "@/lib/bookings/status";
 import {
+  isOpenCell,
   isSelected,
   selectCell,
   selectionTotal,
@@ -43,8 +44,8 @@ export interface CourtCalendarProps {
   bookableUntil: string | null;
   cutoffHours: number;
   policyNote: string | null;
-  rateLines: Array<{ days: string; range: string; rate: string; label: string | null }>;
-  /** Preselect these hours (from search), if they're still available. */
+  contactNumber: string | null;
+  /** Open on this day, and preselect these hours (from search) if still available. */
   initialStart?: string | null;
   initialHours?: number | null;
 }
@@ -55,15 +56,15 @@ const CELL_STYLES: Record<CellState, string> = {
   pending: "bg-pending-soft text-pending",
   open_play: "bg-openplay-soft text-openplay ring-1 ring-inset ring-openplay/30 hover:ring-openplay",
   booked: "bg-booked-soft text-booked",
-  outside: "bg-closed-soft/50 text-muted/70",
-  unavailable: "bg-closed-soft/50 text-muted/70",
-  past: "bg-background text-muted/50",
+  outside: "bg-closed-soft/50 text-muted",
+  unavailable: "bg-closed-soft/50 text-muted",
+  past: "bg-background text-muted",
 };
 
 const STATE_TEXT: Record<CellState, string> = {
   available: "Available",
   closed: "Closed",
-  pending: "Held, waiting for the owner",
+  pending: "Held, waiting for the venue",
   open_play: "Open Play",
   booked: "Booked",
   outside: "Outside opening hours",
@@ -71,15 +72,35 @@ const STATE_TEXT: Record<CellState, string> = {
   past: "Past",
 };
 
+/** Why tapping this hour picks nothing. */
+function unavailableReason(cell: WeekCell): string {
+  switch (cell.state) {
+    case "closed":
+      return cell.closedReason ? `Closed: ${cell.closedReason}.` : "Closed by the venue.";
+    case "pending":
+      return cell.isMine ? "Your request is waiting for the venue." : "Held while the venue answers another request.";
+    case "booked":
+      return cell.isMine ? "That's your booking." : "Already booked.";
+    case "open_play":
+      return "Open Play.";
+    case "outside":
+      return "The court isn't open then.";
+    case "past":
+      return "That hour has passed.";
+    default:
+      return "Not open for booking yet.";
+  }
+}
+
 function cellText(cell: WeekCell, selected: boolean, name?: string): string {
-  if (selected) return `✓ ${peso(cell.rate ?? 0)}`;
+  if (selected) return peso(cell.rate ?? 0);
   switch (cell.state) {
     case "available":
       return peso(cell.rate ?? 0);
     case "closed":
       return "Closed";
     case "pending":
-      return cell.isMine ? "Yours ⏳" : "Held";
+      return cell.isMine ? "Your hold" : "Held";
     case "open_play":
       return cell.spotsLeft ? `Join · ${cell.spotsLeft}` : "Open Play";
     case "booked":
@@ -89,7 +110,7 @@ function cellText(cell: WeekCell, selected: boolean, name?: string): string {
     case "unavailable":
       return "Not yet";
     case "past":
-      return cell.isMine ? "Yours" : "";
+      return cell.isMine ? "Yours" : "Past";
   }
 }
 
@@ -97,11 +118,12 @@ export function CourtCalendar(props: CourtCalendarProps) {
   const { courtId, bookableUntil } = props;
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
+  const pathname = usePathname();
 
   const [thisWeek] = useState(() => startOfManilaWeek(new Date()));
   const [today] = useState(() => manilaDateString(new Date()));
-  // Search links open on the searched week with those hours picked.
-  const initial = props.initialStart && props.initialHours ? { start: props.initialStart, hours: props.initialHours } : null;
+  // Search and booking links open on that day, with any given hours picked.
+  const initial = props.initialStart ? { start: props.initialStart, hours: props.initialHours ?? 0 } : null;
   const preselect = useRef(initial);
   const [weekStart, setWeekStart] = useState(() => {
     const week = initial ? startOfManilaWeek(initial.start) : thisWeek;
@@ -111,16 +133,19 @@ export function CourtCalendar(props: CourtCalendarProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [activeDay, setActiveDay] = useState(() =>
-    Math.max(0, weekDates(weekStart).indexOf(initial ? manilaDateString(initial.start) : today)),
-  );
+  const [activeDay, setActiveDay] = useState(() => {
+    const day = initial ? manilaDateString(initial.start) : today;
+    return Math.max(0, weekDates(weekStart).indexOf(day > today ? day : today));
+  });
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // What the review sheet is booking. Kept apart from the selection, so a live update can't unmount the sheet.
+  const [sheet, setSheet] = useState<{ startsAt: string; hours: number } | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   // Names by slot start; only signed-in users can fetch them.
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [notice, setNotice] = useState<string | null>(null);
 
+  const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const scrolledWeek = useRef<string | null>(null);
@@ -140,10 +165,13 @@ export function CourtCalendar(props: CourtCalendarProps) {
       const want = preselect.current;
       if (want) {
         preselect.current = null;
+        if (!want.hours) return;
         const start = cells.findIndex((c) => c.slotStart === new Date(want.start).toISOString());
         const sel = start >= 0 ? validSelection(cells, { start, count: want.hours }) : null;
         if (sel && start + want.hours <= cells.length) setSelection(sel);
-        else setNotice("Those hours aren't available anymore. Pick another time below.");
+        else setNotice("Those hours aren't available anymore. Pick another time.");
+        // Bring the restored pick into view after logging in.
+        sectionRef.current?.scrollIntoView({ block: "start" });
       }
     });
     return () => {
@@ -178,17 +206,28 @@ export function CourtCalendar(props: CourtCalendarProps) {
     };
   }, [supabase, courtId]);
 
+  // Checked again on each URL change: logging in through the dialog keeps this calendar mounted.
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
-  }, [supabase]);
+  }, [supabase, pathname]);
 
   const cells = loaded?.week === weekStart && loaded.cells.length === 168 ? loaded.cells : null;
   const sel = cells ? validSelection(cells, selection) : null;
   const lostSelection = !!selection && !!cells && !sel;
   const dates = weekDates(weekStart);
   const hours = cells ? visibleHours(cells) : Array.from({ length: 16 }, (_, i) => 6 + i);
+  // Phones show one day at a time, starting today.
+  const firstDay = weekStart === thisWeek ? Math.max(0, dates.indexOf(today)) : 0;
 
-  // Open at the current hour this week, or 6 AM on later weeks.
+  // Phones also list the next day's early hours after this one, so a late game doesn't need a day change.
+  const spill: number[] = [];
+  if (cells && activeDay < 6) {
+    for (let h = 0; h < 6 && isOpenCell(cells[(activeDay + 1) * 24 + h]); h++) spill.push((activeDay + 1) * 24 + h);
+  }
+  const isPast = (index: number) => cells?.[index]?.state === "past" && !cells[index].isMine;
+  const dayOver = !!cells && hours.every((h) => isPast(activeDay * 24 + h));
+
+  // Wide screens scroll the grid: open at the current hour this week, or 6 AM on later weeks.
   useEffect(() => {
     if (!cells || scrolledWeek.current === weekStart || !scrollRef.current) return;
     scrolledWeek.current = weekStart;
@@ -211,20 +250,21 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
   function pick(index: number) {
     if (!cells) return;
-    const openPlay = cells[index]?.state === "open_play" ? cells[index].openPlayId : null;
-    if (openPlay) {
-      router.push(`/open-play/${openPlay}`);
+    const cell = cells[index];
+    if (cell.state === "open_play" && cell.openPlayId) {
+      router.push(`/open-play/${cell.openPlayId}`);
       return;
     }
-    setNotice(null);
-    const next = selectCell(cells, sel, index);
-    // Tapped a later hour but couldn't extend to it (a taken hour in between, or over 12).
-    const refusedExtend = !!sel && index >= sel.start + sel.count && next?.start === index && next.count === 1;
-    if (refusedExtend) {
-      setNotice("Hours in one booking must be back to back, up to 12. We started a new selection from that hour.");
-    }
-    setSelection(next);
     setFocusIndex(index);
+    if (cell.state !== "available") {
+      setNotice(`${hour12(cell.hour)}: ${unavailableReason(cell)}`);
+      return;
+    }
+    const next = selectCell(cells, sel, index);
+    // Couldn't stretch the pick to this hour (a taken hour in between, or over 12).
+    const refused = !!sel && (index < sel.start || index >= sel.start + sel.count) && next?.start === index && next.count === 1;
+    setNotice(refused ? "Hours must be back to back, up to 12. Started again from this hour." : null);
+    setSelection(next);
   }
 
   function onCellKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -235,7 +275,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
     let nextHour = hour;
     if (e.key === "ArrowUp") nextHour = hours[Math.max(0, pos - 1)];
     else if (e.key === "ArrowDown") nextHour = hours[Math.min(hours.length - 1, pos + 1)];
-    else if (e.key === "ArrowLeft") nextDay = Math.max(0, day - 1);
+    else if (e.key === "ArrowLeft") nextDay = Math.max(firstDay, day - 1);
     else if (e.key === "ArrowRight") nextDay = Math.min(6, day + 1);
     else if (e.key === "Home") nextHour = hours[0];
     else if (e.key === "End") nextHour = hours[hours.length - 1];
@@ -244,153 +284,218 @@ export function CourtCalendar(props: CourtCalendarProps) {
     const next = nextDay * 24 + nextHour;
     setFocusIndex(next);
     setActiveDay(nextDay);
-    requestAnimationFrame(() => document.getElementById(`cell-${courtId}-${next}`)?.focus());
+    requestAnimationFrame(() => {
+      const found = scrollRef.current?.querySelectorAll<HTMLElement>(`[data-cell="${next}"]`) ?? [];
+      Array.from(found).find((el) => el.offsetParent)?.focus();
+    });
   }
 
-  // Roving tab stop: one cell in the grid is reachable with Tab.
-  const firstAvailable = cells?.findIndex((c) => c.state === "available" && hours.includes(c.hour)) ?? -1;
-  const tabStop = focusIndex ?? sel?.start ?? (firstAvailable >= 0 ? firstAvailable : activeDay * 24 + hours[0]);
+  // Roving tab stop: one cell is reachable with Tab, always on the day phones are showing.
+  const shown = (i: number) => (Math.floor(i / 24) === activeDay && !isPast(i)) || spill.includes(i);
+  const preferred = focusIndex ?? sel?.start;
+  const tabStop =
+    preferred !== undefined && shown(preferred)
+      ? preferred
+      : (hours.map((h) => activeDay * 24 + h).find((i) => cells?.[i]?.state === "available") ??
+        hours.map((h) => activeDay * 24 + h).find((i) => !isPast(i)) ??
+        activeDay * 24 + hours[0]);
 
   const selStart = sel && cells ? cells[sel.start] : null;
   const selEnd = sel && cells ? cells[sel.start + sel.count - 1] : null;
   const total = cells ? selectionTotal(cells, sel) : 0;
+  const timeLabel =
+    selStart && selEnd
+      ? bookingTimeLabel(selStart.slotStart, new Date(new Date(selEnd.slotStart).getTime() + 3600_000))
+      : null;
+  const message = lostSelection ? "Someone just booked part of the hours you picked. Please choose again." : notice;
   const weekLabel = `${formatManila(manilaDateHourToUtc(dates[0], 12), "MMM d")} – ${formatManila(
     manilaDateHourToUtc(dates[6], 12),
-    "MMM d, yyyy",
+    "MMM d",
   )}`;
+  const loginNext = selStart
+    ? `${props.returnPath}${props.returnPath.includes("?") ? "&" : "?"}start=${encodeURIComponent(selStart.slotStart)}&hours=${sel!.count}`
+    : props.returnPath;
+
+  const heading = (
+    <h2 id={`cal-${courtId}`} className="text-lg font-semibold">
+      Book this court
+    </h2>
+  );
+
+  if (!bookableUntil) {
+    return (
+      <section aria-labelledby={`cal-${courtId}`} className="space-y-1">
+        {heading}
+        <p className="text-sm text-muted">
+          This court isn&apos;t taking bookings yet.
+          {props.contactNumber && (
+            <>
+              {" "}
+              <a href={`tel:${props.contactNumber}`} className="font-semibold text-primary underline">
+                Call the venue
+              </a>
+            </>
+          )}
+        </p>
+      </section>
+    );
+  }
+
+  function renderCell(index: number, hidden: string | false) {
+    const cell = cells?.[index];
+    const d = dates[Math.floor(index / 24)];
+    const hour = index % 24;
+    if (!cell) {
+      return <span key={index} role="gridcell" className={cn("flex h-11 rounded-lg bg-border/40", !loadError && "animate-pulse", hidden)} />;
+    }
+    const selected = isSelected(sel, index);
+    const name = cell.state === "booked" && !cell.isMine ? names.get(new Date(cell.slotStart).toISOString()) : undefined;
+    const label = `${WEEKDAY_LONG[weekdayOfDateString(d)]}, ${formatManila(cell.slotStart, "MMMM d")}, ${hour12(hour)} to ${hour12(
+      hour + 1,
+    )}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${name ? ` by ${name}` : ""}${cell.closedReason ? ` (${cell.closedReason})` : ""}${
+      cell.state === "open_play" ? `, ${cell.spotsLeft ? `${cell.spotsLeft} spots left, open to join` : "full"}` : ""
+    }${cell.state === "available" && cell.rate !== null ? `, ${peso(cell.rate)}` : ""}${selected ? ", selected" : ""}`;
+    return (
+      <span key={index} role="gridcell" className={cn("flex", hidden)}>
+        <button
+          data-cell={index}
+          type="button"
+          tabIndex={index === tabStop ? 0 : -1}
+          aria-label={label}
+          title={cell.closedReason ? `Closed – ${cell.closedReason}` : undefined}
+          aria-pressed={cell.state === "available" ? selected : undefined}
+          aria-disabled={(cell.state !== "available" && cell.state !== "open_play") || undefined}
+          onClick={() => pick(index)}
+          onKeyDown={(e) => onCellKey(e, index)}
+          className={cn(
+            "flex h-11 w-full items-center justify-center gap-1 rounded-lg text-xs font-semibold tabular-nums transition-colors",
+            selected ? "bg-primary text-on-primary" : CELL_STYLES[cell.state],
+            cell.state !== "available" && cell.state !== "open_play" && "cursor-default",
+            cell.isMine && !selected && "ring-2 ring-inset ring-primary/50",
+          )}
+        >
+          {selected && <Icon name="check" className="h-3.5 w-3.5 shrink-0" />}
+          <span className={cn("px-1", name && "line-clamp-2 break-words leading-tight")} title={name}>
+            {cellText(cell, selected, name)}
+          </span>
+        </button>
+      </span>
+    );
+  }
+
+  const rowClass = "grid grid-cols-[3.5rem_1fr] gap-1 px-2 py-0.5 md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]";
 
   return (
-    <section aria-labelledby={`cal-${courtId}`} className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id={`cal-${courtId}`} className="text-lg font-semibold">
-            Book this court
-          </h2>
-          <p className="text-sm text-muted">
-            {bookableUntil
-              ? `Tap the hours you want. Open for booking through ${formatManila(manilaDateHourToUtc(bookableUntil, 12), "MMMM d")}.`
-              : "This court isn't taking bookings yet."}
+    <section ref={sectionRef} aria-labelledby={`cal-${courtId}`} className="scroll-mt-24 space-y-3">
+      <div>
+        {heading}
+        <p className="text-sm text-pretty text-muted">
+          Tap your start hour, then your last hour. Open through{" "}
+          {formatManila(manilaDateHourToUtc(bookableUntil, 12), "MMMM d")}.
+        </p>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" className="min-w-11 px-3" onClick={() => goToWeek(addDaysToDateString(weekStart, -7))} disabled={!canPrev} aria-label="Previous week">
+          <Icon name="chevronLeft" />
+        </Button>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="text-sm font-bold" aria-live="polite">
+            {weekLabel}
           </p>
+          {weekStart !== thisWeek && (
+            <button type="button" className="min-h-6 text-xs font-semibold text-primary underline" onClick={() => goToWeek(thisWeek)}>
+              Back to this week
+            </button>
+          )}
         </div>
-        <div className="grid w-full grid-cols-[auto_1fr_auto] gap-2 md:flex md:w-auto md:items-center">
-          <Button variant="secondary" className="min-w-14" onClick={() => goToWeek(addDaysToDateString(weekStart, -7))} disabled={!canPrev} aria-label="Previous week">
-            <Icon name="chevronLeft" />
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              // Already on this week: just go back to today, keeping the picked hours.
-              if (weekStart === thisWeek) setActiveDay(Math.max(0, dates.indexOf(today)));
-              else goToWeek(thisWeek);
-            }}
-          >
-            <Icon name="calendar" />
-            This week
-          </Button>
-          <Button variant="secondary" className="min-w-14" onClick={() => goToWeek(addDaysToDateString(weekStart, 7))} disabled={!canNext} aria-label="Next week">
-            <Icon name="chevronRight" />
-          </Button>
-          <label className="sr-only" htmlFor={`date-${courtId}`}>
-            Jump to date
-          </label>
+        <Button variant="secondary" className="min-w-11 px-3" onClick={() => goToWeek(addDaysToDateString(weekStart, 7))} disabled={!canNext} aria-label="Next week">
+          <Icon name="chevronRight" />
+        </Button>
+        <label className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-primary">
+          <Icon name="calendar" />
+          Date
           <input
-            id={`date-${courtId}`}
+            // Remounts when the shown day changes, so it never keeps an old date.
+            key={dates[activeDay]}
             type="date"
+            aria-label="Jump to date"
             min={today}
-            max={bookableUntil ?? undefined}
-            className="col-span-3 min-h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-4 text-sm md:w-auto"
+            max={bookableUntil}
+            defaultValue={dates[activeDay] < today ? today : dates[activeDay]}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker();
+              } catch {
+                // Older browsers open the picker on their own.
+              }
+            }}
             onChange={(e) => {
               const v = e.target.value;
-              if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+              // Half-typed years fall outside the range and are ignored.
+              if (v < today || v > bookableUntil) return;
               const week = startOfManilaWeek(manilaDateHourToUtc(v, 12));
-              goToWeek(week < thisWeek ? thisWeek : week);
+              goToWeek(week);
               setActiveDay(Math.max(0, weekDates(week).indexOf(v)));
             }}
           />
-        </div>
+        </label>
       </div>
 
-      {props.rateLines.length > 0 && (
-        <div className="flex items-center gap-3 rounded-xl bg-primary-light px-4 py-3 text-primary-dark shadow-sm">
-          <Icon name="coins" className="h-6 w-6 shrink-0 text-primary" />
-          <ul className="min-w-0 space-y-1 text-sm">
-            {props.rateLines.map((l, i) => (
-              <li key={i} className="flex flex-wrap items-baseline gap-x-2">
-                {i === 0 && <span className="text-base font-bold">Rates:</span>}
-                <span>
-                  {l.days !== "Every day" && `${l.days} `}
-                  {l.range}
-                </span>
-                <span className="text-lg font-bold text-primary">{l.rate}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <Legend />
-
-      <p className="text-base font-bold" aria-live="polite">
-        {weekLabel}
-      </p>
-
       {/* Mobile: one day at a time */}
-      <div role="tablist" aria-label="Day" className="-mx-1 flex gap-2 overflow-x-auto p-1 pb-2 md:hidden">
-        {dates.map((d, i) => (
-          <button
-            key={d}
-            type="button"
-            role="tab"
-            aria-selected={i === activeDay}
-            onClick={() => setActiveDay(i)}
-            className={cn(
-              "flex min-h-16 min-w-13 flex-1 flex-col items-center justify-center rounded-xl text-sm font-medium",
-              i === activeDay ? "bg-primary text-on-primary" : "bg-surface text-text ring-1 ring-border",
-            )}
-          >
-            <span>{WEEKDAY_SHORT[weekdayOfDateString(d)]}</span>
-            <span className="text-base">{Number(d.slice(8))}</span>
-          </button>
-        ))}
+      <div role="group" aria-label="Day" className="grid auto-cols-fr grid-flow-col gap-1.5 md:hidden">
+        {dates.map((d, i) =>
+          i < firstDay ? null : (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={i === activeDay}
+              onClick={() => {
+                setActiveDay(i);
+                setNotice(null);
+              }}
+              className={cn(
+                "flex min-h-14 max-w-24 flex-col items-center justify-center rounded-xl text-sm font-medium",
+                i === activeDay ? "bg-primary text-on-primary" : "bg-surface text-text ring-1 ring-inset ring-border",
+              )}
+            >
+              <span>{d === today ? "Today" : WEEKDAY_SHORT[weekdayOfDateString(d)]}</span>
+              <span className="text-base">{Number(d.slice(8))}</span>
+            </button>
+          ),
+        )}
       </div>
 
       {loadError && (
         <Alert tone="error">
-          {loadError}{" "}
-          <button type="button" className="font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
+          <p>{loadError}</p>
+          <Button variant="secondary" className="mt-2" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
-          </button>
+          </Button>
         </Alert>
       )}
 
+      {/* Phones scroll the page; only wide screens scroll the grid itself. */}
       <div
         ref={scrollRef}
-        className="relative max-h-120 overflow-y-auto rounded-card border border-border bg-surface"
-        aria-busy={!cells}
+        className="relative rounded-card border border-border bg-surface md:max-h-120 md:overflow-y-auto"
+        aria-busy={!cells && !loadError}
       >
-        <div
-          role="grid"
-          aria-label={`${props.courtName} schedule, ${weekLabel}`}
-          aria-rowcount={hours.length + 1}
-          className="min-w-0"
-        >
+        <div role="grid" aria-label={`${props.courtName} schedule, ${weekLabel}`} className="min-w-0 py-1 md:pt-0">
           <div
             ref={headRef}
             role="row"
-            className="sticky top-0 z-10 grid grid-cols-[3.5rem_1fr] gap-1 border-b border-border bg-surface px-2 py-2 md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]"
+            className="sticky top-0 z-10 hidden grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] gap-1 border-b border-border bg-surface px-2 py-2 md:grid"
           >
             <span role="columnheader">
               <span className="sr-only">Time</span>
             </span>
-            {dates.map((d, i) => (
+            {dates.map((d) => (
               <span
                 key={d}
                 role="columnheader"
-                className={cn(
-                  "text-center text-xs font-semibold",
-                  i !== activeDay && "hidden md:block",
-                  d === today ? "text-primary" : "text-muted",
-                )}
+                className={cn("text-center text-xs font-semibold", d === today ? "text-primary" : "text-muted")}
               >
                 {WEEKDAY_SHORT[weekdayOfDateString(d)]} {Number(d.slice(8))}
                 {d === today && <span className="sr-only"> (today)</span>}
@@ -398,124 +503,105 @@ export function CourtCalendar(props: CourtCalendarProps) {
             ))}
           </div>
 
+          {dayOver && <p className="px-4 py-3 text-sm text-muted md:hidden">No more hours today. Pick another day.</p>}
+
           {hours.map((hour) => (
-            <div
-              key={hour}
-              role="row"
-              data-hour={hour}
-              className="grid grid-cols-[3.5rem_1fr] gap-1 px-2 py-0.5 md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]"
-            >
+            <div key={hour} role="row" data-hour={hour} className={cn(rowClass, isPast(activeDay * 24 + hour) && "max-md:hidden")}>
               <span role="rowheader" className="flex items-center text-xs font-medium text-muted">
                 {hour12(hour)}
               </span>
-              {dates.map((d, dayIdx) => {
-                const index = dayIdx * 24 + hour;
-                const cell = cells?.[index];
-                const hidden = dayIdx !== activeDay && "hidden md:flex";
-                if (!cell) {
-                  return (
-                    <span key={d} role="gridcell" className={cn("flex h-11 animate-pulse rounded-lg bg-border/40", hidden)} />
-                  );
-                }
-                const selected = isSelected(sel, index);
-                const name = cell.state === "booked" && !cell.isMine ? names.get(new Date(cell.slotStart).toISOString()) : undefined;
-                const label = `${WEEKDAY_LONG[weekdayOfDateString(d)]}, ${formatManila(cell.slotStart, "MMMM d")}, ${hour12(
-                  hour,
-                )} to ${hour12(hour + 1)}: ${cell.isMine ? "your booking, " : ""}${STATE_TEXT[cell.state]}${name ? ` by ${name}` : ""}${cell.closedReason ? ` (${cell.closedReason})` : ""}${
-                  cell.state === "open_play" ? `, ${cell.spotsLeft ? `${cell.spotsLeft} spots left, open to join` : "full"}` : ""
-                }${
-                  cell.state === "available" && cell.rate !== null ? `, ${peso(cell.rate)}` : ""
-                }${selected ? ", selected" : ""}`;
-                return (
-                  <span key={d} role="gridcell" className={cn("flex", hidden)}>
-                    <button
-                      id={`cell-${courtId}-${index}`}
-                      type="button"
-                      tabIndex={index === tabStop ? 0 : -1}
-                      aria-label={label}
-                      title={cell.closedReason ? `Closed – ${cell.closedReason}` : undefined}
-                      aria-pressed={cell.state === "available" ? selected : undefined}
-                      aria-disabled={(cell.state !== "available" && cell.state !== "open_play") || undefined}
-                      onClick={() => pick(index)}
-                      onKeyDown={(e) => onCellKey(e, index)}
-                      className={cn(
-                        "flex h-11 w-full items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-colors",
-                        selected ? "bg-primary text-on-primary" : CELL_STYLES[cell.state],
-                        cell.state !== "available" && cell.state !== "open_play" && "cursor-default",
-                        cell.isMine && !selected && "ring-2 ring-inset ring-primary/50",
-                      )}
-                    >
-                      <span className={cn("px-1", name && "line-clamp-2 break-words text-[11px] leading-tight")} title={name}>
-                        {cellText(cell, selected, name)}
-                      </span>
-                    </button>
-                  </span>
-                );
-              })}
+              {dates.map((d, dayIdx) => renderCell(dayIdx * 24 + hour, dayIdx !== activeDay && "hidden md:flex"))}
             </div>
           ))}
+
+          {spill.length > 0 && (
+            <>
+              <p className="px-4 pb-1 pt-3 text-xs font-semibold text-muted md:hidden">
+                After midnight · {WEEKDAY_SHORT[weekdayOfDateString(dates[activeDay + 1])]} {Number(dates[activeDay + 1].slice(8))}
+              </p>
+              {spill.map((index) => (
+                <div key={index} role="row" className={cn(rowClass, "md:hidden")}>
+                  <span role="rowheader" className="flex items-center text-xs font-medium text-muted">
+                    {hour12(index % 24)}
+                  </span>
+                  {renderCell(index, false)}
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </div>
 
-      {(notice || lostSelection) && (
-        <Alert tone="warning">
-          {lostSelection ? "Someone just booked part of the hours you picked. Please choose again." : notice}
-        </Alert>
-      )}
+      {cells && <Legend cells={cells} />}
+
+      {/* Always mounted, so screen readers hear the first change too. */}
+      <p className="sr-only" aria-live="polite">
+        {[message, sel && timeLabel ? `${timeLabel}, ${hoursLabel(sel.count)}, ${peso(total)}` : null].filter(Boolean).join(" ")}
+      </p>
 
       {/* Selection bar: sticky above the mobile tab bar */}
-      <div
-        className={cn(
-          "sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 md:bottom-4",
-          !sel && "pointer-events-none opacity-0",
-        )}
-        aria-hidden={!sel}
-      >
-        {sel && selStart && selEnd && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary/30 bg-surface p-4 shadow-lg">
-            <div className="min-w-0" aria-live="polite">
-              <p className="font-semibold">
-                {bookingTimeLabel(selStart.slotStart, new Date(new Date(selEnd.slotStart).getTime() + 3600_000))}
+      {(sel || message) && (
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 md:bottom-4">
+          <div className="space-y-2 rounded-card border border-primary/30 bg-surface p-3 shadow-lg">
+            {message && (
+              <p className="flex items-start gap-2 rounded-xl bg-pending-soft px-3 py-2 text-sm text-pending">
+                <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
+                {message}
               </p>
-              <p className="text-sm text-muted">
-                {hoursLabel(sel.count)} · <span className="font-semibold text-text">{peso(total)}</span>
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setSelection(null)}>
-                Clear
-              </Button>
-              {signedIn === false ? (
-                <LinkButton
-                  external
-                  // Keep the picked hours through the login, so they are still picked on return.
-                  href={`/login?next=${encodeURIComponent(
-                    `${props.returnPath}${props.returnPath.includes("?") ? "&" : "?"}start=${encodeURIComponent(selStart.slotStart)}&hours=${sel.count}`,
-                  )}`}
-                >
-                  Log in to book
-                </LinkButton>
-              ) : (
-                <Button onClick={() => setSheetOpen(true)}>Review booking</Button>
-              )}
-            </div>
+            )}
+            {sel && (
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1 text-sm font-semibold">{timeLabel}</p>
+                  <Button
+                    variant="ghost"
+                    className="min-w-11 px-2"
+                    aria-label="Clear picked hours"
+                    onClick={() => {
+                      setSelection(null);
+                      setNotice(null);
+                    }}
+                  >
+                    <Icon name="x" />
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 text-xs text-muted">
+                    {hoursLabel(sel.count)} · <span className="font-semibold text-text">{peso(total)}</span>
+                    {signedIn === false && <span className="block">Not held until you book</span>}
+                  </p>
+                  {signedIn === false ? (
+                    // A client-side link, so the login dialog opens over the calendar.
+                    <LinkButton href={`/login?next=${encodeURIComponent(loginNext)}`} scroll={false} className="shrink-0 px-4">
+                      Log in or sign up
+                    </LinkButton>
+                  ) : (
+                    <Button className="shrink-0 px-4" onClick={() => setSheet({ startsAt: selStart!.slotStart, hours: sel.count })}>
+                      Review booking
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {sheetOpen && sel && selStart && (
+      {sheet && (
         <BookingSheet
           courtId={courtId}
           courtName={props.courtName}
           venueName={props.venueName}
-          startsAt={selStart.slotStart}
-          hours={sel.count}
+          startsAt={sheet.startsAt}
+          hours={sheet.hours}
           cutoffHours={props.cutoffHours}
           policyNote={props.policyNote}
+          contactNumber={props.contactNumber}
           returnPath={props.returnPath}
+          gone={lostSelection}
           onClose={(reason) => {
-            setSheetOpen(false);
-            if (reason === "taken") {
+            setSheet(null);
+            if (reason === "taken" || lostSelection) {
               setSelection(null);
               setReloadKey((k) => k + 1);
             }
@@ -526,25 +612,27 @@ export function CourtCalendar(props: CourtCalendarProps) {
   );
 }
 
-function Legend() {
-  const items: Array<{ text: ReactNode; label: string; className: string }> = [
-    { text: <span className="h-2.5 w-2.5 rounded-full bg-primary" />, label: "Available", className: CELL_STYLES.available },
-    { text: <Icon name="check" className="h-4 w-4" />, label: "Your pick", className: "bg-primary text-on-primary" },
-    { text: "Hold", label: "Pending (held)", className: CELL_STYLES.pending },
-    { text: "Join", label: "Open Play (spots left)", className: CELL_STYLES.open_play },
-    { text: "Booked", label: "Booked", className: CELL_STYLES.booked },
-    { text: "Closed", label: "Closed by the venue", className: CELL_STYLES.closed },
-    { text: "—", label: "Outside hours / not yet open", className: CELL_STYLES.outside },
-    { text: "", label: "Past", className: cn(CELL_STYLES.past, "ring-1 ring-inset ring-border") },
+/** Only the states this week actually shows. */
+function Legend({ cells }: { cells: WeekCell[] }) {
+  const has = (state: CellState) => cells.some((c) => c.state === state);
+  const all: Array<{ state: CellState; text: string; label: string }> = [
+    { state: "available", text: "₱", label: "Price: free to book" },
+    { state: "pending", text: "Held", label: "Waiting for the venue" },
+    { state: "open_play", text: "Join", label: "Open Play (spots left)" },
+    { state: "booked", text: "Booked", label: "Booked" },
+    { state: "closed", text: "Closed", label: "Closed by the venue" },
+    { state: "outside", text: "—", label: "Outside opening hours" },
+    { state: "unavailable", text: "Not yet", label: "Not open for booking yet" },
   ];
+  const items = all.filter((i) => has(i.state));
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-3 text-xs text-text" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-text" aria-label="Legend">
       {items.map((i) => (
-        <li key={i.label} className="flex items-center gap-2">
-          <span aria-hidden="true" className={cn("inline-flex h-8 min-w-11 items-center justify-center rounded-lg px-2 text-xs font-semibold", i.className)}>
+        <li key={i.state} className="flex items-center gap-2">
+          <span aria-hidden="true" className={cn("inline-flex h-6 min-w-10 items-center justify-center rounded-md px-1.5 font-semibold", CELL_STYLES[i.state])}>
             {i.text}
           </span>
-          <span className="max-w-36">{i.label}</span>
+          {i.label}
         </li>
       ))}
     </ul>
