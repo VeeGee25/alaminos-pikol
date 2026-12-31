@@ -48,6 +48,9 @@ function autoPoint(ms: number) {
   };
 }
 
+/** The scene moves by itself this long, then comes to rest (WCAG 2.2.2). */
+const SETTLE_MS = 5000;
+
 /** Fallback: show the scene even if an image never finishes decoding. */
 const REVEAL_TIMEOUT_MS = 4000;
 
@@ -100,18 +103,22 @@ export function ParallaxScene({ className }: { className?: string }) {
     let rafId = 0;
     let lastFrame = 0;
     let autoStart = -1;
+    let firstFrame = -1;
 
     const intensity = () => (desktop.matches ? 1 : tablet.matches ? 0.6 : 0.4);
 
     const frame = (now: number) => {
       rafId = requestAnimationFrame(frame);
       const touchOnly = !finePointer.matches;
+      if (firstFrame < 0) firstFrame = now;
+      // 1 while the scene glides on its own, easing to 0 over the last two seconds.
+      const settle = Math.max(0, Math.min(1, (SETTLE_MS - (now - firstFrame)) / 2000));
       if (touchOnly) {
         // No pointer to follow: drive the target along the auto path instead.
         if (autoStart < 0) autoStart = now;
         const a = autoPoint(now - autoStart);
-        target.x = a.x;
-        target.y = a.y;
+        target.x = a.x * settle;
+        target.y = a.y * settle;
       }
 
       // Frame-rate independent easing: `ease(speed)` is the per-frame factor at this dt.
@@ -122,7 +129,7 @@ export function ParallaxScene({ className }: { className?: string }) {
       // Idle sway of the whole camera: slow, incommensurate sines so it never
       // visibly loops. It fades back while the pointer is driving the scene.
       idleWeight += ((pointerInside ? 0.25 : 1) - idleWeight) * ease(0.04);
-      const idleAmp = 0.12 * idleWeight;
+      const idleAmp = 0.12 * idleWeight * settle;
       const t = now / 1000;
       const camX =
         target.x + (Math.sin((t * 2 * Math.PI) / 17) * 0.8 + Math.sin((t * 2 * Math.PI) / 7.3) * 0.2) * idleAmp;
@@ -138,8 +145,8 @@ export function ParallaxScene({ className }: { className?: string }) {
         let y = p.y * layer.depthY;
         if (layer.drift) {
           const phase = (t * 2 * Math.PI) / layer.drift.period;
-          x += Math.sin(phase) * layer.drift.x * idleWeight;
-          y += Math.sin(phase * 0.7 + 1) * layer.drift.y * idleWeight;
+          x += Math.sin(phase) * layer.drift.x * idleWeight * settle;
+          y += Math.sin(phase * 0.7 + 1) * layer.drift.y * idleWeight * settle;
         }
         el.style.transform = `translate3d(${(x * s).toFixed(2)}px, ${(y * s).toFixed(2)}px, 0)`;
       });

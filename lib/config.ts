@@ -30,7 +30,7 @@ export const MAIN_NAV = [
 /** Desktop header links (the logo links home). */
 export const HEADER_NAV = [
   { href: "/venues", label: "Venues" },
-  { href: "/search", label: "Find courts" },
+  { href: "/search", label: "Find a court" },
   { href: "/open-play", label: "Open Play" },
   { href: "/map", label: "Map" },
 ] as const;

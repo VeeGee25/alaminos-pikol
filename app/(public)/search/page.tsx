@@ -27,6 +27,7 @@ import {
   formatManila,
   manilaDateHourToUtc,
   manilaDateString,
+  manilaHour,
 } from "@/lib/time";
 import { searchCourtDays, type CourtDay } from "@/lib/venues/queries";
 
@@ -90,7 +91,7 @@ function SearchForm({
 
       <Button type="submit" className="w-full shrink-0 sm:w-auto">
         <Icon name="search" className="h-4 w-4" />
-        Find courts
+        Find a court
       </Button>
     </form>
   );
@@ -234,6 +235,8 @@ async function SearchContent({ searchParams }: Props) {
   const today = manilaDateString(now);
   const startsAt = manilaDateHourToUtc(p.date, p.start);
   const past = searched && p.date < today;
+  // The searched hour has already started today.
+  const gone = p.date === today && p.start <= manilaHour(now);
   const results = past || !searched ? [] : await searchCourtDays(p);
   const groups = groupByVenue(results);
 
@@ -268,16 +271,23 @@ async function SearchContent({ searchParams }: Props) {
           </h2>
           {results.length > 0 && !results.some((r) => windowFree(r, p)) && (
             <Alert tone="warning">
-              No court is free at {hour12(p.start)} for {hoursLabel(p.hours)} on{" "}
-              {formatManila(startsAt, "EEE, MMM d")}. Here are the other times
-              that are free that day.
+              {gone ? (
+                <>{hour12(p.start)} today has already passed.</>
+              ) : (
+                <>
+                  No court is free at {hour12(p.start)} for {hoursLabel(p.hours)}{" "}
+                  on {formatManila(startsAt, "EEE, MMM d")}.
+                </>
+              )}{" "}
+              Here are the other times that are free that day.
             </Alert>
           )}
           {results.length === 0 ? (
             <Card className="space-y-2 text-center">
               <p className="font-medium">
-                No courts have free times on that day, so none are free at{" "}
-                {hour12(p.start)} either.
+                {gone
+                  ? "No courts have any free times left today."
+                  : `No courts have free times on that day, so none are free at ${hour12(p.start)} either.`}
               </p>
               <p className="text-sm text-muted">
                 Try a different date or remove some filters.

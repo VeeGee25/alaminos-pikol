@@ -20,20 +20,26 @@ function popular(venues: VenueSummary[]): VenueSummary[] {
     .slice(0, 3);
 }
 
-function FeaturedCard({ venue: v }: { venue: VenueSummary }) {
+/** `wide`: a lone venue lies across the row instead of leaving most of it empty. */
+function FeaturedCard({ venue: v, wide }: { venue: VenueSummary; wide: boolean }) {
   const rating = formatRating(v.avg_rating);
   return (
-    <article className={`group relative h-full ${CARD} hover:shadow-lg motion-safe:transition motion-safe:hover:-translate-y-1`}>
+    <article className={`group relative h-full ${CARD} ${wide ? "lg:grid lg:grid-cols-2 lg:items-center" : ""} hover:shadow-lg motion-safe:transition motion-safe:hover:-translate-y-1`}>
       <div className={`relative overflow-hidden bg-primary-light ${PHOTO}`}>
         {v.cover_path ? (
-          // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
-          <img
-            src={venuePhotoUrl(v.cover_path)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-          />
+          <>
+            {/* A blurred copy fills the frame, so logos are never cropped. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+            <img src={venuePhotoUrl(v.cover_path)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover blur-lg" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+            <img
+              src={venuePhotoUrl(v.cover_path)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+            />
+          </>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-primary">
             <Icon name="store" className="h-10 w-10" />
@@ -57,9 +63,9 @@ function FeaturedCard({ venue: v }: { venue: VenueSummary }) {
             </p>
           )}
           <p className="ml-auto inline-flex items-center gap-1 text-sm">
-            <Icon name="star" className="h-4 w-4 fill-current text-amber-400" />
             {rating && v.review_count ? (
               <>
+                <Icon name="star" className="h-4 w-4 fill-current text-amber-400" />
                 <span className="font-semibold">{rating}</span>
                 <span className="sr-only"> out of 5,</span>
                 <span className="text-muted">({v.review_count})</span>
@@ -76,7 +82,11 @@ function FeaturedCard({ venue: v }: { venue: VenueSummary }) {
 
 async function FeaturedVenues() {
   // All venues, so the best-rated are picked from the whole list rather than the first few by name.
-  const venues = popular(await getVenueSummaries());
+  const all = await getVenueSummaries().catch(() => null);
+  if (!all) {
+    return <p className="rounded-card border border-dashed border-border p-8 text-center text-muted">We couldn&apos;t load the courts. Refresh to try again.</p>;
+  }
+  const venues = popular(all);
   if (venues.length === 0) {
     return (
       <p className="rounded-card border border-dashed border-border p-8 text-center text-muted">
@@ -89,10 +99,10 @@ async function FeaturedVenues() {
     );
   }
   return (
-    <ul className={GRID}>
+    <ul className={venues.length === 1 ? "grid max-w-lg lg:max-w-none" : GRID}>
       {venues.map((v) => (
         <li key={v.id}>
-          <FeaturedCard venue={v} />
+          <FeaturedCard venue={v} wide={venues.length === 1} />
         </li>
       ))}
     </ul>
@@ -118,19 +128,18 @@ function FeaturedSkeleton() {
 
 export function CourtsShowcase() {
   return (
-    <section id="courts" aria-labelledby="courts-title" className="py-20 md:py-24">
+    <section id="courts" aria-labelledby="courts-title" className="py-12 md:py-24">
       <Reveal>
       <Container className="relative z-[2] space-y-8">
         <SectionHeading
           id="courts-title"
-          eyebrow="Featured courts"
           title={<span className="text-primary-deep">Popular courts in Alaminos</span>}
           action={
             <Link
               href="/venues"
               className="group inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-primary-deep md:self-auto"
             >
-              View All Courts
+              View all venues
               <Icon name="arrowRight" className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
             </Link>
           }

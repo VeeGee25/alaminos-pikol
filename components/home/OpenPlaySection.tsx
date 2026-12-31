@@ -8,12 +8,13 @@ import { bookingTimeLabel } from "@/lib/bookings/status";
 import { SKILL_LABELS, pricePerPersonLabel } from "@/lib/open-play/display";
 import { listOpenPlay } from "@/lib/open-play/queries";
 import { CourtSurface } from "./CourtSurface";
-import { Eyebrow } from "./SectionHeading";
 
 /** The next public session with spots left. */
 async function NextSession() {
   await io();
-  const [s] = await listOpenPlay({}, { anonymous: true, limit: 1 }).catch(() => []);
+  const sessions = await listOpenPlay({}, { anonymous: true, limit: 1 }).catch(() => null);
+  if (!sessions) return <p className="p-6 text-center">We couldn&apos;t load Open Play sessions. Refresh to try again.</p>;
+  const [s] = sessions;
   if (!s) {
     return (
       <div className="p-6 text-center">
@@ -60,15 +61,14 @@ async function NextSession() {
 
 export function OpenPlaySection() {
   return (
-    <section id="open-play" aria-labelledby="openplay-title" className="relative overflow-hidden bg-gradient-to-br from-primary via-primary-dark to-primary-deep py-20 text-on-primary md:py-24">
+    <section id="open-play" aria-labelledby="openplay-title" className="relative overflow-hidden bg-gradient-to-br from-primary via-primary-dark to-primary-deep py-12 text-on-primary md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
       <CourtSurface />
       <Reveal>
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
         <div>
-          <Eyebrow inverse>Open Play</Eyebrow>
-          <h2 id="openplay-title" className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">
+          <h2 id="openplay-title" className="text-4xl font-extrabold tracking-tight md:text-5xl">
             Open play, <span className="text-accent">for everyone.</span>
           </h2>
           <p className="mt-5 max-w-xl text-base text-on-primary/90 md:text-lg">
@@ -83,6 +83,7 @@ export function OpenPlaySection() {
               Host a Session
             </LinkButton>
           </div>
+          <p className="mt-3 max-w-xl text-sm text-on-primary">To host, book a court, then open it to players from your booking. You&apos;ll need to log in.</p>
         </div>
 
         {/* Opaque enough to stay readable over the sand. */}

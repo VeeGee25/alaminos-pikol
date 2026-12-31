@@ -453,10 +453,6 @@
       "label": {
         "displayName": "Label",
         "purpose": "Badges and captions."
-      },
-      "eyebrow": {
-        "displayName": "Eyebrow",
-        "purpose": "Small uppercase line above some landing headings."
       }
     },
     "shadows": [
@@ -586,7 +582,7 @@
       "kind": "nav",
       "description": "Phone navigation, fixed to the bottom.",
       "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Home</a><a href=\"#\">Search</a><a href=\"#\">Map</a><a href=\"#\">Open Play</a><a href=\"#\">Account</a></nav>",
-      "css": ".ds-tabs { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: grid; grid-template-columns: repeat(5, 1fr); background: rgb(255 253 247 / .95); border-top: 1px solid #e8e1cf; } .ds-tabs a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-size: 11px; font-weight: 500; color: #5f6b64; text-decoration: none; } .ds-tabs a:hover, .ds-tabs a:active, .ds-tabs a[aria-current=\"page\"] { color: #1f6b45; } .ds-tabs a:focus-visible { outline: 3px solid #1f6b45; outline-offset: -3px; }"
+      "css": ".ds-tabs { font-family: Geist, ui-sans-serif, system-ui, sans-serif; display: grid; grid-template-columns: repeat(5, 1fr); background: rgb(255 253 247 / .95); border-top: 1px solid #e8e1cf; } .ds-tabs a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-size: 12px; font-weight: 500; color: #5f6b64; text-decoration: none; } .ds-tabs a:hover, .ds-tabs a:active, .ds-tabs a[aria-current=\"page\"] { color: #1f6b45; } .ds-tabs a:focus-visible { outline: 3px solid #1f6b45; outline-offset: -3px; }"
     },
     {
       "name": "Glass Panel",
@@ -650,6 +646,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "98b7b0364bae404fc8c408784ecd2a437ed1570333b1681a1094a91b6d65923b"
+    "digest": "15b5e429a7023d9f6f7fd0a66d7a5d9f7d2f951de0dd090345ff3b3139c2d7d2"
   }
 }

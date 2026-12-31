@@ -7,7 +7,6 @@ import { getFeaturedCourts } from "@/lib/home/queries";
 import { manilaDateString } from "@/lib/time";
 import { BookingPreview } from "./BookingPreview";
 import { LiveBookingPreview } from "./LiveBookingPreview";
-import { Eyebrow } from "./SectionHeading";
 
 const REASONS = [
   "All pickleball courts in one place",
@@ -36,7 +35,7 @@ export function WhySection() {
     <section
       id="why"
       aria-labelledby="why-title"
-      className="relative overflow-hidden bg-gradient-to-br from-primary-deep via-primary-dark to-primary py-16 text-on-primary md:py-20"
+      className="relative overflow-hidden bg-gradient-to-br from-primary-deep via-primary-dark to-primary py-12 text-on-primary md:py-20"
     >
       {/* Soft shapes behind the calendar. */}
       <div
@@ -48,9 +47,9 @@ export function WhySection() {
       </div>
       <Reveal>
       <Container className="relative z-[2] grid items-center gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
-        <div className="space-y-6 lg:order-2">
-          <div className="space-y-3">
-            <Eyebrow inverse>Why Alaminos Pikol?</Eyebrow>
+        {/* On phones the live card sits between the heading and the reasons. */}
+        <div className="contents lg:order-2 lg:block lg:space-y-6">
+          <div>
             <h2
               id="why-title"
               className="max-w-md text-4xl font-extrabold tracking-tight md:text-5xl"
@@ -58,7 +57,7 @@ export function WhySection() {
               The smarter way to book a pickleball court
             </h2>
           </div>
-          <ul className="space-y-3">
+          <ul className="order-last space-y-3">
             {REASONS.map((reason) => (
               <li
                 key={reason}

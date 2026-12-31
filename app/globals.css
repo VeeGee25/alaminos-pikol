@@ -118,6 +118,13 @@ body:has(.dashboard-shell) .site-chrome {
   }
 }
 
+/* Zoom buttons big enough for a thumb. Unlayered, to win over Leaflet's own stylesheet. */
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+
 @layer components {
   .timeline-gap {
     background: repeating-linear-gradient(
@@ -184,6 +191,11 @@ body:has(.dashboard-shell) .site-chrome {
     -webkit-backdrop-filter: none;
     backdrop-filter: none !important;
   }
+}
+
+/* Long reading on glass: a nearly opaque fill keeps the artwork behind from muddying it. */
+.liquid-glass-dense {
+  background: rgb(255 253 247 / 0.94);
 }
 
 dialog.liquid-glass {

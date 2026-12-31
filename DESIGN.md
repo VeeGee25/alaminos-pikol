@@ -68,12 +68,6 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.33
-  eyebrow:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 600
-    lineHeight: 1.33
-    letterSpacing: "0.16em"
 rounded:
   lg: "8px"
   xl: "12px"
@@ -205,7 +199,7 @@ Each state is a strong color for text and icons plus a soft fill: **Pending** am
 - **Body** (400, 0.875rem): the default for app screens, lists and helper copy. Landing copy steps up to 1rem or 1.125rem.
 - **Input** (400, 1rem): text fields and textareas, so phones do not zoom on focus.
 - **Label** (600, 0.75rem): badges and captions. Field labels are 0.875rem at 500.
-- **Eyebrow** (600, 0.75rem, 0.16em, uppercase): the small line above some landing headings.
+- **Smallest size:** 0.75rem. Headings stand on their own, with no small label above them.
 
 ### Named Rules
 **The Steady Numbers Rule.** Prices, counts and calendar cells use tabular figures.
@@ -261,7 +255,7 @@ Paper fill, 1px Sand Line, 12px corners, 44px tall, 16px text. Invalid fields ta
 Tinted box with 12px corners, an icon and a hidden tone label for screen readers.
 
 ### Navigation
-The header is a translucent, blurred cream bar with the logo and name in Court Green. The phone tab bar puts a 24px icon over an 11px label, green when active. Dashboard sidebars are Night Green with a filled green pill for the current page and hill artwork at the foot. Page tabs come as pills, underlined tabs or a segmented control.
+The header is a translucent, blurred cream bar with the logo and name in Court Green. The phone tab bar puts a 24px icon over a 12px label, green when active. Dashboard sidebars are Night Green with a filled green pill for the current page and hill artwork at the foot. Page tabs come as pills, underlined tabs or a segmented control.
 
 ### Court Calendar (signature)
 A grid of 44px cells with 8px corners. Available cells are Paper with a ring and a price; the picked range turns solid Court Green with a check. Pending, Booked, Open Play, Closed, Outside hours and Past each have their own tint and word, matched by a legend. The player's own booking gets a green ring. A summary bar with the total sticks above the tab bar while hours are selected.

@@ -2,12 +2,11 @@ import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { PhoneMockup } from "./PhoneMockup";
-import { Eyebrow } from "./SectionHeading";
 
 const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
   { icon: "search", title: "Search a court", body: "Explore available pickleball courts in Alaminos." },
   { icon: "calendarDays", title: "Choose your schedule", body: "Pick a date and time that works for you." },
-  { icon: "check", title: "Book & play", body: "Confirm your booking and hit the court!" },
+  { icon: "check", title: "Book & play", body: "The owner has 5 minutes to answer, or your booking is accepted. Log in to book." },
 ];
 
 export function HowItWorks() {
@@ -15,7 +14,7 @@ export function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-title"
-      className="relative overflow-hidden border-y border-border/70 bg-surface py-20 md:py-24"
+      className="relative overflow-hidden border-y border-border/70 bg-surface py-12 md:py-24"
     >
       {/* The soft green sweep behind the phone. */}
       <svg
@@ -29,8 +28,7 @@ export function HowItWorks() {
       <Reveal>
       <Container className="relative z-[2] grid items-center gap-14 lg:grid-cols-2 lg:gap-12">
         <div className="space-y-8">
-          <div className="space-y-3">
-            <Eyebrow>Get started</Eyebrow>
+          <div>
             <h2
               id="how-title"
               className="max-w-md text-4xl font-extrabold tracking-tight text-primary-deep md:text-5xl"
@@ -54,7 +52,7 @@ export function HowItWorks() {
                 </span>
                 <div className="min-w-0 flex-1 rounded-2xl bg-white px-5 py-4 shadow-[0_8px_28px] shadow-primary-deep/10">
                   <h3 className="text-lg font-bold leading-snug">{step.title}</h3>
-                  <p className="mt-0.5 text-sm text-text/85">{step.body}</p>
+                  <p className="mt-0.5 text-pretty text-sm text-text/85">{step.body}</p>
                 </div>
               </li>
             ))}

@@ -5,8 +5,11 @@ import { Container } from "./Container";
 import { LogoMark } from "./Logo";
 
 const LINKS = [
-  { href: "/search", label: "Find courts" },
+  { href: "/search", label: "Find a court" },
+  { href: "/venues", label: "Venues" },
   { href: "/open-play", label: "Open Play" },
+  { href: "/owner/apply", label: "List your court" },
+  { href: "/credits", label: "Photo credits" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
 ];
@@ -27,16 +30,16 @@ export function Footer() {
           </p>
         </div>
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <ul className="flex flex-wrap gap-x-6 text-sm">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="text-muted hover:text-primary">
+                <Link href={l.href} className="inline-flex min-h-11 items-center text-muted hover:text-primary">
                   {l.label}
                 </Link>
               </li>
             ))}
             <li>
-              <ReportProblemButton className="cursor-pointer text-muted hover:text-primary" />
+              <ReportProblemButton className="inline-flex min-h-11 cursor-pointer items-center text-muted hover:text-primary" />
             </li>
           </ul>
         </nav>

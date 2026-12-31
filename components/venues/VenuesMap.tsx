@@ -27,7 +27,9 @@ export interface MapVenue {
 }
 
 /** Map of every venue with a list beside it; a pin or list item opens a preview card. */
-export function VenuesMap({ venues, showList = true, className }: { venues: MapVenue[]; showList?: boolean; className?: string }) {
+export function VenuesMap({ venues, showList = true, tapToUse = false, className }: { venues: MapVenue[]; showList?: boolean; tapToUse?: boolean; className?: string }) {
+  // In a long page, the map ignores swipes and the wheel until it is asked for.
+  const [active, setActive] = useState(!tapToUse);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = venues.find((v) => v.id === selectedId) ?? null;
   // Leaflet is only fetched once the map is close to the viewport.
@@ -57,12 +59,28 @@ export function VenuesMap({ venues, showList = true, className }: { venues: MapV
         ) : (
           <div className="h-full w-full animate-pulse bg-border/50" />
         )}
+        {!active && (
+          <button
+            type="button"
+            onClick={() => setActive(true)}
+            className="absolute inset-0 z-10 flex items-end justify-center pb-8"
+          >
+            <span className="inline-flex min-h-11 items-center rounded-xl bg-surface px-5 text-sm font-semibold text-primary shadow-lg">
+              Tap to explore the map
+            </span>
+          </button>
+        )}
         {selected && (
           <div className="absolute inset-x-3 bottom-3 z-10 sm:left-auto sm:w-80">
             <article aria-live="polite" className="overflow-hidden rounded-card border border-border bg-surface shadow-xl">
               {selected.coverUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
-                <img src={selected.coverUrl} alt="" className="h-28 w-full object-cover" />
+                <div className="relative h-28 overflow-hidden bg-primary-light">
+                  {/* A blurred copy fills the frame, so logos are never cropped. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+                  <img src={selected.coverUrl} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-lg" />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+                  <img src={selected.coverUrl} alt="" className="relative h-full w-full object-contain" />
+                </div>
               )}
               <div className="space-y-2 p-4">
                 <div className="flex items-start justify-between gap-2">

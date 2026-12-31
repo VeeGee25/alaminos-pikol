@@ -12,7 +12,7 @@ export function Header() {
       <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-bold tracking-tight text-primary">
           <LogoMark />
-          <span className="text-base sm:text-lg">{APP_NAME}</span>
+          <span className="text-base max-[359px]:w-16 max-[359px]:whitespace-normal max-[359px]:text-sm max-[359px]:leading-tight sm:text-lg">{APP_NAME}</span>
         </Link>
         <NavLinks />
         <Suspense fallback={<AccountMenuSkeleton />}>

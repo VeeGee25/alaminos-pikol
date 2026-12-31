@@ -168,5 +168,5 @@ export function PickleballScroll() {
     };
   }, []);
 
-  return <div ref={rootRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden" />;
+  return <div ref={rootRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden max-md:opacity-40" />;
 }

@@ -16,9 +16,9 @@ export default function LandingPage() {
       <ScuffTrail />
       <PickleballScroll />
       <Hero />
-      <HowItWorks />
       <WhySection />
       <CourtsShowcase />
+      <HowItWorks />
       <OpenPlaySection />
       <MapTeaser />
       <OwnersSection />

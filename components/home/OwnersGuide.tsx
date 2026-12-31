@@ -62,7 +62,7 @@ export function OwnersGuide() {
         aria-labelledby="owners-guide-title"
         // A click on the backdrop lands on the dialog element itself.
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="liquid-glass m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-hidden rounded-[2rem] p-0 text-text backdrop:bg-black/30 open:flex open:flex-col"
+        className="liquid-glass liquid-glass-dense m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] overflow-hidden rounded-[2rem] p-0 text-text backdrop:bg-black/30 open:flex open:flex-col"
       >
         {filter}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border py-2 pl-5 pr-2">
@@ -118,13 +118,13 @@ export function OwnersGuide() {
               ))}
             </ol>
           </section>
+        </div>
 
-          <div className="flex flex-wrap justify-end gap-3">
-            <Button variant="secondary" onClick={close}>
-              Close
-            </Button>
-            <LinkButton href="/owner/apply">Apply as a court owner</LinkButton>
-          </div>
+        <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border p-3">
+          <Button variant="secondary" onClick={close}>
+            Close
+          </Button>
+          <LinkButton href="/owner/apply">Apply as a court owner</LinkButton>
         </div>
       </dialog>
     </>

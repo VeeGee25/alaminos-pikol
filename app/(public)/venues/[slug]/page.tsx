@@ -162,7 +162,10 @@ async function WriteReview({ venueId, venueName, slug }: { venueId: string; venu
 
 async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">) {
   const { slug } = await params;
-  const { court: courtParam, reviewed } = await searchParams;
+  const { court: courtParam, reviewed, start, hours: hoursParam } = await searchParams;
+  // Hours picked before logging in (see CourtCalendar).
+  const initialStart = typeof start === "string" && !Number.isNaN(Date.parse(start)) ? start : null;
+  const initialHours = typeof hoursParam === "string" && /^([1-9]|1[0-2])$/.test(hoursParam) ? Number(hoursParam) : null;
   const detail = await getPublicVenue(slug);
   if (!detail) notFound();
   const { venue, photos, courts } = detail;
@@ -242,6 +245,8 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
                   cutoffHours={venue.cancellation_cutoff_hours}
                   policyNote={venue.cancellation_policy_note}
                   rateLines={rateLegend(selected.rates)}
+                  initialStart={initialStart}
+                  initialHours={initialHours}
                 />
               </Card>
             </div>

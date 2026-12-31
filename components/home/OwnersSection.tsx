@@ -15,7 +15,7 @@ const POINTS: Array<[string, string]> = [
 
 export function OwnersSection() {
   return (
-    <section id="owners" aria-labelledby="owners-title" className="relative overflow-hidden bg-primary-dark py-20 text-on-primary md:py-24">
+    <section id="owners" aria-labelledby="owners-title" className="relative overflow-hidden bg-primary-dark py-12 text-on-primary md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-leaf/40 blur-3xl" />
       <Reveal>
       <Container className="relative z-[2] grid gap-12 lg:grid-cols-2 lg:items-center">
@@ -59,7 +59,9 @@ export function OwnersSection() {
           </figcaption>
           <div aria-hidden="true" className="relative rounded-card bg-surface p-5 text-text shadow-2xl">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-bold">New booking request</p>
+              <p className="font-bold">
+                New booking request <span className="ml-1 rounded-full bg-closed-soft px-2 py-0.5 text-xs font-semibold text-closed">Example</span>
+              </p>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-pending-soft px-2.5 py-1 text-xs font-semibold text-pending">
                 <Icon name="clock" className="h-3.5 w-3.5" />
                 <Countdown /> left
@@ -68,7 +70,7 @@ export function OwnersSection() {
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
               <div>
                 <dt className="text-xs text-muted">Player</dt>
-                <dd className="font-medium">Player name</dd>
+                <dd className="font-medium">Juan D.</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">Court</dt>
@@ -91,7 +93,7 @@ export function OwnersSection() {
                 Reject
               </span>
             </div>
-            <p className="mt-3 text-xs text-muted">No payment is made yet. The booking is accepted for you.</p>
+            <p className="mt-3 text-xs text-muted">If you don&apos;t answer in 5 minutes, it&apos;s accepted automatically. The player pays after the game.</p>
           </div>
         </figure>
       </Container>

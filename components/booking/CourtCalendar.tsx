@@ -488,7 +488,10 @@ export function CourtCalendar(props: CourtCalendarProps) {
               {signedIn === false ? (
                 <LinkButton
                   external
-                  href={`/login?next=${encodeURIComponent(props.returnPath)}`}
+                  // Keep the picked hours through the login, so they are still picked on return.
+                  href={`/login?next=${encodeURIComponent(
+                    `${props.returnPath}${props.returnPath.includes("?") ? "&" : "?"}start=${encodeURIComponent(selStart.slotStart)}&hours=${sel.count}`,
+                  )}`}
                 >
                   Log in to book
                 </LinkButton>

@@ -13,7 +13,7 @@ export async function AccountMenu() {
         <LinkButton href="/login" variant="ghost" className="max-sm:px-3">
           Log in
         </LinkButton>
-        <LinkButton href="/signup" className="max-sm:px-4 max-[359px]:hidden">
+        <LinkButton href="/signup" className="max-sm:px-4 max-[359px]:px-3">
           Sign up
         </LinkButton>
       </div>
@@ -30,5 +30,20 @@ export async function AccountMenu() {
 }
 
 export function AccountMenuSkeleton() {
-  return <div aria-hidden="true" className="h-8 w-8 animate-pulse rounded-full bg-border" />;
+  return (
+    <>
+      <div aria-hidden="true" className="h-8 w-8 animate-pulse rounded-full bg-border [@media(scripting:none)]:hidden" />
+      {/* Without JavaScript the account area never streams in: offer the plain links. */}
+      <noscript>
+        <span className="flex gap-3 whitespace-nowrap text-sm font-semibold text-primary">
+          <a href="/login" className="inline-flex min-h-11 items-center">
+            Log in
+          </a>
+          <a href="/signup" className="inline-flex min-h-11 items-center">
+            Sign up
+          </a>
+        </span>
+      </noscript>
+    </>
+  );
 }

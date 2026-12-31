@@ -77,7 +77,7 @@ export function PhoneMockup() {
             <div className="relative aspect-[390/844] overflow-hidden rounded-[2.45rem] bg-white">
               <Image
                 src={screen}
-                alt="The Alaminos Pikol app listing courts to book"
+                alt="A court page in the Alaminos Pikol app, with rates and a weekly calendar"
                 fill
                 sizes="(min-width: 640px) 19rem, 17rem"
                 className="object-cover object-top"
