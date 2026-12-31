@@ -21,7 +21,7 @@ import type { FormState } from "@/lib/auth/actions";
 const ROLE: Record<UserRole, { label: string; icon: IconName; classes: string }> = {
   player: { label: "Player", icon: "user", classes: "bg-border/50 text-muted" },
   owner: { label: "Owner", icon: "crown", classes: "bg-primary-light text-primary" },
-  admin: { label: "Admin", icon: "shield", classes: "bg-accent/15 text-accent" },
+  admin: { label: "Admin", icon: "shield", classes: "bg-accent text-on-accent" },
 };
 
 const MENU_ITEM = "!justify-start !gap-3 !rounded-lg !px-3";
