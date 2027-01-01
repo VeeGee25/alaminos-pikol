@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { deleteReview } from "@/lib/admin/actions";
-import { replyToReview, setReviewHidden, submitReview } from "@/lib/reviews/actions";
+import { deleteReviewReply, replyToReview, setReviewHidden, submitReview } from "@/lib/reviews/actions";
 import { MAX_REPLY, MAX_REVIEW_COMMENT, RATING_WORDS } from "@/lib/reviews/display";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
@@ -97,20 +97,62 @@ export function ReviewForm({
   );
 }
 
-/** Owner: post or edit the public reply. */
-export function ReplyForm({ id, existing, returnTo }: { id: string; existing: string | null; returnTo: string }) {
-  const [result, action] = useActionState<FormState, FormData>(replyToReview, {});
+/** Owner: post, edit or delete the public reply. */
+export function ReplyForm({
+  id,
+  author,
+  existing,
+  returnTo,
+}: {
+  id: string;
+  author: string;
+  existing: string | null;
+  returnTo: string;
+}) {
+  const [result, action] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => replyToReview(prev, fd), prev),
+    {},
+  );
   const [state, check] = useLiveErrors(replySchema, result);
   const [open, setOpen] = useState(false);
-  if (!open && !result.error && !result.fieldErrors) {
+  const [typed, setTyped] = useState(existing ?? "");
+  const opener = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  const changed = typed !== (existing ?? "");
+
+  // Cancelling removes the focused button: hand focus back to the one that opened the form.
+  useEffect(() => {
+    if (!open && cancelled.current) {
+      cancelled.current = false;
+      opener.current?.focus();
+    }
+  }, [open]);
+
+  function cancel() {
+    if (changed && !window.confirm("Discard what you typed?")) return;
+    setTyped(existing ?? "");
+    cancelled.current = true;
+    setOpen(false);
+  }
+
+  if (!open) {
     return (
-      <Button variant={existing ? "ghost" : "secondary"} onClick={() => setOpen(true)}>
-        {existing ? "Edit reply" : "Reply"}
-      </Button>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <Button
+          ref={opener}
+          variant={existing ? "ghost" : "secondary"}
+          className={existing ? "-ml-5" : undefined}
+          aria-label={existing ? `Edit reply to ${author}` : `Reply to ${author}`}
+          onClick={() => setOpen(true)}
+        >
+          {existing ? "Edit reply" : "Reply"}
+        </Button>
+        {existing && <DeleteReplyButton id={id} returnTo={returnTo} />}
+      </div>
     );
   }
   return (
-    <form onChange={check} action={action} className="space-y-3" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
@@ -120,16 +162,36 @@ export function ReplyForm({ id, existing, returnTo }: { id: string; existing: st
         label="Public reply"
         rows={3}
         maxLength={MAX_REPLY}
-        defaultValue={state.values?.reply ?? existing ?? ""}
+        autoFocus
+        data-unsaved={changed || undefined}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
         errors={state.fieldErrors?.reply}
         hint="Everyone sees this under the review. One reply per review; posting again replaces it."
       />
       <div className="flex flex-wrap gap-2">
         <SubmitButton pendingText="Posting…">{existing ? "Save reply" : "Post reply"}</SubmitButton>
-        <Button variant="ghost" onClick={() => setOpen(false)}>
+        <Button variant="ghost" onClick={cancel}>
           Cancel
         </Button>
       </div>
+    </form>
+  );
+}
+
+function DeleteReplyButton({ id, returnTo }: { id: string; returnTo: string }) {
+  const [state, action] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => deleteReviewReply(prev, fd), prev),
+    {},
+  );
+  return (
+    <form action={action} className="space-y-2">
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="return_to" value={returnTo} />
+      <DeleteButton variant="ghost-danger" pendingText="Deleting…" confirmMessage="Delete your public reply to this review?">
+        Delete reply
+      </DeleteButton>
     </form>
   );
 }

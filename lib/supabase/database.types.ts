@@ -751,6 +751,9 @@ isOneToOne: false
 "owner_remove_walk_in":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"owner_delete_review_reply":
+{ Args: { "p_review_id": string }; Returns: undefined
+                           },
 "owner_reply_review":
 { Args: { "p_reply": string,"p_review_id": string }; Returns: undefined
                            },

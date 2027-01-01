@@ -24,7 +24,7 @@ async function Status({ searchParams }: Pick<PageProps<"/email-change">, "search
   return (
     <AuthShell title={title}>
       <p className="text-center text-sm">{body}</p>
-      <LinkButton href="/settings#email" fullWidth>
+      <LinkButton href="/settings#email-settings" fullWidth>
         Go to Settings
       </LinkButton>
     </AuthShell>

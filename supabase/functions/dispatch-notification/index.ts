@@ -73,11 +73,11 @@ async function release(id: string, column: "email_sent_at" | "push_sent_at") {
   await supabase.from("notifications").update({ [column]: null }).eq("id", id);
 }
 
-async function sendEmail(to: string, n: NotificationRow, url: string): Promise<string> {
+async function sendEmail(to: string, n: NotificationRow, url: string, settingsUrl: string): Promise<string> {
   const subject = `${n.title} · ${APP_NAME}`;
   const cta = n.type === "booking_window_opened" ? "Book now" : undefined;
-  const html = emailHtml({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl: `${SITE_URL}/settings`, cta });
-  const text = emailText({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl: `${SITE_URL}/settings`, cta });
+  const html = emailHtml({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl, cta });
+  const text = emailText({ appName: APP_NAME, title: n.title, body: n.body, url, settingsUrl, cta });
 
   if (RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {
@@ -174,7 +174,11 @@ Deno.serve(async (req) => {
     .maybeSingle();
   const emailOn = prefs?.email_enabled ?? true;
   const pushOn = prefs?.push_enabled ?? true;
-  const url = `${SITE_URL}${n.link ?? "/notifications"}`;
+  // Owners are sent to their dashboard's settings and notification list.
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", n.user_id).maybeSingle();
+  const area = profile?.role === "owner" ? "/owner" : "";
+  const link = n.link && n.link !== "/notifications" ? n.link : `${area}/notifications`;
+  const url = `${SITE_URL}${link}`;
   const result: Record<string, unknown> = { id: n.id };
 
   // Push first: it's the fast channel the owner's 5-minute window relies on.
@@ -201,7 +205,7 @@ Deno.serve(async (req) => {
       const to = user?.user?.email;
       if (userError || !to) throw new Error("recipient has no email");
       // Owners who haven't claimed their account yet (lib/claims/placeholder.ts).
-      result.email = to.endsWith("@pending.invalid") ? "no address" : await sendEmail(to, n, url);
+      result.email = to.endsWith("@pending.invalid") ? "no address" : await sendEmail(to, n, url, `${SITE_URL}${area}/settings`);
     } catch (e) {
       await release(n.id, "email_sent_at");
       result.email = `error: ${(e as Error).message}`;

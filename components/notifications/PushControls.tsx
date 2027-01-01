@@ -5,6 +5,7 @@ import type { FormState } from "@/lib/auth/actions";
 import { sendTestNotification, updateNotificationPreferences } from "@/lib/notifications/actions";
 import { emailNotificationsEnabled } from "@/lib/env";
 import { isIos, usePushSubscription, type PushState } from "@/lib/notifications/push-client";
+import { NO_CONNECTION } from "@/lib/hooks/useSafeActionState";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
@@ -35,9 +36,11 @@ function blockedReason(state: PushState, iosOutsideApp: boolean): string | null 
   return null;
 }
 
+type Prefs = { email_enabled: boolean; push_enabled: boolean };
+
 /** Settings: email/push preferences, push on this device, and a test. */
-export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabled: boolean; pushEnabled: boolean }) {
-  const [prefs, setPrefs] = useState({ email_enabled: emailEnabled, push_enabled: pushEnabled });
+export function NotificationSettings({ initial, owner = false }: { initial: Prefs | null; owner?: boolean }) {
+  const [prefs, setPrefs] = useState<Prefs>(initial ?? { email_enabled: false, push_enabled: false });
   const [state, setState] = useState<FormState>({});
   const [, startSave] = useTransition();
   const push = usePushSubscription();
@@ -47,18 +50,44 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
   const [testing, startTest] = useTransition();
 
   /** Each switch saves as it is flipped, and flips back if the save fails. */
-  function setPref(key: keyof typeof prefs, on: boolean) {
+  function setPref(key: keyof Prefs, on: boolean) {
     const next = { ...prefs, [key]: on };
     setPrefs(next);
     setState({});
     startSave(async () => {
       const fd = new FormData();
       for (const [name, value] of Object.entries(next)) fd.set(name, value ? "on" : "");
+      if (owner) fd.set("base", "/owner");
       const result = await updateNotificationPreferences({}, fd).catch(() => ({ error: "Could not save your settings. Please try again." }));
       if ("error" in result && result.error) setPrefs((p) => ({ ...p, [key]: !on }));
       setState(result);
     });
   }
+
+  function sendTest() {
+    startTest(async () => {
+      setTest(await sendTestNotification().catch(() => ({ error: NO_CONNECTION })));
+    });
+  }
+
+  if (!initial) {
+    return <Alert tone="error">We couldn&apos;t load your notification settings. Reload the page to try again.</Alert>;
+  }
+
+  // "On" only when it will really arrive: subscribed here and not off for the account.
+  const subscribed = push.state === "on";
+  const deviceOn = subscribed && prefs.push_enabled;
+  const silent = owner && !prefs.push_enabled && !(emailNotificationsEnabled && prefs.email_enabled);
+
+  function setDevice(on: boolean) {
+    if (!on) return void push.disable();
+    if (!prefs.push_enabled) setPref("push_enabled", true);
+    if (!subscribed) void push.enable();
+  }
+
+  const events = owner
+    ? "Booking requests, payments, reviews and Open Play"
+    : "Bookings, payments, reminders and Open Play";
 
   return (
     <div className="space-y-5">
@@ -68,32 +97,40 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
             checked={prefs.email_enabled}
             onChange={(e) => setPref("email_enabled", e.target.checked)}
             label="Email"
-            hint="Booking requests, confirmations, cancellations and reminders, sent to your sign-in email."
+            hint={`${events}, sent to your sign-in email.`}
           />
         )}
         <Toggle
           checked={prefs.push_enabled}
           onChange={(e) => setPref("push_enabled", e.target.checked)}
           label="Push notifications"
-          hint="Pop-up alerts on the devices where you turn them on below."
+          hint="Alerts on your phone or computer. Turning this off stops them on all your devices."
         />
         <FormMessages state={state} />
+        {silent && (
+          <Alert tone="warning">
+            You won&apos;t be told about new booking requests outside this site, and unanswered requests are accepted
+            automatically after 5 minutes.
+          </Alert>
+        )}
       </div>
 
       <div className="space-y-3 border-t border-border pt-4">
         <Toggle
-          checked={push.state === "on"}
+          checked={deviceOn}
           disabled={push.busy || (push.state !== "on" && push.state !== "off")}
-          onChange={(e) => (e.target.checked ? push.enable() : push.disable())}
+          onChange={(e) => setDevice(e.target.checked)}
           label="Push on this device"
           hint={
             push.busy
               ? "Saving…"
-              : push.state === "on"
-                ? "On. This browser will show alerts."
-                : push.state === "loading"
-                  ? "Checking…"
-                  : "Off"
+              : push.state === "loading"
+                ? "Checking…"
+                : deviceOn
+                  ? "On. This browser will show alerts."
+                  : subscribed
+                    ? "Off, because push notifications are off for your account."
+                    : "Off. Each phone or computer is switched on separately."
           }
         />
         {blocked && <Alert tone="warning">{blocked}</Alert>}
@@ -101,12 +138,10 @@ export function NotificationSettings({ emailEnabled, pushEnabled }: { emailEnabl
       </div>
 
       <div className="space-y-2 border-t border-border pt-4">
-        <p className="text-sm text-muted">Check that alerts reach you: send yourself a test.</p>
-        <Button
-          variant="ghost"
-          disabled={testing}
-          onClick={() => startTest(async () => setTest(await sendTestNotification()))}
-        >
+        <p className="text-pretty text-sm text-muted">
+          Send yourself a test. If nothing arrives, use Report a problem below.
+        </p>
+        <Button variant="ghost" className="-ml-5" disabled={testing} onClick={sendTest}>
           <Icon name="bell" />
           {testing ? "Sending…" : "Send a test notification"}
         </Button>

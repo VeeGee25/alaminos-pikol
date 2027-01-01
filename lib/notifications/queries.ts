@@ -33,12 +33,29 @@ export async function getNotifications(userId: string, limit = 50): Promise<Noti
   return data;
 }
 
-export async function getNotificationPreferences(userId: string): Promise<NotificationPreferences> {
+/** Null when they couldn't be read: showing a guess would let the next flip save it. */
+export async function getNotificationPreferences(userId: string): Promise<NotificationPreferences | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("notification_preferences")
     .select("email_enabled, push_enabled")
     .eq("user_id", userId)
     .maybeSingle();
+  if (error) return null;
   return data ?? { email_enabled: true, push_enabled: true };
+}
+
+export type NotificationBooking = Pick<
+  Database["public"]["Tables"]["bookings"]["Row"],
+  "id" | "status" | "payment_status"
+>;
+
+/** Where the bookings behind these notifications stand now. */
+export async function getNotificationBookings(ids: string[]): Promise<Map<string, NotificationBooking>> {
+  if (ids.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("bookings").select("id, status, payment_status").in("id", ids);
+  // Extra detail only: the list still works without it.
+  if (error) return new Map();
+  return new Map(data.map((b) => [b.id, b]));
 }

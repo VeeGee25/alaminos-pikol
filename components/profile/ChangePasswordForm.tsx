@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useEffect, useRef } from "react";
 import { changePassword, type FormState } from "@/lib/auth/actions";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 import { changePasswordSchema } from "@/lib/validators/auth";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { useSafeActionState } from "@/lib/hooks/useSafeActionState";
+import { keepInput } from "@/lib/reach-server";
 
 export function ChangePasswordForm() {
-  const [result, action] = useActionState<FormState, FormData>(changePassword, {});
+  const [result, action] = useSafeActionState<FormState>(changePassword, {});
   const [state, check] = useLiveErrors(changePasswordSchema, result);
+  const form = useRef<HTMLFormElement>(null);
+  // Inputs are kept after a failure (onReset), so empty them here once it worked.
+  useEffect(() => {
+    if (result.message) form.current?.querySelectorAll("input").forEach((input) => (input.value = ""));
+  }, [result]);
   return (
-    <form onChange={check} action={action} className="space-y-4" noValidate>
+    <form ref={form} onChange={check} onReset={keepInput} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <Field
         name="current_password"
@@ -43,7 +50,10 @@ export function ChangePasswordForm() {
       />
       <p className="text-sm text-muted">
         Signed up with Google or Facebook, or forgot it?{" "}
-        <Link href="/forgot-password" className="font-medium text-primary underline-offset-2 hover:underline">
+        <Link
+          href="/forgot-password"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline"
+        >
           Email me a link to set one
         </Link>
       </p>

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(38);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -141,6 +141,14 @@ select is((pg_temp.rev(pg_temp.id('played'))).owner_reply, 'Thanks! Fans are ins
 select isnt((pg_temp.rev(pg_temp.id('played'))).owner_replied_at, null, 'the reply time is kept');
 select is((select owner_reply from public.get_venue_reviews('b9000000-0000-0000-0000-000000000001')), 'Thanks! Fans are installed.',
   'the reply is public');
+
+select pg_temp.act_as('a9000000-0000-0000-0000-000000000002');
+select throws_ok(format('select public.owner_delete_review_reply(%L)', (pg_temp.rev(pg_temp.id('played'))).id),
+  'P0002', null, 'other owners can''t delete a reply');
+select pg_temp.act_as('a9000000-0000-0000-0000-000000000001');
+select lives_ok(format('select public.owner_delete_review_reply(%L)', (pg_temp.rev(pg_temp.id('played'))).id),
+  'the owner deletes the reply');
+select is((pg_temp.rev(pg_temp.id('played'))).owner_reply, null, 'the reply is gone');
 
 -- ---------------------------------------------------------------- hiding
 select throws_ok(format('select public.admin_set_review_hidden(%L, true)', (pg_temp.rev(pg_temp.id('played'))).id),

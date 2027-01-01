@@ -65,7 +65,12 @@ export type OwnerReview = ReviewRow & {
 export type OwnerReviewTab = "needs_reply" | "all";
 
 /** Reviews of the owner's venues, newest first. */
-export async function getOwnerReviews(ownerId: string, tab: OwnerReviewTab = "all", limit = 100): Promise<OwnerReview[]> {
+export async function getOwnerReviews(
+  ownerId: string,
+  tab: OwnerReviewTab = "all",
+  limit = 100,
+  filter: { venueId?: string; rating?: number } = {},
+): Promise<OwnerReview[]> {
   const supabase = await createClient();
   let query = supabase
     .from("reviews")
@@ -74,9 +79,30 @@ export async function getOwnerReviews(ownerId: string, tab: OwnerReviewTab = "al
     .order("created_at", { ascending: false })
     .limit(limit);
   if (tab === "needs_reply") query = query.is("owner_reply", null).eq("is_hidden", false);
+  if (filter.venueId) query = query.eq("venue_id", filter.venueId);
+  if (filter.rating) query = query.eq("rating", filter.rating);
   const { data, error } = await query;
   if (error) throw error;
-  return data as unknown as OwnerReview[];
+  return nameAuthors(supabase, data as unknown as OwnerReview[]);
+}
+
+/**
+ * Owners may only read the profiles of people who booked with them. Anyone else
+ * gets the first name the public venue page already shows.
+ */
+async function nameAuthors(supabase: Awaited<ReturnType<typeof createClient>>, reviews: OwnerReview[]) {
+  const unnamed = reviews.filter((r) => !r.author && !r.is_hidden);
+  const names = new Map<string, string>();
+  for (const venueId of new Set(unnamed.map((r) => r.venue_id))) {
+    const wanted = unnamed.filter((r) => r.venue_id === venueId);
+    for (let offset = 0; wanted.some((r) => !names.has(r.id)); offset += 50) {
+      const { data, error } = await supabase.rpc("get_venue_reviews", { p_venue_id: venueId, p_limit: 50, p_offset: offset });
+      if (error) break;
+      for (const row of data) if (row.author_first_name) names.set(row.id, row.author_first_name);
+      if (data.length < 50) break;
+    }
+  }
+  return reviews.map((r) => (!r.author && names.has(r.id) ? { ...r, author: { full_name: names.get(r.id)! } } : r));
 }
 
 /** Count of the owner's visible reviews with no reply yet. */

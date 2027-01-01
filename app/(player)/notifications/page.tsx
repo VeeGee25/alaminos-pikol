@@ -5,12 +5,12 @@ import { NotificationsContent } from "@/components/notifications/NotificationsCo
 
 export const metadata: Metadata = { title: "Notifications" };
 
-export default function NotificationsPage() {
+export default function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="text-2xl font-bold">Notifications</h1>
       <Suspense fallback={<PageSkeleton />}>
-        <NotificationsContent />
+        <NotificationsContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

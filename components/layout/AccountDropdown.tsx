@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { unstable_rethrow, usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/lib/auth/actions";
 import { forgetPushOnThisDevice } from "@/lib/notifications/push-client";
 import { openProblemReport } from "@/lib/reports/client";
@@ -16,16 +16,24 @@ interface Props {
   role: "player" | "owner" | "admin";
 }
 
-/** Sign out, and stop push on this browser first. */
-async function signOutHere() {
-  await forgetPushOnThisDevice();
-  await signOut();
-}
-
 /** Signed-in account menu (a <details> disclosure, works without JS). */
 export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
+  const [signOutFailed, setSignOutFailed] = useState(false);
+
+  /** Sign out, and stop push on this browser first. */
+  async function signOutHere() {
+    setSignOutFailed(false);
+    if (!navigator.onLine) return setSignOutFailed(true);
+    await forgetPushOnThisDevice();
+    try {
+      await signOut();
+    } catch (e) {
+      unstable_rethrow(e); // the redirect home
+      setSignOutFailed(true);
+    }
+  }
 
   // Close after navigating or when clicking outside / pressing Escape.
   useEffect(() => {
@@ -102,6 +110,11 @@ export function AccountDropdown({ name, email, avatarUrl, role }: Props) {
             <Icon name="logout" />
             Sign out
           </button>
+          {signOutFailed && (
+            <p role="alert" className="px-3 pb-1 text-sm font-medium text-error">
+              Couldn&apos;t sign out. Check your connection and try again.
+            </p>
+          )}
         </form>
       </div>
     </details>

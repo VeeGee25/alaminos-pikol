@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { UnsavedGuard } from "@/components/owner/UnsavedGuard";
 import { updateProfile, type FormState } from "@/lib/auth/actions";
 import { shrinkImage } from "@/lib/shrink-image";
 import { createClient } from "@/lib/supabase/client";
@@ -17,13 +18,15 @@ import { useSafeActionState } from "@/lib/hooks/useSafeActionState";
 interface Props {
   mode: "onboarding" | "settings";
   next?: string;
+  /** Settings inside the owner dashboard. */
+  owner?: boolean;
   userId: string;
   defaults: { full_name: string; mobile_number: string; avatar_url: string };
 }
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
+export function ProfileForm({ mode, next = "/", owner = false, userId, defaults }: Props) {
   const [result, action] = useSafeActionState<FormState>(updateProfile, {});
   const [state, check] = useLiveErrors(profileSchema, result);
   const [avatarUrl, setAvatarUrl] = useState(defaults.avatar_url);
@@ -31,6 +34,15 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileId = useId();
   const values = state.values ?? defaults;
+  // "Profile saved." goes away once something is changed again.
+  const [edited, setEdited] = useState(false);
+  const [seenResult, setSeenResult] = useState(result);
+  if (seenResult !== result) {
+    setSeenResult(result);
+    setEdited(false);
+  }
+  // The photo is only kept once the form is saved.
+  const photoUnsaved = mode === "settings" && avatarUrl !== defaults.avatar_url;
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0];
@@ -64,13 +76,22 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
   }
 
   return (
-    <form onChange={check} action={action} className="space-y-5" noValidate>
+    <form
+      onChange={(e) => {
+        setEdited(true);
+        check(e);
+      }}
+      action={action}
+      className="space-y-5"
+      noValidate
+    >
+      {mode === "settings" && <UnsavedGuard />}
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="avatar_url" value={avatarUrl} />
 
       {state.error && <Alert tone="error">{state.error}</Alert>}
-      {state.message && <Alert tone="success">{state.message}</Alert>}
+      {state.message && !edited && !photoUnsaved && <Alert tone="success">{state.message}</Alert>}
 
       <Field
         name="full_name"
@@ -90,7 +111,9 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
         required
         defaultValue={values.mobile_number}
         hint={
-          next.startsWith("/owner")
+          owner
+            ? "We use this to reach you about your venues. Philippine mobile numbers only."
+            : next.startsWith("/owner")
             ? "We use this to reach you about your application. Philippine mobile numbers only."
             : "Court owners use this to contact you about bookings. Philippine mobile numbers only."
         }
@@ -123,6 +146,11 @@ export function ProfileForm({ mode, next = "/", userId, defaults }: Props) {
             )}
           </div>
           <FormError message={uploadError ?? state.fieldErrors?.avatar_url?.[0]} />
+          {photoUnsaved && (
+            <p data-unsaved role="status" className="text-sm font-medium text-pending">
+              Photo not saved yet. Choose Save changes.
+            </p>
+          )}
         </div>
       </div>
 

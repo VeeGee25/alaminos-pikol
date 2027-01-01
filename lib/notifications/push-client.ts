@@ -82,6 +82,7 @@ export function usePushSubscription() {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         setState(permission === "denied" ? "denied" : "off");
+        if (permission === "default") setError("Notifications weren't allowed. Switch this on again and choose Allow.");
         return;
       }
       const reg = await registration();
@@ -100,7 +101,9 @@ export function usePushSubscription() {
       }
       setState("on");
     } catch {
-      setError("Couldn't turn on notifications in this browser. Please try again.");
+      setError(
+        "Couldn't turn on notifications in this browser. Check that notifications are allowed for this site, or try Chrome, Edge, Firefox or Safari.",
+      );
     } finally {
       setBusy(false);
     }
@@ -113,7 +116,11 @@ export function usePushSubscription() {
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
-        await removePushSubscription(sub.endpoint);
+        const result = await removePushSubscription(sub.endpoint);
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
         await sub.unsubscribe();
       }
       setState("off");
@@ -144,7 +151,8 @@ export async function forgetPushOnThisDevice(): Promise<void> {
     const reg = await navigator.serviceWorker.getRegistration("/");
     const sub = await reg?.pushManager.getSubscription();
     if (sub) {
-      await removePushSubscription(sub.endpoint);
+      // Unsubscribe even if the server can't be told: the browser stops getting them.
+      await removePushSubscription(sub.endpoint).catch(() => {});
       await sub.unsubscribe();
     }
   } catch {

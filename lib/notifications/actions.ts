@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/lib/auth/actions";
 import { getSessionProfile } from "@/lib/auth/guards";
+import { emailNotificationsEnabled } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/validators/auth";
 
@@ -14,11 +15,17 @@ async function requireSession(next: string) {
   return session;
 }
 
+/** "/owner" when the person is working in the owner dashboard. */
+function areaOf(fd: FormData): "" | "/owner" {
+  return fd.get("base") === "/owner" ? "/owner" : "";
+}
+
 /** Mark one notification read and go to its link. */
 export async function openNotification(fd: FormData): Promise<void> {
-  const session = await requireSession("/notifications");
+  const home = `${areaOf(fd)}/notifications`;
+  const session = await requireSession(home);
   const id = z.guid().safeParse(String(fd.get("id") ?? ""));
-  if (!id.success) redirect("/notifications");
+  if (!id.success) redirect(home);
 
   const supabase = await createClient();
   const { data } = await supabase
@@ -30,24 +37,60 @@ export async function openNotification(fd: FormData): Promise<void> {
   if (data && !data.read_at) {
     await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id.data);
   }
-  redirect(data?.link ? safeNextPath(data.link) : "/notifications");
+  // "/notifications" (the test) means the list in whichever area you are in.
+  redirect(data?.link && data.link !== "/notifications" ? safeNextPath(data.link) : home);
 }
 
-export async function markAllNotificationsRead(): Promise<FormState> {
-  const session = await requireSession("/notifications");
+/** Mark one notification read without leaving the list. */
+export async function markNotificationRead(id: string, base: "" | "/owner" = ""): Promise<FormState> {
+  const session = await requireSession(base === "/owner" ? "/owner/notifications" : "/notifications");
+  const parsed = z.guid().safeParse(id);
+  if (!parsed.success) return { error: "Notification not found." };
   const supabase = await createClient();
   const { error } = await supabase
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
+    .eq("id", parsed.data)
+    .eq("user_id", session.userId);
+  if (error) return { error: "Couldn't mark it as read. Please try again." };
+  refresh();
+  return {};
+}
+
+/** Marks everything unread as read, and says which ones so it can be undone. */
+export async function markAllNotificationsRead(
+  base: "" | "/owner" = "",
+): Promise<FormState & { ids?: string[] }> {
+  const session = await requireSession(base === "/owner" ? "/owner/notifications" : "/notifications");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
     .eq("user_id", session.userId)
-    .is("read_at", null);
+    .is("read_at", null)
+    .select("id");
   if (error) return { error: "Couldn't mark them as read. Please try again." };
+  refresh();
+  return { ids: data.map((n) => n.id) };
+}
+
+export async function markNotificationsUnread(ids: string[], base: "" | "/owner" = ""): Promise<FormState> {
+  const session = await requireSession(base === "/owner" ? "/owner/notifications" : "/notifications");
+  const parsed = z.array(z.guid()).max(1000).safeParse(ids);
+  if (!parsed.success) return { error: "Couldn't undo that." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: null })
+    .eq("user_id", session.userId)
+    .in("id", parsed.data);
+  if (error) return { error: "Couldn't undo that. Please try again." };
   refresh();
   return {};
 }
 
 export async function updateNotificationPreferences(_prev: FormState, fd: FormData): Promise<FormState> {
-  const session = await requireSession("/settings");
+  const session = await requireSession(`${areaOf(fd)}/settings`);
   const supabase = await createClient();
   const { error } = await supabase
     .from("notification_preferences")
@@ -101,5 +144,19 @@ export async function sendTestNotification(): Promise<{ error?: string; message?
   if (error) {
     return { error: error.code === "P0001" ? error.message : "Could not send a test. Please try again." };
   }
-  return { message: "Test sent. It should arrive within a few seconds." };
+  // Say where it is actually going, so silence on a channel means something.
+  const [{ data: prefs }, { count: devices }] = await Promise.all([
+    supabase.from("notification_preferences").select("email_enabled, push_enabled").eq("user_id", session.userId).maybeSingle(),
+    supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", session.userId),
+  ]);
+  const channels = ["your notifications"];
+  if (emailNotificationsEnabled && (prefs?.email_enabled ?? true)) channels.push("your email");
+  if ((prefs?.push_enabled ?? true) && devices) channels.push(devices === 1 ? "1 device" : `${devices} devices`);
+  const where = new Intl.ListFormat("en").format(channels);
+  return {
+    message:
+      channels.length === 1
+        ? "Test sent to your notifications only. Turn on email or push to be reached outside the app."
+        : `Test sent to ${where}.`,
+  };
 }

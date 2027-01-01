@@ -60,6 +60,18 @@ export async function replyToReview(_prev: FormState, fd: FormData): Promise<For
   redirect(`${back}${back.includes("?") ? "&" : "?"}replied=1#review-${parsed.data.id}`);
 }
 
+/** Owner takes their public reply back. */
+export async function deleteReviewReply(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("owner", "/owner/reviews");
+  const id = z.guid().safeParse(str(fd, "id"));
+  if (!id.success) return { error: "Review not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("owner_delete_review_reply", { p_review_id: id.data });
+  if (error) return { error: dbMessage(error) };
+  const back = safeNextPath(str(fd, "return_to") || "/owner/reviews").replace(/[?&](replied|removed)=[^&]*/, "");
+  redirect(`${back}${back.includes("?") ? "&" : "?"}removed=1`);
+}
+
 /** Admin hides or unhides a review. */
 export async function setReviewHidden(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireRole("admin", "/admin/reviews");

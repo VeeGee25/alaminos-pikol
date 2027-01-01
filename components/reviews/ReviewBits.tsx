@@ -61,23 +61,23 @@ export function ReviewItem({ r, venueName, children }: { r: ReviewItemData; venu
   return (
     <article id={`review-${r.id}`} className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Stars rating={r.rating} />
-          <span className="text-sm font-semibold">{r.author}</span>
+          <span className="min-w-0 break-words text-sm font-semibold">{r.author}</span>
         </div>
         <p className="text-xs text-muted">
           {r.courtName ? `${r.courtName} · ` : ""}
-          {formatManila(r.createdAt, "MMM d, yyyy")}
+          <span className="whitespace-nowrap">{formatManila(r.createdAt, "MMM d, yyyy")}</span>
         </p>
       </div>
-      {r.comment && <p className="whitespace-pre-line text-sm">{r.comment}</p>}
+      {r.comment && <p className="max-w-prose whitespace-pre-line text-pretty break-words text-sm">{r.comment}</p>}
       {r.ownerReply && (
         <div className="ml-3 border-l-2 border-primary/30 pl-3 text-sm">
           <p className="text-xs font-semibold text-muted">
             Reply from {venueName}
             {r.ownerRepliedAt && ` · ${formatManila(r.ownerRepliedAt, "MMM d, yyyy")}`}
           </p>
-          <p className="mt-0.5 whitespace-pre-line">{r.ownerReply}</p>
+          <p className="mt-0.5 max-w-prose whitespace-pre-line text-pretty break-words">{r.ownerReply}</p>
         </div>
       )}
       {children}
