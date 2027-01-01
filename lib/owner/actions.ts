@@ -201,7 +201,7 @@ export async function deleteVenuePhoto(photoId: string): Promise<{ error?: strin
   return {};
 }
 
-export async function moveVenuePhoto(photoId: string, direction: "up" | "down"): Promise<{ error?: string }> {
+export async function moveVenuePhoto(photoId: string, direction: "up" | "down" | "first"): Promise<{ error?: string }> {
   await ownerSession();
   if (!uuid.safeParse(photoId).success) return { error: "Photo not found." };
   const supabase = await createClient();
@@ -218,9 +218,9 @@ export async function moveVenuePhoto(photoId: string, direction: "up" | "down"):
 
   const ids = photos.map((p) => p.id);
   const i = ids.indexOf(photoId);
-  const j = direction === "up" ? i - 1 : i + 1;
-  if (i < 0 || j < 0 || j >= ids.length) return {};
-  [ids[i], ids[j]] = [ids[j], ids[i]];
+  const j = direction === "first" ? 0 : direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length || i === j) return {};
+  ids.splice(j, 0, ...ids.splice(i, 1));
 
   for (const [index, id] of ids.entries()) {
     const { error } = await supabase.from("venue_photos").update({ sort_order: index }).eq("id", id);

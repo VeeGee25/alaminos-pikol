@@ -18,10 +18,7 @@ export function amenityLabel(key: string): string {
   return AMENITIES.find((a) => a.key === key)?.label ?? key;
 }
 
-/**
- * Barangays of Alaminos City, offered as suggestions (owners can type another
- * value, so a missing or misspelled entry never blocks them).
- */
+/** The barangays of Alaminos City, which owners pick from. */
 export const BARANGAYS = [
   "Alos", "Amandiego", "Amangbangan", "Balangobong", "Balayang", "Baleyadaan", "Bisocol", "Bolaney", "Bued",
   "Cabatuan", "Cayucay", "Dulacac", "Inerangan", "Landoc", "Linmansangan", "Lucap", "Maawi", "Macatiw",

@@ -34,6 +34,7 @@ export function FileUpload({
   onUploaded,
   disabled,
   onBusyChange,
+  maxFiles = 1,
 }: {
   bucket: string;
   folder: string;
@@ -45,29 +46,23 @@ export function FileUpload({
   disabled?: boolean;
   /** So a form can hold its submit until the file is in. */
   onBusyChange?: (busy: boolean) => void;
+  /** Above 1, several files can be picked at once; they upload one after another. */
+  maxFiles?: number;
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0];
-    e.target.value = "";
-    if (!picked) return;
-    setError(null);
+  /** Uploads one file. Returns what went wrong, or null. */
+  async function send(picked: File): Promise<string | null> {
     if (!types.includes(picked.type)) {
       const names = types.map((t) => NAMES[t] ?? t);
-      setError(`Use a ${names.slice(0, -1).join(", ")} or ${names.at(-1)} file.`);
-      return;
+      return `Use a ${names.slice(0, -1).join(", ")} or ${names.at(-1)} file.`;
     }
-    setBusy(true);
-    onBusyChange?.(true);
     try {
       const file = types.includes("image/jpeg") ? await shrinkImage(picked) : picked;
-      if (file.size > maxBytes) {
-        setError(`File must be ${Math.round(maxBytes / 1024 / 1024)} MB or smaller.`);
-        return;
-      }
+      if (file.size > maxBytes) return `File must be ${Math.round(maxBytes / 1024 / 1024)} MB or smaller.`;
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXT[file.type] ?? "bin"}`;
       const { error: upErr } = await createClient().storage.from(bucket).upload(path, file, {
         contentType: file.type,
@@ -75,12 +70,32 @@ export function FileUpload({
       });
       if (upErr) throw upErr;
       await onUploaded(path, file);
+      return null;
     } catch {
-      setError("Upload failed. Please try again.");
-    } finally {
-      setBusy(false);
-      onBusyChange?.(false);
+      return "Upload failed. Please try again.";
     }
+  }
+
+  async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (picked.length === 0) return;
+    setError(null);
+    setBusy(true);
+    onBusyChange?.(true);
+    const files = picked.slice(0, maxFiles);
+    const failures: string[] = [];
+    for (const [i, file] of files.entries()) {
+      if (files.length > 1) setProgress(` ${i + 1} of ${files.length}`);
+      const failure = await send(file);
+      if (failure) failures.push(files.length > 1 ? `${file.name}: ${failure}` : failure);
+    }
+    if (picked.length > files.length)
+      failures.push(`Only ${files.length} more ${files.length === 1 ? "fits" : "fit"}, so the rest were skipped.`);
+    setError(failures.join(" ") || null);
+    setProgress("");
+    setBusy(false);
+    onBusyChange?.(false);
   }
 
   return (
@@ -90,11 +105,12 @@ export function FileUpload({
         aria-label={label}
         className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-primary-light focus-within:outline focus-within:outline-3 focus-within:outline-primary"
       >
-        {busy ? "Uploading…" : buttonText}
+        {busy ? `Uploading${progress}…` : buttonText}
         <input
           id={id}
           type="file"
           accept={types.join(",")}
+          multiple={maxFiles > 1}
           className="sr-only"
           onChange={onChange}
           disabled={busy || disabled}

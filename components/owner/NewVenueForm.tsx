@@ -1,16 +1,17 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { keepInput, reachServer } from "@/lib/reach-server";
-import { MarkSaved, UnsavedGuard } from "@/components/owner/UnsavedGuard";
 import { createVenue } from "@/lib/owner/actions";
+import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { BarangayInput } from "./BarangayInput";
 import { LocationPicker } from "./LocationPicker";
+import { clearDraft, readDraft, saveDraft } from "./venueDraft";
 import { venueCreateSchema } from "@/lib/validators/venue";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
@@ -24,17 +25,83 @@ interface Props {
   audience?: "owner" | "admin";
 }
 
-export function NewVenueForm({ submit = createVenue, children, note = "Your venue stays hidden until you publish it.", audience = "owner" }: Props) {
+const never = () => () => {};
+
+export function NewVenueForm(props: Props) {
+  // The draft lives in the browser, so the form is remounted with it once there.
+  const inBrowser = useSyncExternalStore(never, () => true, () => false);
+  const [round, setRound] = useState(0);
+  return <DraftedForm key={`${inBrowser}-${round}`} inBrowser={inBrowser} onStartOver={() => setRound((r) => r + 1)} {...props} />;
+}
+
+function DraftedForm({
+  submit = createVenue,
+  children,
+  note = "Your venue stays hidden until you publish it.",
+  audience = "owner",
+  inBrowser,
+  onStartOver,
+}: Props & { inBrowser: boolean; onStartOver: () => void }) {
+  const [draft] = useState(() => (inBrowser ? readDraft(audience) : null));
+  const form = useRef<HTMLFormElement>(null);
+  // Sent and not refused: leaving the page then means the venue was created.
+  const sent = useRef(false);
   const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => submit(prev, fd), {}), {});
   const [state, check] = useLiveErrors(venueCreateSchema, result);
-  const v = state.values ?? {};
+  const v = state.values ?? draft ?? {};
+
+  useEffect(() => {
+    if (result.error || result.fieldErrors) sent.current = false;
+  }, [result]);
+
+  useEffect(() => {
+    const el = form.current;
+    if (!inBrowser || !el) return;
+    const save = () => {
+      if (!sent.current) saveDraft(audience, el);
+    };
+    // On a timer, because the map pin changes without any input event.
+    const timer = window.setInterval(save, 1000);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("pagehide", save);
+      if (sent.current) clearDraft(audience);
+      else save();
+    };
+  }, [audience, inBrowser]);
+
   return (
-    <div data-venue-save="">
-    <UnsavedGuard />
-    <form onChange={check} onReset={keepInput} action={action} className="space-y-5" noValidate>
-      <MarkSaved state={result} />
+    <form
+      ref={form}
+      onChange={check}
+      onSubmit={() => {
+        sent.current = true;
+      }}
+      onReset={keepInput}
+      action={action}
+      className="space-y-5"
+      noValidate
+    >
+      {draft && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-light px-3 py-1 text-sm">
+          <span>We kept what you typed last time.</span>
+          <Button
+            variant="ghost"
+            className="px-3"
+            onClick={() => {
+              if (!window.confirm("Clear everything and start over?")) return;
+              sent.current = true;
+              clearDraft(audience);
+              onStartOver();
+            }}
+          >
+            Start over
+          </Button>
+        </div>
+      )}
       <FormMessages state={state} />
-      {children?.(state)}
+      {children?.({ ...state, values: v })}
       <Field name="name" label="Venue name *" required defaultValue={v.name} errors={state.fieldErrors?.name} />
       <BarangayInput defaultValue={v.barangay} errors={state.fieldErrors?.barangay} />
       <Field
@@ -73,6 +140,5 @@ export function NewVenueForm({ submit = createVenue, children, note = "Your venu
       </SubmitButton>
       <p className="text-center text-xs text-muted">{note}</p>
     </form>
-    </div>
   );
 }

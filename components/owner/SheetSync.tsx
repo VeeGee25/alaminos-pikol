@@ -5,6 +5,7 @@ import {
   connectSheet,
   disconnectSheet,
   previewImport,
+  requestSheetImport,
   runImport,
   syncNow,
   verifySheet,
@@ -79,11 +80,11 @@ function ActionForm({
 }
 
 /** The sheet link, checked as it's typed or pasted. */
-function SheetLinkField() {
+function SheetLinkField({ id = "sheet-url" }: { id?: string }) {
   const [error, setError] = useState<string>();
   return (
     <Field
-      id="sheet-url"
+      id={id}
       name="sheet_url"
       label="Sheet link"
       type="url"
@@ -175,15 +176,24 @@ export function SheetSync({
     return (
       <div className="space-y-3">
         <p className="text-sm">{share} Then paste the sheet&apos;s link below and press Connect sheet. We add a Reservations tab for you.</p>
-        {helperEmail && (
-          <p className="text-sm text-muted">
-            Already have a schedule? We can move it in for you. Also share the sheet with{" "}
-            <CopyEmail email={helperEmail} /> as an Editor and tell us.
-          </p>
-        )}
         <ActionForm action={connectSheet} venueId={venueId} label="Connect sheet" busy="Connecting…">
           <SheetLinkField />
         </ActionForm>
+        {helperEmail && (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
+              Already have a schedule? We can move it in for you
+            </summary>
+            <div className="space-y-3 pt-2">
+              <p className="text-sm text-muted">
+                Share your sheet with <CopyEmail email={helperEmail} /> as an <b>Editor</b>, then send us its link.
+              </p>
+              <ActionForm action={requestSheetImport} venueId={venueId} label="Request import" busy="Sending…" variant="secondary">
+                <SheetLinkField id="sheet-import-url" />
+              </ActionForm>
+            </div>
+          </details>
+        )}
       </div>
     );
   }

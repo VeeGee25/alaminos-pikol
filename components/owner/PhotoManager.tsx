@@ -40,6 +40,17 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
                     Cover
                   </span>
                 )}
+                {i > 0 && (
+                  <Button
+                    variant="secondary"
+                    className="absolute right-2 top-2 px-3"
+                    aria-label={`Make photo ${i + 1} the cover`}
+                    disabled={pending}
+                    onClick={() => run(() => moveVenuePhoto(p.id, "first"))}
+                  >
+                    Make cover
+                  </Button>
+                )}
               </div>
               <div className="flex items-center justify-between gap-1 p-1">
                 <div className="flex">
@@ -81,8 +92,9 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
         <FileUpload
           bucket={BUCKETS.venuePhotos}
           folder={venueId}
-          label="Add a venue photo"
-          buttonText={pending ? "Saving…" : "Add photo"}
+          label="Add venue photos"
+          maxFiles={MAX - photos.length}
+          buttonText={pending ? "Saving…" : "Add photos"}
           disabled={pending}
           onUploaded={async (path) => {
             const res = await reachServer(() => addVenuePhoto(venueId, path), {});

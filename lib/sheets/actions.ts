@@ -1,6 +1,6 @@
 "use server";
 
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/lib/auth/actions";
@@ -58,6 +58,44 @@ async function context(fd: FormData) {
     return { error: FAILED } as const;
   }
   return { venue, supabase, admin, sheets, link } as const;
+}
+
+/**
+ * Asks us to move an owner's existing schedule into the app. It lands in the
+ * admin's reports list, which notifies every admin.
+ */
+export async function requestSheetImport(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {
+  const venueId = z.guid().safeParse(fd.get("venue_id"));
+  if (!venueId.success) return { error: "Venue not found." };
+  const { userId, email, profile } = await requireRole("owner", `/owner/venues/${venueId.data}`);
+  const spreadsheetId = spreadsheetIdFrom(String(fd.get("sheet_url") ?? ""));
+  if (!spreadsheetId) return { error: "Paste the full link, starting with https://docs.google.com/spreadsheets/." };
+
+  const supabase = await createClient();
+  const { data: venue } = await supabase
+    .from("venues")
+    .select("id, name")
+    .eq("id", venueId.data)
+    .eq("owner_id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!venue) return { error: "Venue not found." };
+
+  const service = createAdminClient();
+  if (!service) return { error: "Requests aren't set up on this site yet." };
+  const { error } = await service.rpc("submit_problem_report", {
+    p_sender_hash: createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(`import:${userId}`).digest("hex"),
+    p_description: [
+      `Spreadsheet import request for ${venue.name}.`,
+      `Sheet: https://docs.google.com/spreadsheets/d/${spreadsheetId}`,
+      `Reply to: ${[profile.full_name, profile.mobile_number, email].filter(Boolean).join(", ")}`,
+    ].join("\n"),
+    p_page_path: `/admin/venues/${venue.id}/sheet`,
+    p_user_id: userId,
+  });
+  if (error?.code === "P0001") return { error: error.message };
+  if (error) return problem(error);
+  return { message: "Request sent. We'll contact you once your schedule is moved in." };
 }
 
 export async function connectSheet(_prev: SheetFormState, fd: FormData): Promise<SheetFormState> {

@@ -1,24 +1,34 @@
 import { BARANGAYS } from "@/lib/venues/constants";
-import { Field } from "@/components/ui/Field";
+import { FormError } from "@/components/ui/FormError";
+import { Label } from "@/components/ui/Label";
+import { Select } from "@/components/ui/Select";
 
-/** Barangay text field with suggestions (owners can still type any value). */
+/** The city's barangays, as a list to pick from. */
 export function BarangayInput({ defaultValue, errors }: { defaultValue?: string; errors?: string[] }) {
+  // A value saved before the list was fixed stays selectable, so editing doesn't drop it.
+  const options = defaultValue && !BARANGAYS.includes(defaultValue) ? [defaultValue, ...BARANGAYS] : BARANGAYS;
   return (
-    <>
-      <Field
+    <div>
+      <Label htmlFor="barangay">Barangay *</Label>
+      <Select
+        key={defaultValue}
+        id="barangay"
         name="barangay"
-        label="Barangay *"
-        list="barangay-options"
-        autoComplete="off"
         required
-        defaultValue={defaultValue}
-        errors={errors}
-      />
-      <datalist id="barangay-options">
-        {BARANGAYS.map((b) => (
-          <option key={b} value={b} />
+        defaultValue={defaultValue ?? ""}
+        aria-invalid={!!errors?.length || undefined}
+        aria-describedby={errors?.length ? "barangay-error" : undefined}
+      >
+        <option value="" disabled>
+          Choose a barangay
+        </option>
+        {options.map((b) => (
+          <option key={b} value={b}>
+            {b}
+          </option>
         ))}
-      </datalist>
-    </>
+      </Select>
+      <FormError id="barangay-error" message={errors?.[0]} />
+    </div>
   );
 }
