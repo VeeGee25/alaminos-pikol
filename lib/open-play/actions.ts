@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/auth/actions";
 import { getSessionProfile, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { manilaDateHourToUtc } from "@/lib/time";
-import { ownerHostSchema, playerHostSchema } from "@/lib/validators/forms";
+import { ownerHostSchema, playerHostSchema, sessionEditSchema } from "@/lib/validators/forms";
 
 function dbMessage(error: PostgrestError | null): string {
   if (error && ["P0001", "P0002", "42501"].includes(error.code) && error.message) return error.message;
@@ -124,4 +124,48 @@ export async function leaveOpenPlay(_prev: FormState, fd: FormData): Promise<For
     return { error: dbMessage(error) };
   }
   redirect(`${back}?left=1`);
+}
+
+// ---------------------------------------------------------------------------
+// Managing (the database checks that the caller is the host)
+// ---------------------------------------------------------------------------
+
+export async function updateOpenPlay(_prev: FormState, fd: FormData): Promise<FormState> {
+  const values = { id: str(fd, "id"), ...detailValues(fd) };
+  const session = await getSessionProfile();
+  if (!session) redirect(`/login?next=${encodeURIComponent(`/open-play/${values.id}`)}`);
+  const parsed = sessionEditSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  const d = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_open_play", {
+    p_session_id: d.id,
+    p_title: d.title,
+    p_max_players: d.max_players,
+    p_price_per_person: d.price_per_person,
+    p_skill_level: d.skill_level,
+    p_description: d.description || undefined,
+  });
+  if (error) return { error: dbMessage(error), values };
+  refresh();
+  return { message: "Changes saved." };
+}
+
+export async function setOpenPlayClosed(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = z.guid().safeParse(str(fd, "id"));
+  if (!id.success) return { error: "Session not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_open_play_closed", { p_session_id: id.data, p_closed: str(fd, "closed") === "1" });
+  refresh();
+  return error ? { error: dbMessage(error) } : {};
+}
+
+export async function removeOpenPlayPlayer(_prev: FormState, fd: FormData): Promise<FormState> {
+  const ids = z.object({ id: z.guid(), user_id: z.guid() }).safeParse({ id: str(fd, "id"), user_id: str(fd, "user_id") });
+  if (!ids.success) return { error: "Player not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_open_play_player", { p_session_id: ids.data.id, p_user_id: ids.data.user_id });
+  refresh();
+  return error ? { error: dbMessage(error) } : {};
 }

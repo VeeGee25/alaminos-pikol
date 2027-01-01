@@ -3,12 +3,22 @@
 import { startTransition, useActionState, useState, useEffect, useRef } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { hoursLabel } from "@/lib/bookings/status";
-import { hostOpenPlay, joinOpenPlay, leaveOpenPlay, ownerHostOpenPlay } from "@/lib/open-play/actions";
-import { MAX_PLAYERS_LIMIT, SKILL_LABELS, SKILL_LEVELS } from "@/lib/open-play/display";
+import {
+  hostOpenPlay,
+  joinOpenPlay,
+  leaveOpenPlay,
+  ownerHostOpenPlay,
+  removeOpenPlayPlayer,
+  setOpenPlayClosed,
+  updateOpenPlay,
+} from "@/lib/open-play/actions";
+import { MAX_PLAYERS_LIMIT, SKILL_LABELS, SKILL_LEVELS, type SkillLevel } from "@/lib/open-play/display";
 import { VACANCY_DAYS, vacantHoursFrom, type VacantDay } from "@/lib/open-play/vacancy";
-import { hour12, rangeLabel } from "@/lib/schedule";
+import { hour12, peso, rangeLabel } from "@/lib/schedule";
 import { formatManila, manilaDateHourToUtc } from "@/lib/time";
-import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/Alert";
+import { Button, type ButtonProps } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -16,58 +26,44 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
-import { playerHostSchema, ownerHostSchema } from "@/lib/validators/forms";
+import { playerHostSchema, ownerHostSchema, sessionEditSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
-function SelectField({
-  id,
-  name,
-  label,
-  state,
-  defaultValue,
-  children,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  state: FormState;
-  defaultValue: string;
-  children: React.ReactNode;
-}) {
-  const error = state.fieldErrors?.[name]?.[0];
-  return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
-      <Select
-        id={id}
-        name={name}
-        defaultValue={state.values?.[name] ?? defaultValue}
-        aria-invalid={!!error || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      >
-        {children}
-      </Select>
-      <FormError id={`${id}-error`} message={error} />
-    </div>
-  );
+interface SessionDefaults {
+  title?: string;
+  max_players: number;
+  price_per_person: string;
+  skill_level?: SkillLevel;
+  description?: string;
 }
 
 /** Title, max players, price, skill level, description. */
 function SessionDetailsFields({
   state,
   idPrefix,
-  defaultMax,
-  defaultPrice = "0",
+  defaults,
+  courtTotal,
   autoFocus,
 }: {
   state: FormState;
   idPrefix: string;
-  defaultMax: number;
-  defaultPrice?: string;
+  defaults: SessionDefaults;
+  /** The court cost, to suggest an even split while the price is untouched. */
+  courtTotal?: number;
   autoFocus?: boolean;
 }) {
   const v = state.values ?? {};
   const fe = state.fieldErrors ?? {};
+  const split = (players: string) => {
+    const n = Number(players);
+    return courtTotal && Number.isInteger(n) && n >= 2 ? String(Math.ceil(courtTotal / n)) : null;
+  };
+  const [max, setMax] = useState(v.max_players ?? String(defaults.max_players));
+  const [price, setPrice] = useState(v.price_per_person ?? defaults.price_per_person);
+  const [priceTyped, setPriceTyped] = useState(false);
+  const skill = v.skill_level ?? defaults.skill_level ?? "all";
+  const showTotal = !!courtTotal && Number(max) >= 2 && price !== "" && Number(price) >= 0;
+
   return (
     <>
       <Field
@@ -78,7 +74,7 @@ function SessionDetailsFields({
         maxLength={80}
         required
         autoFocus={autoFocus}
-        defaultValue={v.title}
+        defaultValue={v.title ?? defaults.title}
         errors={fe.title}
       />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -92,7 +88,12 @@ function SessionDetailsFields({
           max={MAX_PLAYERS_LIMIT}
           step={1}
           required
-          defaultValue={v.max_players ?? String(defaultMax)}
+          value={max}
+          onChange={(e) => {
+            setMax(e.target.value);
+            const next = split(e.target.value);
+            if (!priceTyped && next) setPrice(next);
+          }}
           hint="Including you"
           errors={fe.max_players}
         />
@@ -105,18 +106,32 @@ function SessionDetailsFields({
           min={0}
           step="0.01"
           required
-          defaultValue={v.price_per_person ?? defaultPrice}
-          hint={defaultPrice === "0" ? "0 for free" : "Your total split 4 ways. 0 for free."}
+          value={price}
+          onChange={(e) => {
+            setPrice(e.target.value);
+            setPriceTyped(true);
+          }}
+          hint="0 for free"
           errors={fe.price_per_person}
         />
-        <SelectField id={`${idPrefix}-skill`} name="skill_level" label="Skill level" state={state} defaultValue="all">
-          {SKILL_LEVELS.map((s) => (
-            <option key={s} value={s}>
-              {SKILL_LABELS[s]}
-            </option>
-          ))}
-        </SelectField>
+        <div>
+          <Label htmlFor={`${idPrefix}-skill`}>Skill level</Label>
+          {/* Keyed so a value echoed back after an error is applied. */}
+          <Select key={skill} id={`${idPrefix}-skill`} name="skill_level" defaultValue={skill}>
+            {SKILL_LEVELS.map((s) => (
+              <option key={s} value={s}>
+                {SKILL_LABELS[s]}
+              </option>
+            ))}
+          </Select>
+          <FormError id={`${idPrefix}-skill-error`} message={fe.skill_level?.[0]} />
+        </div>
       </div>
+      {showTotal && (
+        <p className="text-sm tabular-nums text-muted" aria-live="polite">
+          {max} players × {peso(Number(price))} = {peso(Number(max) * Number(price))}; the court costs {peso(courtTotal)}.
+        </p>
+      )}
       <TextareaField
         id={`${idPrefix}-desc`}
         name="description"
@@ -124,11 +139,25 @@ function SessionDetailsFields({
         rows={3}
         maxLength={1000}
         placeholder="Format, what to bring, how to pay you…"
-        defaultValue={v.description}
+        defaultValue={v.description ?? defaults.description}
         errors={fe.description}
       />
     </>
   );
+}
+
+/** Returns focus to the trigger once the thing it opened is closed again. */
+function useReturnFocus(open: boolean) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (open) opened.current = true;
+    else if (opened.current) {
+      opened.current = false;
+      trigger.current?.focus();
+    }
+  }, [open]);
+  return trigger;
 }
 
 /** Player: open a confirmed booking as Open Play. */
@@ -136,14 +165,13 @@ export function HostOpenPlayForm({ bookingId, total }: { bookingId: string; tota
   const [result, action] = useActionState<FormState, FormData>(hostOpenPlay, {});
   const [state, check] = useLiveErrors(playerHostSchema, result);
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const opened = useRef(false);
-  // "Not now" removes the form, so send focus back to the button that opened it.
-  useEffect(() => {
-    if (open) opened.current = true;
-    else if (opened.current) trigger.current?.focus();
-  }, [open]);
-  if (!open && !result.error && !result.fieldErrors) {
+  // "Not now" also dismisses the failed result that was holding the form open.
+  const [dismissed, setDismissed] = useState<FormState | null>(null);
+  const failed = !!(result.error || result.fieldErrors) && dismissed !== result;
+  const showing = open || failed;
+  const trigger = useReturnFocus(showing);
+
+  if (!showing) {
     return (
       <Button ref={trigger} variant="accent" onClick={() => setOpen(true)}>
         Host Open Play
@@ -154,17 +182,218 @@ export function HostOpenPlayForm({ bookingId, total }: { bookingId: string; tota
     <form onChange={check} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="booking_id" value={bookingId} />
-      <SessionDetailsFields state={state} idPrefix="host" defaultMax={4} defaultPrice={String(Math.ceil(total / 4))} autoFocus />
+      <SessionDetailsFields
+        state={state}
+        idPrefix="host"
+        defaults={{ max_players: 4, price_per_person: String(Math.ceil(total / 4)) }}
+        courtTotal={total}
+        autoFocus
+      />
       <p className="text-xs text-muted">
         Players pay you directly. People who join see your first name and mobile number; the public sees only your first name.
       </p>
       <div className="flex flex-wrap gap-2">
         <SubmitButton pendingText="Opening…">Open to players</SubmitButton>
-        <Button variant="ghost" onClick={() => setOpen(false)}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setOpen(false);
+            setDismissed(result);
+          }}
+        >
           Not now
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Host: change a session that hasn't started. */
+export function EditSessionForm({ id, defaults, courtTotal }: { id: string; defaults: SessionDefaults; courtTotal?: number }) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState<string>();
+  const [result, action] = useActionState<FormState, FormData>(async (prev, fd) => {
+    const next = await updateOpenPlay(prev, fd);
+    setSaved(next.message);
+    if (next.message) setOpen(false);
+    return next;
+  }, {});
+  const [state, check] = useLiveErrors(sessionEditSchema, result);
+  const trigger = useReturnFocus(open);
+
+  if (!open) {
+    return (
+      <div className="space-y-2">
+        {saved && <Alert tone="success">{saved}</Alert>}
+        <Button
+          ref={trigger}
+          variant="secondary"
+          onClick={() => {
+            setSaved(undefined);
+            setOpen(true);
+          }}
+        >
+          Edit session
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form onChange={check} action={action} className="w-full space-y-4" noValidate>
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <input type="hidden" name="id" value={id} />
+      <SessionDetailsFields state={state} idPrefix="edit" defaults={defaults} courtTotal={courtTotal} autoFocus />
+      <p className="text-xs text-muted">Players are notified if the price changes.</p>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Host: stop new joins while keeping the court, or reopen. */
+export function CloseSessionForm({ id, closed }: { id: string; closed: boolean }) {
+  const [state, action] = useActionState<FormState, FormData>(setOpenPlayClosed, {});
+  return (
+    <form action={action} className="space-y-2">
+      <FormMessages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="closed" value={closed ? "0" : "1"} />
+      <SubmitButton variant="secondary" pendingText="Saving…">
+        {closed ? "Reopen to new players" : "Close to new players"}
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** A button that asks before submitting its form, keeping keyboard focus in place. */
+function ConfirmSubmit({
+  trigger,
+  triggerVariant = "secondary",
+  question,
+  confirm,
+  pendingText,
+  cancel,
+  action,
+  pending,
+  fields,
+}: {
+  trigger: React.ReactNode;
+  triggerVariant?: ButtonProps["variant"];
+  question: string;
+  confirm: string;
+  pendingText: string;
+  cancel: string;
+  action: (data: FormData) => void;
+  pending: boolean;
+  fields: Record<string, string>;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const button = useReturnFocus(confirming);
+  if (!confirming) {
+    return (
+      <Button ref={button} variant={triggerVariant} onClick={() => setConfirming(true)}>
+        {trigger}
+      </Button>
+    );
+  }
+  return (
+    <form action={action} className="space-y-3">
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <p className="text-sm font-medium">{question}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="danger" disabled={pending}>
+          {pending ? pendingText : confirm}
+        </Button>
+        {/* The safe choice takes focus. */}
+        <Button variant="ghost" autoFocus onClick={() => setConfirming(false)} disabled={pending}>
+          {cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Host: take a player out of the session. */
+export function RemovePlayerForm({ id, userId, name }: { id: string; userId: string; name: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(removeOpenPlayPlayer, {});
+  return (
+    <div className="space-y-2">
+      <FormMessages state={state} />
+      <ConfirmSubmit
+        trigger={
+          <>
+            Remove<span className="sr-only"> {name}</span>
+          </>
+        }
+        triggerVariant="ghost"
+        question={`Remove ${name}? They are notified and can't rejoin.`}
+        confirm="Yes, remove"
+        pendingText="Removing…"
+        cancel="Keep"
+        action={action}
+        pending={pending}
+        fields={{ id, user_id: userId }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Join or leave. It stays mounted when the page refreshes, so an error such as
+ * "just filled up" is still there after the button it belonged to is gone.
+ */
+export function ViewerPanel({
+  id,
+  mode,
+  joinLabel,
+  children,
+}: {
+  id: string;
+  mode: "join" | "leave" | "none";
+  joinLabel: string;
+  /** Notes that go with the button. */
+  children?: React.ReactNode;
+}) {
+  const [joinState, join] = useActionState<FormState, FormData>(joinOpenPlay, {});
+  const [leaveState, leave, leaving] = useActionState<FormState, FormData>(leaveOpenPlay, {});
+  const error = mode === "leave" ? leaveState.error : (joinState.error ?? leaveState.error);
+
+  if (mode === "none") return error ? <Alert tone="error">{error}</Alert> : null;
+  return (
+    <Card className="space-y-3">
+      {error && <Alert tone="error">{error}</Alert>}
+      {mode === "join" ? (
+        <>
+          <form action={join}>
+            <input type="hidden" name="id" value={id} />
+            <SubmitButton size="lg" fullWidth pendingText="Joining…">
+              {joinLabel}
+            </SubmitButton>
+          </form>
+          {children}
+        </>
+      ) : (
+        <>
+          {children}
+          <ConfirmSubmit
+            trigger="Leave session"
+            question="Leave this session? Your spot opens for someone else."
+            confirm="Yes, leave"
+            pendingText="Leaving…"
+            cancel="Stay in"
+            action={leave}
+            pending={leaving}
+            fields={{ id }}
+          />
+        </>
+      )}
+    </Card>
   );
 }
 
@@ -202,7 +431,7 @@ function VacantTimes({
         </p>
       ) : (
         <>
-          <p className="text-xs text-muted">Tap a time to fill in the date and start time below.</p>
+          <p className="text-xs text-muted">Tap a time to start there, then set how long below.</p>
           <ul className="space-y-2">
             {days.slice(0, showAll ? days.length : 7).map((d) => (
               <li key={d.date} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
@@ -218,6 +447,7 @@ function VacantTimes({
                           key={r.start}
                           variant={selected ? "primary" : "secondary"}
                           aria-pressed={selected}
+                          aria-label={`${dayLabel(d.date, today)}, vacant ${rangeLabel(r.start, r.end)}`}
                           onClick={() => onPick(d.date, r.start)}
                         >
                           {rangeLabel(r.start, r.end)}
@@ -259,6 +489,7 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
   // Only dates in the list can be judged; the database checks the rest.
   const listed = days.some((d) => d.date === date);
   const free = vacantHoursFrom(days, date, start);
+  const when = date ? `${dayLabel(date, today)}, ${rangeLabel(start, (start + hours) % 24 || 24)}` : "";
 
   return (
     <form onChange={check}
@@ -267,7 +498,9 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
-        if (!window.confirm(`Book the court on ${date} at ${hour12(start)} for ${hoursLabel(hours)} and list this Open Play publicly?`)) return;
+        // Only ask to book once the form is complete; otherwise show what's wrong.
+        const complete = ownerHostSchema.safeParse(Object.fromEntries(data)).success;
+        if (complete && !window.confirm(`Book the court on ${when} and list this Open Play publicly?`)) return;
         startTransition(() => action(data));
       }}
       className="space-y-4"
@@ -331,6 +564,11 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
           <FormError id="op-hours-error" message={fe.hours?.[0]} />
         </div>
       </div>
+      {when && (
+        <p className="text-sm font-medium" aria-live="polite">
+          Selected: {when}
+        </p>
+      )}
       {listed && free < hours && (
         <p role="status" className="text-sm font-medium text-error">
           {free === 0
@@ -339,55 +577,13 @@ export function OwnerHostOpenPlayForm({ courts, today }: { courts: OwnerCourtOpt
           Pick a vacant time above.
         </p>
       )}
-      <SessionDetailsFields state={state} idPrefix="op" defaultMax={8} />
+      <SessionDetailsFields state={state} idPrefix="op" defaults={{ max_players: 8, price_per_person: "0" }} />
       <p className="text-xs text-muted">
         This books the court for you right away (no payment) and lists the session publicly. Cancel the booking to cancel the session.
       </p>
       <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
         {pending ? "Creating…" : "Create Open Play"}
       </Button>
-    </form>
-  );
-}
-
-/** Join a session. */
-export function JoinOpenPlayForm({ id, label }: { id: string; label: string }) {
-  const [state, action] = useActionState<FormState, FormData>(joinOpenPlay, {});
-  return (
-    <form action={action} className="space-y-3">
-      <FormMessages state={state} />
-      <input type="hidden" name="id" value={id} />
-      <SubmitButton size="lg" fullWidth pendingText="Joining…">
-        {label}
-      </SubmitButton>
-    </form>
-  );
-}
-
-/** Leave a session (with a confirm step). */
-export function LeaveOpenPlayForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(leaveOpenPlay, {});
-  const [confirming, setConfirming] = useState(false);
-  if (!confirming && !state.error) {
-    return (
-      <Button variant="secondary" onClick={() => setConfirming(true)}>
-        Leave session
-      </Button>
-    );
-  }
-  return (
-    <form action={action} className="space-y-3">
-      <FormMessages state={state} />
-      <input type="hidden" name="id" value={id} />
-      <p className="text-sm font-medium">Leave this session? Your spot opens for someone else.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="danger" disabled={pending}>
-          {pending ? "Leaving…" : "Yes, leave"}
-        </Button>
-        <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
-          Stay in
-        </Button>
-      </div>
     </form>
   );
 }

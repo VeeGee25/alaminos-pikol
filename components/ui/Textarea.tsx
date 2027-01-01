@@ -9,7 +9,7 @@ export function Textarea({ className, invalid, ...props }: TextareaHTMLAttribute
       aria-invalid={invalid || undefined}
       className={cn(
         "block min-h-24 w-full rounded-xl border bg-surface px-3 py-2 text-base text-text placeholder:text-muted",
-        invalid ? "border-error" : "border-border",
+        invalid ? "border-error" : "border-field",
         className,
       )}
       {...props}

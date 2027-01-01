@@ -15,6 +15,7 @@
   --color-background: #faf6ec;
   --color-surface: #fffdf7;
   --color-border: #e8e1cf;
+  --color-field: #8a877a; /* input edges, 3:1 against the surface */
 
   --color-text: #1c2421;
   --color-muted: #5f6b64;
@@ -56,6 +57,7 @@ body:has(.dashboard-shell) .site-chrome {
   --color-background: #f8faf8;
   --color-surface: #ffffff;
   --color-border: #e5ebe6;
+  --color-field: #858d88;
 }
 
 @layer base {

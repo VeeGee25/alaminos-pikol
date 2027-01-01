@@ -58,6 +58,8 @@ const detailsShape = {
   description: z.string().trim().max(1000, "Keep the description under 1,000 characters."),
 };
 
+export const sessionEditSchema = z.object({ id: z.guid(), ...detailsShape });
+
 export const playerHostSchema = z.object({ booking_id: z.guid(), ...detailsShape });
 
 export const ownerHostSchema = z.object({

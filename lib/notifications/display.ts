@@ -24,6 +24,7 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
     case "booking_cancelled_by_owner":
     case "payment_rejected":
     case "open_play_cancelled":
+    case "open_play_removed":
     case "application_rejected":
     case "venue_suspended":
     case "venue_deleted":
@@ -39,6 +40,7 @@ export function notificationLook(type: NotificationType): { icon: IconName; tone
     case "open_play_joined":
     case "open_play_left":
     case "open_play_full":
+    case "open_play_updated":
       return { icon: "users", tone: "primary" };
     case "review_new":
       return { icon: "star", tone: "primary" };

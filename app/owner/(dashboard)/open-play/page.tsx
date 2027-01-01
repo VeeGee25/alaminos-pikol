@@ -50,10 +50,10 @@ function SessionItem({ s, taken, ownerId, now }: { s: OwnerSession; taken: numbe
         </div>
       )}
       <div className="flex flex-wrap gap-4 text-sm">
-        <Link href={`/open-play/${s.id}`} className="font-semibold text-primary hover:underline">
+        <Link href={`/open-play/${s.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
           Players →
         </Link>
-        <Link href={`/owner/bookings/${s.booking.id}`} className="font-semibold text-primary hover:underline">
+        <Link href={`/owner/bookings/${s.booking.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
           Booking →
         </Link>
       </div>
@@ -108,7 +108,7 @@ async function OpenPlayContent() {
         {courts.length === 0 ? (
           <p className="text-sm text-muted">
             You need an active court first.{" "}
-            <Link href="/owner/venues" className="font-semibold text-primary hover:underline">
+            <Link href="/owner/venues" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
               Set up your courts
             </Link>
           </p>

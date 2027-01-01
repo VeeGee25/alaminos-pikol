@@ -203,14 +203,14 @@ isOneToOne: false
                   ]
                 },"open_play_participants": {
                   Row: {
-                    "created_at": string,"id": string,"joined_at": string,"left_at": string | null,"session_id": string,"updated_at": string,"user_id": string
+                    "created_at": string,"id": string,"joined_at": string,"left_at": string | null,"removed_at": string | null,"session_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"joined_at"?: string,"left_at"?: string | null,"session_id": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"id"?: string,"joined_at"?: string,"left_at"?: string | null,"removed_at"?: string | null,"session_id": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"joined_at"?: string,"left_at"?: string | null,"session_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: string,"joined_at"?: string,"left_at"?: string | null,"removed_at"?: string | null,"session_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -229,14 +229,14 @@ isOneToOne: false
                   ]
                 },"open_play_sessions": {
                   Row: {
-                    "booking_id": string,"cancelled_at": string | null,"created_at": string,"description": string | null,"host_id": string,"id": string,"max_players": number,"price_per_person": number,"skill_level": Database["public"]['Enums']["skill_level"],"status": Database["public"]['Enums']["open_play_status"],"title": string,"updated_at": string
+                    "booking_id": string,"cancelled_at": string | null,"closed_at": string | null,"created_at": string,"description": string | null,"host_id": string,"id": string,"max_players": number,"price_per_person": number,"skill_level": Database["public"]['Enums']["skill_level"],"status": Database["public"]['Enums']["open_play_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_id": string,"cancelled_at"?: string | null,"created_at"?: string,"description"?: string | null,"host_id": string,"id"?: string,"max_players": number,"price_per_person": number,"skill_level"?: Database["public"]['Enums']["skill_level"],"status"?: Database["public"]['Enums']["open_play_status"],"title": string,"updated_at"?: string
+                    "booking_id": string,"cancelled_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"description"?: string | null,"host_id": string,"id"?: string,"max_players": number,"price_per_person": number,"skill_level"?: Database["public"]['Enums']["skill_level"],"status"?: Database["public"]['Enums']["open_play_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "booking_id"?: string,"cancelled_at"?: string | null,"created_at"?: string,"description"?: string | null,"host_id"?: string,"id"?: string,"max_players"?: number,"price_per_person"?: number,"skill_level"?: Database["public"]['Enums']["skill_level"],"status"?: Database["public"]['Enums']["open_play_status"],"title"?: string,"updated_at"?: string
+                    "booking_id"?: string,"cancelled_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"description"?: string | null,"host_id"?: string,"id"?: string,"max_players"?: number,"price_per_person"?: number,"skill_level"?: Database["public"]['Enums']["skill_level"],"status"?: Database["public"]['Enums']["open_play_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -709,6 +709,11 @@ isOneToOne: false
               "booking_status": Database["public"]['Enums']["booking_status"],"court_name": string,"ends_at": string,"host_id": string,"id": string,"max_players": number,"respond_by": string,"starts_at": string,"status": Database["public"]['Enums']["open_play_status"],"title": string,"venue_name": string,"venue_public": boolean
             }[]
                            },
+"open_play_lock_for_host":
+{ Args: { "p_session_id": string }; Returns: {
+              "ends_at": string,"host_id": string,"id": string,"max_players": number,"price_per_person": number,"starts_at": string,"title": string
+            }[]
+                           },
 "open_play_roster":
 { Args: { "p_session_id": string }; Returns: {
               "full_name": string,"is_host": boolean,"joined_at": string,"mobile_number": string,"user_id": string
@@ -738,14 +743,14 @@ isOneToOne: false
 "owner_reject_payment":
 { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined
                            },
-"owner_unmark_payment":
-{ Args: { "p_booking_id": string }; Returns: undefined
-                           },
 "owner_remove_walk_in":
 { Args: { "p_id": string }; Returns: undefined
                            },
 "owner_reply_review":
 { Args: { "p_reply": string,"p_review_id": string }; Returns: undefined
+                           },
+"owner_unmark_payment":
+{ Args: { "p_booking_id": string }; Returns: undefined
                            },
 "owns_court":
 { Args: { "p_court_id": string }; Returns: boolean
@@ -818,6 +823,9 @@ isOneToOne: false
 "reject_owner_application":
 { Args: { "p_id": string,"p_note": string }; Returns: undefined
                            },
+"remove_open_play_player":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent"?: string }; Returns: undefined
                            },
@@ -829,11 +837,17 @@ isOneToOne: false
 "send_booking_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"send_payment_due_notices":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "send_test_notification":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "set_court_schedule":
 { Args: { "p_court_id": string,"p_hours": Json,"p_rates": Json }; Returns: undefined
+                           },
+"set_open_play_closed":
+{ Args: { "p_closed": boolean,"p_session_id": string }; Returns: undefined
                            },
 "set_venue_schedule":
 { Args: { "p_hours": Json,"p_rates": Json,"p_venue_id": string }; Returns: number
@@ -856,11 +870,11 @@ isOneToOne: false
 "submit_venue_review":
 { Args: { "p_comment"?: string,"p_rating": number,"p_venue_id": string }; Returns: string
                            },
+"update_open_play":
+{ Args: { "p_description"?: string,"p_max_players": number,"p_price_per_person": number,"p_session_id": string,"p_skill_level"?: Database["public"]['Enums']["skill_level"],"p_title": string }; Returns: undefined
+                           },
 "update_owner_application":
 { Args: { "p_business_name": string,"p_contact_number": string,"p_document_path"?: string,"p_venue_address": string }; Returns: undefined
-                           },
-"withdraw_owner_application":
-{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "venue_is_public":
 { Args: { "p_venue_id": string }; Returns: boolean
@@ -869,10 +883,13 @@ isOneToOne: false
 { Args: { "p_venue_id": string }; Returns: {
               "avg_rating": number,"review_count": number
             }[]
+                           },
+"withdraw_owner_application":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
           Enums: {
-            "application_status": "pending"|"approved"|"rejected","booking_status": "pending"|"accepted"|"auto_accepted"|"rejected"|"cancelled_by_player"|"cancelled_by_owner","cancel_reason": "rain"|"maintenance"|"private_event"|"emergency"|"other","notification_type": "booking_request"|"booking_auto_accepted"|"booking_accepted"|"booking_rejected"|"booking_cancelled_by_player"|"booking_cancelled_by_owner"|"booking_reminder"|"payment_proof_submitted"|"payment_confirmed"|"payment_rejected"|"open_play_joined"|"open_play_left"|"open_play_full"|"open_play_cancelled"|"review_new"|"application_submitted"|"application_approved"|"application_rejected"|"test"|"venue_suspended"|"venue_restored"|"venue_deleted"|"booking_window_opened"|"problem_reported"|"payment_due","open_play_status": "open"|"full"|"cancelled"|"completed","payment_method": "gcash_qr"|"pay_at_venue","payment_status": "unpaid"|"proof_submitted"|"paid"|"not_applicable","sheet_link_status": "verifying"|"active","skill_level": "beginner"|"intermediate"|"advanced"|"all","user_role": "player"|"owner"|"admin"
+            "application_status": "pending"|"approved"|"rejected","booking_status": "pending"|"accepted"|"auto_accepted"|"rejected"|"cancelled_by_player"|"cancelled_by_owner","cancel_reason": "rain"|"maintenance"|"private_event"|"emergency"|"other","notification_type": "booking_request"|"booking_auto_accepted"|"booking_accepted"|"booking_rejected"|"booking_cancelled_by_player"|"booking_cancelled_by_owner"|"booking_reminder"|"payment_proof_submitted"|"payment_confirmed"|"payment_rejected"|"open_play_joined"|"open_play_left"|"open_play_full"|"open_play_cancelled"|"review_new"|"application_submitted"|"application_approved"|"application_rejected"|"test"|"venue_suspended"|"venue_restored"|"venue_deleted"|"booking_window_opened"|"problem_reported"|"payment_due"|"open_play_updated"|"open_play_removed","open_play_status": "open"|"full"|"cancelled"|"completed","payment_method": "gcash_qr"|"pay_at_venue","payment_status": "unpaid"|"proof_submitted"|"paid"|"not_applicable","sheet_link_status": "verifying"|"active","skill_level": "beginner"|"intermediate"|"advanced"|"all","user_role": "player"|"owner"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -988,7 +1005,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "approved", "rejected"],"booking_status": ["pending", "accepted", "auto_accepted", "rejected", "cancelled_by_player", "cancelled_by_owner"],"cancel_reason": ["rain", "maintenance", "private_event", "emergency", "other"],"notification_type": ["booking_request", "booking_auto_accepted", "booking_accepted", "booking_rejected", "booking_cancelled_by_player", "booking_cancelled_by_owner", "booking_reminder", "payment_proof_submitted", "payment_confirmed", "payment_rejected", "open_play_joined", "open_play_left", "open_play_full", "open_play_cancelled", "review_new", "application_submitted", "application_approved", "application_rejected", "test", "venue_suspended", "venue_restored", "venue_deleted", "booking_window_opened", "problem_reported", "payment_due"],"open_play_status": ["open", "full", "cancelled", "completed"],"payment_method": ["gcash_qr", "pay_at_venue"],"payment_status": ["unpaid", "proof_submitted", "paid", "not_applicable"],"sheet_link_status": ["verifying", "active"],"skill_level": ["beginner", "intermediate", "advanced", "all"],"user_role": ["player", "owner", "admin"]
+            "application_status": ["pending", "approved", "rejected"],"booking_status": ["pending", "accepted", "auto_accepted", "rejected", "cancelled_by_player", "cancelled_by_owner"],"cancel_reason": ["rain", "maintenance", "private_event", "emergency", "other"],"notification_type": ["booking_request", "booking_auto_accepted", "booking_accepted", "booking_rejected", "booking_cancelled_by_player", "booking_cancelled_by_owner", "booking_reminder", "payment_proof_submitted", "payment_confirmed", "payment_rejected", "open_play_joined", "open_play_left", "open_play_full", "open_play_cancelled", "review_new", "application_submitted", "application_approved", "application_rejected", "test", "venue_suspended", "venue_restored", "venue_deleted", "booking_window_opened", "problem_reported", "payment_due", "open_play_updated", "open_play_removed"],"open_play_status": ["open", "full", "cancelled", "completed"],"payment_method": ["gcash_qr", "pay_at_venue"],"payment_status": ["unpaid", "proof_submitted", "paid", "not_applicable"],"sheet_link_status": ["verifying", "active"],"skill_level": ["beginner", "intermediate", "advanced", "all"],"user_role": ["player", "owner", "admin"]
           }
         }
 } as const

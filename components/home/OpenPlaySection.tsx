@@ -44,13 +44,13 @@ async function NextSession() {
           <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (s.taken / s.max_players) * 100)}%` }} />
         </div>
         <p className="text-sm sm:text-base">
-          {s.taken} of {s.max_players} slots filled
+          {s.max_players - s.taken} of {s.max_players} spots left
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
         <p className="text-xl font-bold sm:text-2xl">{pricePerPersonLabel(s.price_per_person)}</p>
         <LinkButton href={`/open-play/${s.id}`} variant="accent" size="lg" className="sm:min-w-64">
-          Join session
+          View session
           <Icon name="chevronRight" className="h-5 w-5" />
         </LinkButton>
       </div>
@@ -71,14 +71,14 @@ export function OpenPlaySection() {
             Open play, <span className="text-accent">for everyone.</span>
           </h2>
           <p className="mt-5 max-w-xl text-pretty text-base text-on-primary/90 group-has-[[data-empty]]/op:hidden md:text-lg">
-            Whether you come with a group or on your own, you can join open slots in active games. Pick a session, pay your
+            Whether you come with a group or on your own, you can join open spots in upcoming games. Pick a session, pay your
             share to the host, and just show up.
           </p>
           <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
             <LinkButton href="/open-play" variant="accent" size="lg" className="w-full justify-center text-center group-has-[[data-empty]]/op:hidden sm:w-64">
               Browse Open Play
             </LinkButton>
-            <LinkButton href="/bookings" variant="outline-light" size="lg" className="w-full justify-center text-center sm:w-64">
+            <LinkButton href="/open-play/host" variant="outline-light" size="lg" className="w-full justify-center text-center sm:w-64">
               Host a session
             </LinkButton>
           </div>

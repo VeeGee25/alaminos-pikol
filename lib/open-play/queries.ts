@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { Database } from "@/lib/supabase/database.types";
@@ -32,14 +33,14 @@ export async function listOpenPlay(filters: OpenPlayFilters = {}, opts: { anonym
   return data ?? [];
 }
 
-export async function getOpenPlay(id: string): Promise<OpenPlayDetail | null> {
+export const getOpenPlay = cache(async (id: string): Promise<OpenPlayDetail | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_open_play", { p_session_id: id });
   if (error) throw error;
   return data?.[0] ?? null;
-}
+});
 
-/** Everyone in the session, for the host or venue owner (null for anyone else). */
+/** Everyone in the session, for the host or venue owner (null if it could not be loaded). */
 export async function getRoster(id: string): Promise<RosterEntry[] | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("open_play_roster", { p_session_id: id });

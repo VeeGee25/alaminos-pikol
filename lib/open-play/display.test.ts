@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel, spotsLabel, viewerAction } from "./display";
+import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel, spotsLabel, viewerAction, choiceDates } from "./display";
 
 const now = new Date("2027-01-04T02:00:00Z");
 const later = "2027-01-05T10:00:00Z";
@@ -58,3 +58,21 @@ describe("labels", () => {
     expect(pricePerPersonLabel(150)).toBe("₱150 each");
   });
 });
+
+describe("closed sessions", () => {
+  it("offers no join, but lets joined players leave", () => {
+    expect(viewerAction("closed", { signedIn: true, isHost: false, isJoined: false })).toBe("none");
+    expect(viewerAction("closed", { signedIn: true, isHost: false, isJoined: true })).toBe("leave");
+  });
+});
+
+describe("choiceDates", () => {
+  it("covers the coming weekend, or what is left of it", () => {
+    expect(choiceDates("today", "2027-01-01")).toEqual(["2027-01-01"]);
+    expect(choiceDates("tomorrow", "2027-01-01")).toEqual(["2027-01-02"]);
+    expect(choiceDates("weekend", "2027-01-01")).toEqual(["2027-01-02", "2027-01-03"]); // Friday
+    expect(choiceDates("weekend", "2027-01-02")).toEqual(["2027-01-02", "2027-01-03"]); // Saturday
+    expect(choiceDates("weekend", "2027-01-03")).toEqual(["2027-01-03"]); // Sunday
+  });
+});
+

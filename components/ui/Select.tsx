@@ -7,7 +7,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
     <div className="relative">
       <select
         className={cn(
-          "block min-h-11 w-full appearance-none rounded-xl border border-border bg-surface pl-3 pr-8 text-sm text-text",
+          "block min-h-11 w-full appearance-none rounded-xl border border-field bg-surface pl-3 pr-8 text-base text-text",
           className,
         )}
         {...props}

@@ -5,9 +5,10 @@
 import type { Database } from "../supabase/database.types";
 import type { BookingStatus } from "../bookings/status";
 import { peso } from "../schedule";
+import { addDaysToDateString } from "../time";
 
 export type SkillLevel = Database["public"]["Enums"]["skill_level"];
-export type OpenPlayState = "open" | "full" | "started" | "completed" | "cancelled";
+export type OpenPlayState = "open" | "full" | "closed" | "started" | "completed" | "cancelled";
 
 export const SKILL_LEVELS = ["all", "beginner", "intermediate", "advanced"] as const satisfies readonly SkillLevel[];
 
@@ -18,12 +19,20 @@ export const SKILL_LABELS: Record<SkillLevel, string> = {
   advanced: "Advanced",
 };
 
+export const SKILL_HINTS: Record<SkillLevel, string> = {
+  all: "Anyone can join, first-timers too.",
+  beginner: "New to pickleball, or still learning the rules and serve.",
+  intermediate: "Can keep a rally going and knows the scoring.",
+  advanced: "Plays often and competitively.",
+};
+
 export const MAX_PLAYERS_LIMIT = 24;
 export const MAX_PRICE_PER_PERSON = 10_000;
 
 const STATE_INFO: Record<OpenPlayState, { label: string; tone: "success" | "warning" | "neutral" | "error" | "accent" }> = {
   open: { label: "Spots open", tone: "accent" },
   full: { label: "Full", tone: "warning" },
+  closed: { label: "Closed to new players", tone: "warning" },
   started: { label: "Started", tone: "neutral" },
   completed: { label: "Finished", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "error" },
@@ -52,6 +61,11 @@ export function openPlaySessionState(
   if (status === "completed" || new Date(endsAt).getTime() <= now.getTime()) return "completed";
   if (new Date(startsAt).getTime() <= now.getTime()) return "started";
   return status;
+}
+
+/** Running and not yet started: the host can still change it. */
+export function isUpcomingState(state: OpenPlayState): boolean {
+  return state === "open" || state === "full" || state === "closed";
 }
 
 /** "3 of 8 spots left" or "Full". */
@@ -87,8 +101,36 @@ export function viewerAction(
   viewer: { signedIn: boolean; isHost: boolean; isJoined: boolean },
 ): ViewerAction {
   if (viewer.isHost) return "host";
-  if (state !== "open" && state !== "full") return "none";
+  if (!isUpcomingState(state)) return "none";
   if (viewer.isJoined) return "leave";
-  if (state === "full") return "none";
+  if (state !== "open") return "none";
   return viewer.signedIn ? "join" : "login";
+}
+
+export type DayChoice = "today" | "tomorrow" | "weekend";
+export const DAY_CHOICES: { id: DayChoice; label: string }[] = [
+  { id: "today", label: "Today" },
+  { id: "tomorrow", label: "Tomorrow" },
+  { id: "weekend", label: "Weekend" },
+];
+
+/** The Manila dates (YYYY-MM-DD) a quick date choice covers, counted from `today`. */
+export function choiceDates(choice: DayChoice, today: string): string[] {
+  if (choice === "today") return [today];
+  if (choice === "tomorrow") return [addDaysToDateString(today, 1)];
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  if (weekday === 0) return [today];
+  const saturday = addDaysToDateString(today, 6 - weekday);
+  return [saturday, addDaysToDateString(saturday, 1)];
+}
+
+/** A "new event" link for Google Calendar. */
+export function googleCalendarUrl(event: { title: string; startsAt: string; endsAt: string; location: string }): string {
+  const stamp = (at: string) => new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    dates: `${stamp(event.startsAt)}/${stamp(event.endsAt)}`,
+    location: event.location,
+  })}`;
 }

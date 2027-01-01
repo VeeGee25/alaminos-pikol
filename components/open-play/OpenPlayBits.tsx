@@ -13,21 +13,20 @@ import {
 } from "@/lib/open-play/display";
 
 export function SkillBadge({ level }: { level: SkillLevel }) {
-  return <Badge tone="accent">{SKILL_LABELS[level]}</Badge>;
+  return <Badge tone="neutral">{SKILL_LABELS[level]}</Badge>;
 }
 
 export function OpenPlayStateBadge({ state }: { state: OpenPlayState }) {
   return <Badge tone={openPlayStateTone(state)}>{openPlayStateLabel(state)}</Badge>;
 }
 
-/** Bar of spots taken, with a text label (not color alone). */
+/** Bar of spots taken. Decoration only: always show the count in words beside it. */
 export function SpotsMeter({ taken, max, className }: { taken: number; max: number; className?: string }) {
   const pct = max > 0 ? Math.min(100, (taken / max) * 100) : 0;
   return (
     <div
       className={cn("h-2 overflow-hidden rounded-full bg-primary-light", className)}
-      role="img"
-      aria-label={`${taken} of ${max} spots taken`}
+      aria-hidden="true"
     >
       <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
     </div>
@@ -49,6 +48,7 @@ export interface OpenPlayCardData {
   barangay: string;
   host_first_name: string;
   hosted_by_venue: boolean;
+  status?: string;
   is_host: boolean;
   is_joined: boolean;
 }
@@ -59,10 +59,10 @@ export function OpenPlayCard({ s, headingLevel = "h2" }: { s: OpenPlayCardData; 
   return (
     <article className="relative flex h-full flex-col rounded-card border border-border bg-surface p-5 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-primary hover:shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-muted">{bookingTimeLabel(s.starts_at, s.ends_at)}</p>
+        <p className="text-lg font-bold">{bookingTimeLabel(s.starts_at, s.ends_at)}</p>
         <SkillBadge level={s.skill_level} />
       </div>
-      <Heading className="mt-3 font-bold">
+      <Heading className="mt-2 font-semibold">
         <Link href={`/open-play/${s.id}`} className="after:absolute after:inset-0 focus:outline-none">
           {s.title}
         </Link>
@@ -84,6 +84,8 @@ export function OpenPlayCard({ s, headingLevel = "h2" }: { s: OpenPlayCardData; 
             <Badge tone="success">You&apos;re hosting</Badge>
           ) : s.is_joined ? (
             <Badge tone="success">✓ Joined</Badge>
+          ) : s.status === "closed" ? (
+            <Badge tone="warning">Closed</Badge>
           ) : null}
         </div>
       </div>

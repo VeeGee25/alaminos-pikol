@@ -31,7 +31,7 @@ import {
   playerStatus,
   playerTimeLabel,
 } from "@/lib/bookings/status";
-import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
+import { canHostOpenPlay, googleCalendarUrl, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
 import { getSessionForBooking, getTakenCounts } from "@/lib/open-play/queries";
 import { reviewEligibility } from "@/lib/reviews/display";
 import { getMyReviewForVenue } from "@/lib/reviews/queries";
@@ -79,13 +79,12 @@ async function BookingDetail({ params, searchParams }: Props) {
       ? `Your Open Play "${openPlay.title}" will be cancelled too${players > 0 ? `, and ${players} ${players === 1 ? "player" : "players"} will be told` : ""}.`
       : null;
   const backTab = !live ? "?tab=cancelled" : ended ? "?tab=past" : "";
-  const calendarStamp = (at: string) => new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, "");
-  const calendarUrl = `https://calendar.google.com/calendar/render?${new URLSearchParams({
-    action: "TEMPLATE",
-    text: `Pickleball: ${booking.court.name}, ${venue.name}`,
-    dates: `${calendarStamp(booking.starts_at)}/${calendarStamp(booking.ends_at)}`,
+  const calendarUrl = googleCalendarUrl({
+    title: `Pickleball: ${booking.court.name}, ${venue.name}`,
+    startsAt: booking.starts_at,
+    endsAt: booking.ends_at,
     location: [venue.name, venue.address, venue.barangay].filter(Boolean).join(", "),
-  })}`;
+  });
   const myReview = ended && live ? await getMyReviewForVenue(venue.id, userId) : null;
   const review = reviewEligibility(
     {
@@ -269,6 +268,37 @@ async function BookingDetail({ params, searchParams }: Props) {
         </div>
       )}
 
+      {openPlay ? (
+        <Card id="host" className="scroll-mt-20 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Open Play</h2>
+            <OpenPlayStateBadge state={openPlaySessionState(openPlay.status, booking.starts_at, booking.ends_at, now)} />
+          </div>
+          <p className="text-sm">
+            <span className="font-medium">{openPlay.title}</span>
+            <span className="text-muted">
+              {" "}
+              · up to {openPlay.max_players} players · {pricePerPersonLabel(openPlay.price_per_person)}
+            </span>
+          </p>
+          <Link href={`/open-play/${openPlay.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
+            See who&apos;s going →
+          </Link>
+        </Card>
+      ) : canHost ? (
+        <Card id="host" className="scroll-mt-20 space-y-3">
+          <div>
+            <h2 className="font-semibold">Need more players?</h2>
+            <p className="text-sm text-muted">
+              Open this booking as Open Play. Others can join until it starts and pay their share to you.
+            </p>
+          </div>
+          <HostOpenPlayForm bookingId={booking.id} total={Number(booking.total_amount)} />
+        </Card>
+      ) : status === "pending" && new Date(booking.starts_at) > now ? (
+        <p className="text-sm text-muted">Need more players? You can open this booking as Open Play once the venue confirms it.</p>
+      ) : null}
+
       {status !== "pending" && cancellation && <Card>{cancellation}</Card>}
 
       {review === "can_review" && (
@@ -306,35 +336,6 @@ async function BookingDetail({ params, searchParams }: Props) {
           )}
         </Card>
       )}
-
-      {openPlay ? (
-        <Card className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Open Play</h2>
-            <OpenPlayStateBadge state={openPlaySessionState(openPlay.status, booking.starts_at, booking.ends_at, now)} />
-          </div>
-          <p className="text-sm">
-            <span className="font-medium">{openPlay.title}</span>
-            <span className="text-muted">
-              {" "}
-              · up to {openPlay.max_players} players · {pricePerPersonLabel(openPlay.price_per_person)}
-            </span>
-          </p>
-          <Link href={`/open-play/${openPlay.id}`} className="text-sm font-semibold text-primary hover:underline">
-            See who&apos;s going →
-          </Link>
-        </Card>
-      ) : canHost ? (
-        <Card className="space-y-3">
-          <div>
-            <h2 className="font-semibold">Need more players?</h2>
-            <p className="text-sm text-muted">
-              Open this booking as Open Play. Others can join until it starts and pay their share to you.
-            </p>
-          </div>
-          <HostOpenPlayForm bookingId={booking.id} total={Number(booking.total_amount)} />
-        </Card>
-      ) : null}
 
       <Card className="space-y-3">
         <h2 className="font-semibold">Venue</h2>

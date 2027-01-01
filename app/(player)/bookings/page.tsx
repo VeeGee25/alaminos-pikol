@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { requireUser } from "@/lib/auth/guards";
 import { getBookingsToPay, getMyBookings, venueIsOpen, type PlayerBooking, type PlayerTab } from "@/lib/bookings/queries";
 import { effectiveStatus, hoursLabel, playerPaymentStep, playerStatus, playerTimeLabel } from "@/lib/bookings/status";
-import type { OpenPlayState } from "@/lib/open-play/display";
+import { canHostOpenPlay, type OpenPlayState } from "@/lib/open-play/display";
 import { getJoinedSessions, type OpenPlayDetail } from "@/lib/open-play/queries";
 import { reviewEligibility } from "@/lib/reviews/display";
 import { getMyReviewForVenue } from "@/lib/reviews/queries";
@@ -27,7 +27,7 @@ const TABS: Array<{ id: PlayerTab; label: string; empty: string; hint: string }>
 ];
 
 const SESSION_STATES: Record<PlayerTab, OpenPlayState[]> = {
-  upcoming: ["open", "full", "started"],
+  upcoming: ["open", "full", "closed", "started"],
   past: ["completed"],
   cancelled: ["cancelled"],
 };
@@ -46,6 +46,7 @@ function BookingItem({ booking: b, now, canReview }: { booking: PlayerBooking; n
   const badge = playerStatus(status, b.starts_at, b.ends_at, b.is_no_show, now);
   const venue = b.court.venue;
   const rebook = new Date(b.ends_at) <= now && venueIsOpen(venue);
+  const canHost = canHostOpenPlay(status, b.starts_at, b.is_open_play, now);
   return (
     <li className="space-y-2">
       <Link href={`/bookings/${b.id}`} className={cardClass}>
@@ -69,8 +70,13 @@ function BookingItem({ booking: b, now, canReview }: { booking: PlayerBooking; n
           </p>
         )}
       </Link>
-      {(rebook || canReview) && (
+      {(rebook || canReview || canHost) && (
         <div className="flex flex-wrap gap-2">
+          {canHost && (
+            <LinkButton href={`/bookings/${b.id}#host`} variant="ghost">
+              Host Open Play
+            </LinkButton>
+          )}
           {rebook && (
             <LinkButton
               href={`/venues/${venue.slug}/courts/${b.court.id}?start=${encodeURIComponent(nextSameSlot(b.starts_at, now))}&hours=${b.hours}`}
