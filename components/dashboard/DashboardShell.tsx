@@ -50,7 +50,7 @@ export function DashboardShell({
   children: ReactNode;
 }) {
   return (
-    <div className="dashboard-shell flex min-h-screen flex-col bg-background lg:flex-row">
+    <div className="dashboard-shell relative flex min-h-screen flex-col bg-background lg:flex-row">
       <aside className="on-dark sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-hidden bg-primary-deep lg:flex">
         <div className="px-5 py-5 [@media(max-height:720px)]:py-2">
           <Brand />
@@ -76,8 +76,14 @@ export function DashboardShell({
         <Suspense fallback={null}>
           <AccountBanners />
         </Suspense>
-        <div className="flex items-center gap-3 px-4 pt-4 sm:px-6 lg:px-8">
-          <span className="hidden text-sm font-semibold text-muted sm:block">{label}</span>
+        {/* With a tab bar, phones put the bell and account in the brand bar so the page starts higher. */}
+        <div
+          className={cn(
+            "flex items-center gap-3 px-4 pt-4 sm:px-6 lg:px-8",
+            tabBar ? "account-on-bar max-lg:absolute max-lg:right-3 max-lg:top-2 max-lg:z-40 max-lg:p-0 sm:max-lg:px-0" : false,
+          )}
+        >
+          <span className={cn("hidden text-sm font-semibold text-muted", tabBar ? "lg:block" : "sm:block")}>{label}</span>
           <div className="flex flex-1 justify-end">{search}</div>
           <Suspense fallback={<AccountMenuSkeleton />}>
             <AccountMenu />

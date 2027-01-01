@@ -33,7 +33,7 @@ export async function getSaleLines(ownerId: string | null, range: PeriodRange, v
       let q = supabase
         .from("bookings")
         .select(
-          "starts_at, ends_at, hours, total_amount, status, respond_by, payment_status, payment_method, is_no_show, player:profiles!bookings_booked_by_fkey(full_name), court:courts!inner(name, venue:venues!inner(id, name, owner_id))",
+          "starts_at, ends_at, hours, total_amount, status, respond_by, payment_status, payment_method, payment_reference, payment_submitted_at, is_no_show, player:profiles!bookings_booked_by_fkey(full_name), court:courts!inner(name, venue:venues!inner(id, name, owner_id))",
         )
         .in("status", LIVE_STATUSES)
         .gte("starts_at", from)
@@ -70,6 +70,9 @@ export async function getSaleLines(ownerId: string | null, range: PeriodRange, v
         amount: status === "open_play" ? null : Number(b.total_amount),
         status,
         paymentMethod: status === "open_play" ? "" : PAYMENT_METHOD_LABELS[b.payment_method],
+        awaitingReview: status === "unpaid" && b.payment_status === "proof_submitted",
+        // A rejected proof keeps its reference but has no sent date.
+        reference: status === "paid" && b.payment_submitted_at ? b.payment_reference : null,
       };
     });
   for (const r of reservations) {
@@ -85,6 +88,7 @@ export async function getSaleLines(ownerId: string | null, range: PeriodRange, v
       // A walk-in counts like a booking: upcoming until played, then paid.
       status: r.source === "walk_in" && sheetStatus(r.ends_at, now) === "sheet" ? "upcoming" : sheetStatus(r.ends_at, now),
       paymentMethod: "",
+      unrecorded: sheetStatus(r.ends_at, now) === "paid",
     });
   }
   return lines.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));

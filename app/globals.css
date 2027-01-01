@@ -271,3 +271,19 @@ dialog.liquid-glass {
   font-weight: 600;
   color: var(--color-pending);
 }
+
+/* The bell and account button when they sit on the dashboard's green brand bar (phones). */
+@media (max-width: 63.999rem) {
+  .account-on-bar summary,
+  .account-on-bar a[aria-label^="Notifications"] {
+    color: var(--color-on-primary);
+  }
+  .account-on-bar summary:hover,
+  .account-on-bar a[aria-label^="Notifications"]:hover {
+    background-color: rgb(255 255 255 / 0.12);
+  }
+  .account-on-bar summary:focus-visible,
+  .account-on-bar a[aria-label^="Notifications"]:focus-visible {
+    outline-color: var(--color-accent);
+  }
+}

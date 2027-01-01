@@ -1,11 +1,14 @@
+import Link from "next/link";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { NoShowForm, OwnerPaymentActions, PaymentProofForm, UnmarkPaidForm } from "@/components/payments/PaymentForms";
+import { NoShowForm, OwnerPaymentActions, PaymentProofForm, ReplaceProof, UnmarkPaidForm } from "@/components/payments/PaymentForms";
 import type { OwnerBooking, PlayerBooking } from "@/lib/bookings/queries";
 import {
+  bookingName,
+  cancelledWithMoney,
   effectiveStatus,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -18,24 +21,65 @@ import { peso } from "@/lib/schedule";
 import { formatManila } from "@/lib/time";
 import { formatPhMobile } from "@/lib/validators/profile";
 
-export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+export function PaymentStatusBadge({ status, noShow }: { status: PaymentStatus; noShow?: boolean }) {
+  if (noShow && status === "unpaid") return <Badge tone="error">No-show</Badge>;
   return <Badge tone={PAYMENT_STATUS_TONES[status]}>{PAYMENT_STATUS_LABELS[status]}</Badge>;
 }
 
 const PAYMENT_BANNERS: Record<string, { tone: "success" | "info"; text: string }> = {
   sent: { tone: "success", text: "Payment proof sent. The venue will check it and confirm." },
   confirmed: { tone: "success", text: "Payment confirmed. The player has been notified." },
-  rejected: { tone: "info", text: "Payment rejected. The player has been asked to send it again." },
+  rejected: { tone: "info", text: "Sent back. The player has been asked to send it again." },
   no_show: { tone: "info", text: "Marked as a no-show." },
   no_show_undone: { tone: "info", text: "No-show removed." },
-  unmarked: { tone: "info", text: "Marked as not paid." },
+  unmarked: { tone: "info", text: "Marked as not paid, and the player has been told." },
+  unmarked_review: { tone: "info", text: "Marked as not paid, and the player has been told. Their proof is back in To review." },
   changed: { tone: "info", text: "That booking changed before your action went through, so nothing was done. Check its status below." },
   not_sent: { tone: "info", text: "Your payment proof wasn't sent because this booking changed. Check its status below." },
 };
 
-export function PaymentBanner({ value }: { value: string | string[] | undefined }) {
-  const info = typeof value === "string" ? PAYMENT_BANNERS[value] : undefined;
-  return info ? <Alert tone={info.tone}>{info.text}</Alert> : null;
+/**
+ * The result of a payment action. The address keeps `?payment=` while the
+ * booking moves on, so with a `booking` it only shows while it's still true.
+ */
+export function PaymentBanner({
+  value,
+  booking,
+  detail,
+}: {
+  value: string | string[] | undefined;
+  /** Which booking it was, e.g. "₱450 from Juan", with a link back to it. */
+  detail?: { label: string; href: string };
+  booking?: { payment_status: PaymentStatus; is_no_show: boolean };
+}) {
+  const key = typeof value === "string" ? value : "";
+  let info = PAYMENT_BANNERS[key];
+  if (info && booking) {
+    const status = booking.payment_status;
+    const stillTrue: Record<string, boolean> = {
+      sent: status === "proof_submitted",
+      confirmed: status === "paid",
+      rejected: status === "unpaid",
+      unmarked: status !== "paid",
+      unmarked_review: status !== "paid",
+      no_show: booking.is_no_show,
+      no_show_undone: !booking.is_no_show,
+    };
+    if (stillTrue[key] === false) return null;
+    if (key === "unmarked" && status === "proof_submitted") {
+      info = { tone: "info", text: "Marked as not paid. The payment proof is back for you to check." };
+    }
+  }
+  return info ? (
+    <Alert tone={key === "no_show" ? "neutral" : info.tone}>
+      {info.text}
+      {detail && (
+        <Link href={detail.href} className="flex min-h-11 items-center font-semibold underline">
+          {detail.label} · View or undo
+        </Link>
+      )}
+    </Alert>
+  ) : null;
 }
 
 function ProofImage({ url, alt }: { url: string | undefined; alt: string }) {
@@ -56,9 +100,41 @@ function ProofImage({ url, alt }: { url: string | undefined; alt: string }) {
 export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooking; now: Date }) {
   const status = effectiveStatus(booking.status, booking.respond_by, now);
   const step = playerPaymentStep(status, booking.payment_method, booking.payment_status, booking.starts_at, now);
-  if (step === "none") return null;
   const venue = booking.court.venue;
   const amount = peso(booking.total_amount);
+
+  if (cancelledWithMoney(status, booking.payment_status)) {
+    const path = booking.payment_proof_path;
+    const urls = path ? await signProofUrls([path]) : {};
+    const paid = booking.payment_status === "paid";
+    return (
+      <Card className="space-y-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Payment</h2>
+          <PaymentStatusBadge status={booking.payment_status} />
+        </div>
+        <p className="text-pretty">
+          {paid ? "You paid " : "You sent proof of "}
+          <span className="font-semibold">{amount}</span> for this booking. To get your money back,{" "}
+          {venue.contact_number ? "call the venue." : "ask at the venue."}
+        </p>
+        {booking.payment_reference && (
+          <p>
+            Reference: <span className="font-mono font-semibold">{booking.payment_reference}</span>
+          </p>
+        )}
+        {path && <ProofImage url={urls[path]} alt="Your payment screenshot" />}
+        {venue.contact_number && (
+          <LinkButton external href={`tel:${venue.contact_number}`} variant="secondary">
+            Call {formatPhMobile(venue.contact_number)}
+          </LinkButton>
+        )}
+      </Card>
+    );
+  }
+  if (step === "none") return null;
+  // The app asks nothing of a no-show (see paymentOwed), so it shows no steps either.
+  const excused = booking.is_no_show && booking.payment_status === "unpaid";
 
   const [qrUrl, proofUrls] = await Promise.all([
     step === "send_proof" ? signVenueQrUrl(venue.qr_image_path) : Promise.resolve(null),
@@ -70,6 +146,7 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Payment</h2>
         {status !== "pending" &&
+          !excused &&
           (booking.payment_status === "unpaid" && new Date(booking.starts_at) > now ? (
             <Badge>Pay after your game</Badge>
           ) : (
@@ -87,7 +164,7 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
         </Alert>
       )}
 
-      {step === "after_game" && (
+      {!excused && step === "after_game" && (
         <p className="text-sm text-muted">
           {booking.payment_method === "gcash_qr"
             ? "You pay after your game. The venue's GCash details will show here once your booking starts."
@@ -95,11 +172,11 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
         </p>
       )}
 
-      {step === "pay_at_venue" && (
+      {!excused && step === "pay_at_venue" && (
         <p className="text-sm text-muted">Pay the venue in cash. They&apos;ll mark it paid here once they receive it.</p>
       )}
 
-      {step === "send_proof" && (
+      {!excused && step === "send_proof" && (
         <div className="space-y-4">
           {booking.payment_note && (
             <Alert tone="error">
@@ -174,10 +251,8 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
             </p>
           )}
           {booking.payment_proof_path && <ProofImage url={proofUrls[booking.payment_proof_path]} alt="Your payment screenshot" />}
-          <p className="text-muted">
-            Sent the wrong screenshot? Ask the venue
-            {venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""} to reject it, then send it again.
-          </p>
+          {/* Keyed so a replacement closes the form again. */}
+          <ReplaceProof key={booking.payment_submitted_at} bookingId={booking.id} />
         </div>
       )}
 
@@ -212,44 +287,92 @@ export async function OwnerPaymentPanel({
   proofUrl?: string;
 }) {
   const status = effectiveStatus(booking.status, booking.respond_by, now);
+  if (cancelledWithMoney(status, booking.payment_status)) {
+    const path = booking.payment_proof_path;
+    const signed = proofUrl ?? (path ? (await signProofUrls([path]))[path] : undefined);
+    const paid = booking.payment_status === "paid";
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="text-pretty font-semibold">
+          {paid
+            ? `${peso(booking.total_amount)} was recorded as paid before this booking was cancelled.`
+            : `The player sent proof of ${peso(booking.total_amount)} before this booking was cancelled.`}
+        </p>
+        <p className="text-pretty text-muted">
+          The app doesn&apos;t send or track refunds. If the money reached you, return it to the player.
+        </p>
+        {booking.payment_reference && (
+          <p>
+            Reference: <span className="font-mono font-semibold">{booking.payment_reference}</span>
+          </p>
+        )}
+        {path && <ProofImage url={signed} alt="Player's payment screenshot" />}
+      </div>
+    );
+  }
   if (status !== "accepted" && status !== "auto_accepted") return null;
   if (booking.payment_status === "not_applicable") return null;
   const ended = new Date(booking.ends_at) <= now;
   const hasProof = booking.payment_status === "proof_submitted";
-  const url =
-    proofUrl ??
-    (hasProof && booking.payment_proof_path ? (await signProofUrls([booking.payment_proof_path]))[booking.payment_proof_path] : undefined);
+  const paid = booking.payment_status === "paid";
+  // A rejected proof keeps its file but loses its sent date, so only the one being reviewed or confirmed shows.
+  const showProof = hasProof || (paid && !!booking.payment_submitted_at);
+  const path = showProof ? booking.payment_proof_path : null;
+  const url = proofUrl ?? (path ? (await signProofUrls([path]))[path] : undefined);
+  const amount = peso(booking.total_amount);
+  const who = `${bookingName(booking)}, ${formatManila(booking.starts_at, "MMM d h:mm a")}`;
+  const noShow = booking.is_no_show && !hasProof && !paid;
 
   return (
     <div className="space-y-3">
-      {hasProof && (
-        <div className="space-y-2 rounded-xl bg-openplay-soft/60 p-4 text-sm">
-          <p className="font-semibold">
-            Proof sent{booking.payment_submitted_at && ` ${formatManila(booking.payment_submitted_at, "MMM d, h:mm a")}`}
-          </p>
-          {booking.payment_reference && (
-            <p>
-              Reference: <span className="font-mono font-semibold">{booking.payment_reference}</span>
+      {showProof && (
+        <div className="flex gap-3 rounded-xl border border-border bg-background p-3 text-sm">
+          {path &&
+            (url ? (
+              <a href={url} target="_blank" rel="noreferrer" className="shrink-0" aria-label={`View screenshot, ${who}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                <img src={url} alt="" className="h-24 w-20 rounded-lg border border-border bg-surface object-cover" />
+                <span className="flex min-h-11 items-center justify-center text-xs font-semibold text-primary">View</span>
+              </a>
+            ) : (
+              <p className="text-muted">Screenshot unavailable.</p>
+            ))}
+          <div className="min-w-0 space-y-2">
+            <p className="font-semibold">
+              Proof sent{booking.payment_submitted_at && ` ${formatManila(booking.payment_submitted_at, "MMM d, h:mm a")}`}
             </p>
-          )}
-          {booking.payment_proof_path && <ProofImage url={url} alt="Player's payment screenshot" />}
-          <p className="text-muted">Check that {peso(booking.total_amount)} reached your GCash with this reference, then confirm.</p>
+            {booking.payment_reference && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p>
+                  Reference: <span className="break-all font-mono font-semibold">{booking.payment_reference}</span>
+                </p>
+                <CopyButton value={booking.payment_reference} label="Copy" />
+              </div>
+            )}
+            {hasProof && (
+              <p className="text-muted">
+                {booking.payment_reference
+                  ? `Check that ${amount} reached your GCash with this reference, then confirm.`
+                  : `No reference number was given. Check that ${amount} reached your GCash, then confirm.`}
+              </p>
+            )}
+          </div>
         </div>
       )}
       {booking.payment_status === "unpaid" && booking.payment_note && (
-        <p className="text-sm text-muted">You rejected the last proof: {booking.payment_note}</p>
+        <p className="text-sm text-muted">You sent back the last proof: {booking.payment_note}</p>
       )}
-      {booking.payment_status === "paid" && booking.paid_confirmed_at && (
+      {paid && booking.paid_confirmed_at && (
         <p className="text-sm text-muted">Paid · confirmed {formatManila(booking.paid_confirmed_at, "MMM d, h:mm a")}</p>
       )}
-      {booking.payment_status === "paid" && <UnmarkPaidForm id={booking.id} returnTo={returnTo} />}
-      {booking.payment_status !== "paid" && <OwnerPaymentActions id={booking.id} hasProof={hasProof} returnTo={returnTo} amount={peso(booking.total_amount)} />}
-      {ended && !hasProof && (booking.payment_status !== "paid" || booking.is_no_show) && (
-        <div className="border-t border-border pt-3">
-          {booking.is_no_show && <p className="mb-2 text-sm font-semibold text-error">Marked as a no-show.</p>}
-          <NoShowForm id={booking.id} isNoShow={booking.is_no_show} returnTo={returnTo} />
-        </div>
-      )}
+      {noShow && <p className="text-sm font-semibold text-error">Marked as a no-show.</p>}
+      <div className="flex flex-wrap items-start gap-2">
+        {paid && <UnmarkPaidForm id={booking.id} returnTo={returnTo} who={who} />}
+        {!paid && !noShow && <OwnerPaymentActions id={booking.id} hasProof={hasProof} returnTo={returnTo} amount={amount} who={who} />}
+        {ended && !hasProof && (!paid || booking.is_no_show) && (
+          <NoShowForm id={booking.id} isNoShow={booking.is_no_show} returnTo={returnTo} amount={amount} who={who} />
+        )}
+      </div>
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { playerHostSchema, ownerHostSchema, sessionEditSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+import { keepInput, reachServer } from "@/lib/reach-server";
 
 interface SessionDefaults {
   title?: string;
@@ -162,7 +163,10 @@ function useReturnFocus(open: boolean) {
 
 /** Player: open a confirmed booking as Open Play. */
 export function HostOpenPlayForm({ bookingId, total }: { bookingId: string; total: number }) {
-  const [result, action] = useActionState<FormState, FormData>(hostOpenPlay, {});
+  const [result, action] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => hostOpenPlay(prev, fd), prev),
+    {},
+  );
   const [state, check] = useLiveErrors(playerHostSchema, result);
   const [open, setOpen] = useState(false);
   // "Not now" also dismisses the failed result that was holding the form open.
@@ -179,7 +183,7 @@ export function HostOpenPlayForm({ bookingId, total }: { bookingId: string; tota
     );
   }
   return (
-    <form onChange={check} action={action} className="space-y-4" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="booking_id" value={bookingId} />
       <SessionDetailsFields

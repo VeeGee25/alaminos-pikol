@@ -97,6 +97,12 @@ export interface SaleLine {
   amount: number | null;
   status: SaleStatus;
   paymentMethod: string;
+  /** Counted as paid because it was played; no payment was recorded (Google Sheets, walk-ins). */
+  unrecorded?: boolean;
+  /** Unpaid, with a GCash proof waiting for the owner. */
+  awaitingReview?: boolean;
+  /** The GCash reference of a confirmed proof. */
+  reference?: string | null;
 }
 
 export interface Totals {
@@ -108,14 +114,26 @@ export interface Totals {
   sheet: number;
   /** paid + unpaid + upcoming + sheet. */
   total: number;
+  /** The part of `paid` with no payment recorded. */
+  unrecorded: number;
+  /** The part of `unpaid` waiting for the owner's review. */
+  review: number;
+  /** Lines that add no money: no-shows and venue-hosted Open Play. */
+  noAmount: number;
 }
 
 export function totals(lines: SaleLine[]): Totals {
   // Added in centavos so long reports don't drift.
   const cents = { paid: 0, unpaid: 0, upcoming: 0, sheet: 0 };
   let hours = 0;
+  let unrecorded = 0;
+  let review = 0;
+  let noAmount = 0;
   for (const l of lines) {
     hours += l.hours;
+    if (l.unrecorded) unrecorded += Math.round((l.amount ?? 0) * 100);
+    if (l.awaitingReview) review += Math.round((l.amount ?? 0) * 100);
+    if (l.status === "no_show" || l.status === "open_play") noAmount += 1;
     if (l.status === "paid" || l.status === "unpaid" || l.status === "upcoming" || l.status === "sheet") {
       cents[l.status] += Math.round((l.amount ?? 0) * 100);
     }
@@ -128,6 +146,9 @@ export function totals(lines: SaleLine[]): Totals {
     upcoming: cents.upcoming / 100,
     sheet: cents.sheet / 100,
     total: (cents.paid + cents.unpaid + cents.upcoming + cents.sheet) / 100,
+    unrecorded: unrecorded / 100,
+    review: review / 100,
+    noAmount,
   };
 }
 

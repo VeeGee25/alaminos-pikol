@@ -30,6 +30,7 @@ import {
   hoursLabel,
   playerStatus,
   playerTimeLabel,
+  moneySent,
 } from "@/lib/bookings/status";
 import { canHostOpenPlay, googleCalendarUrl, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
 import { getSessionForBooking, getTakenCounts } from "@/lib/open-play/queries";
@@ -65,7 +66,7 @@ async function BookingDetail({ params, searchParams }: Props) {
       ? "The venue hasn't confirmed yet, so you can cancel this request any time before it starts."
       : cutoffHours > 0 && cutoffAt > now
         ? `You can cancel in the app until ${formatManila(cutoffAt, "EEE, MMM d, h a")}.`
-        : "You can cancel only until the venue confirms, which happens within 5 minutes. After that, it can't be cancelled in the app.";
+        : "You can cancel only until the venue confirms. After that, it can't be cancelled in the app.";
   const openPlay = booking.is_open_play ? await getSessionForBooking(booking.id) : null;
   const canHost = canHostOpenPlay(status, booking.starts_at, booking.is_open_play, now);
   const when = playerTimeLabel(booking.starts_at, booking.ends_at, now);
@@ -102,8 +103,19 @@ async function BookingDetail({ params, searchParams }: Props) {
       <Icon name="phone" className="h-4 w-4" />
       Call the venue to cancel
     </LinkButton>
-  ) : null;
-  const cancellation = live && !ended && (
+  ) : (
+    <p className="text-muted">
+      The venue hasn&apos;t listed a phone number.{" "}
+      <ReportProblemButton
+        className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary underline"
+        message={`About booking ${booking.id.slice(0, 8).toUpperCase()} (${summary}): I need to cancel. `}
+      >
+        Send us a report
+      </ReportProblemButton>
+    </p>
+  );
+  // A game that has started can't be cancelled, so the section goes with it.
+  const cancellation = live && new Date(booking.starts_at) > now && (
     <div className="space-y-3 text-sm">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-text">Change or cancel</h2>
@@ -118,7 +130,11 @@ async function BookingDetail({ params, searchParams }: Props) {
                   ? "This venue doesn't allow cancellations, so confirmed bookings can't be cancelled in the app."
                   : "This booking can no longer be cancelled in the app."}
         </p>
-        {venue.cancellation_policy_note && <p className="whitespace-pre-line text-muted">{venue.cancellation_policy_note}</p>}
+        {venue.cancellation_policy_note && (
+          <p className="whitespace-pre-line text-muted">
+            <span className="font-medium text-text">Venue&apos;s policy:</span> {venue.cancellation_policy_note}
+          </p>
+        )}
       </div>
       {cancel.kind === "can_cancel" ? (
         <PlayerCancelForm
@@ -145,11 +161,11 @@ async function BookingDetail({ params, searchParams }: Props) {
 
       {isNew === "1" &&
         (status === "pending" ? (
-          <Alert tone="success">Request sent. The venue has 5 minutes to respond, or it&apos;s confirmed automatically.</Alert>
-        ) : live ? (
+          <Alert tone="success">Request sent.</Alert>
+        ) : live && !ended ? (
           <Alert tone="success">You&apos;re booked. See you on the court!</Alert>
         ) : null)}
-      <PaymentBanner value={payment} />
+      <PaymentBanner value={payment} booking={booking} />
       {reviewed === "1" && myReview && <Alert tone="success">Thanks for your review! It&apos;s now on the venue&apos;s page.</Alert>}
       {cancelled === "failed" && live && (
         <Alert tone="error">Your booking was not cancelled: it can no longer be cancelled in the app.</Alert>
@@ -175,8 +191,7 @@ async function BookingDetail({ params, searchParams }: Props) {
               Waiting for the venue · <ResponseCountdown respondBy={booking.respond_by} audience="player" />
             </p>
             <p className="mt-1 text-pretty">
-              The slot is held for you. If the venue doesn&apos;t respond in time, your booking is confirmed automatically.
-              We&apos;ll notify you of the answer.
+              The slot is held for you. We&apos;ll notify you of the venue&apos;s answer.
             </p>
           </div>
         )}
@@ -194,7 +209,7 @@ async function BookingDetail({ params, searchParams }: Props) {
               {booking.cancel_reason && ` · ${CANCEL_REASON_LABELS[booking.cancel_reason]}`}
             </p>
             {booking.cancel_note && <p className="mt-1">{booking.cancel_note}</p>}
-            <p className="mt-1">You don&apos;t need to pay for a cancelled booking.</p>
+            {!moneySent(booking.payment_status) && <p className="mt-1">You don&apos;t need to pay for a cancelled booking.</p>}
           </Alert>
         )}
         {live && booking.original_ends_at && (
@@ -219,14 +234,14 @@ async function BookingDetail({ params, searchParams }: Props) {
 
         <PriceBreakdown breakdown={booking.price_breakdown} total={booking.total_amount} hours={booking.hours} />
 
-        {!live &&
+        {(!live || ended) &&
           (venueOpen ? (
             // The date only: the hour that was declined or closed isn't preselected again.
             <LinkButton
               href={`/venues/${venue.slug}/courts/${booking.court.id}${ended ? "" : `?date=${manilaDateString(booking.starts_at)}`}`}
               fullWidth
             >
-              Pick another time
+              {live ? "Book again" : "Pick another time"}
             </LinkButton>
           ) : (
             <div className="space-y-2">
@@ -253,7 +268,7 @@ async function BookingDetail({ params, searchParams }: Props) {
             <>
               <LinkButton external href={calendarUrl} target="_blank" rel="noreferrer" variant="secondary" className="px-2">
                 <Icon name="calendarDays" className="h-4 w-4" />
-                Google Calendar
+                Google
               </LinkButton>
               <LinkButton external href={`/bookings/${booking.id}/calendar`} variant="secondary">
                 <Icon name="calendar" className="h-4 w-4" />
@@ -304,10 +319,15 @@ async function BookingDetail({ params, searchParams }: Props) {
       {review === "can_review" && (
         <Card id="review" className="scroll-mt-20 space-y-3">
           <div>
-            <h2 className="font-semibold">How was {venue.name}?</h2>
+            <h2 className="text-balance font-semibold">How was {venue.name}?</h2>
             <p className="text-sm text-muted">Your review helps other players pick a court.</p>
           </div>
-          <ReviewForm venueId={venue.id} venueName={venue.name} returnTo={`/bookings/${booking.id}`} />
+          {/* Paying comes first: while money is outstanding the form waits behind a button. */}
+          {!booking.is_no_show && (booking.payment_status === "unpaid" || booking.payment_status === "proof_submitted") ? (
+            <EditReview label="Rate this venue" venueId={venue.id} venueName={venue.name} returnTo={`/bookings/${booking.id}`} />
+          ) : (
+            <ReviewForm venueId={venue.id} venueName={venue.name} returnTo={`/bookings/${booking.id}`} />
+          )}
         </Card>
       )}
       {myReview && (

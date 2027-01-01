@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { TextareaField } from "@/components/ui/Textarea";
 import { ownerCancelSchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
-import { reachServer } from "@/lib/reach-server";
+import { keepInput, reachServer } from "@/lib/reach-server";
 
 /** Player: "Cancel booking" → confirm, naming what will be lost. */
 export function PlayerCancelForm({
@@ -33,7 +33,7 @@ export function PlayerCancelForm({
     {},
   );
   const [confirming, setConfirming] = useState(false);
-  // "Keep it" puts away the error it was shown with.
+  // "Back" puts away the error it was shown with.
   const [dismissed, setDismissed] = useState<FormState | null>(null);
   const show = confirming || (!!state.error && state !== dismissed);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -73,28 +73,36 @@ export function PlayerCancelForm({
           }}
           disabled={pending}
         >
-          Keep it
+          Back
         </Button>
       </div>
     </form>
   );
 }
 
-/** Owner: cancel a confirmed booking with a reason (+ optional note). */
+/** Owner: cancel a confirmed booking, or end a game in progress, with a reason (+ optional note). */
 export function OwnerCancelForm({
   id,
   returnTo,
   moneyNote,
+  endsEarly = false,
 }: {
   id: string;
   returnTo: string;
+  /** Hours already played stay charged, so this ends the game rather than cancelling it. */
+  endsEarly?: boolean;
   /** Money already sent that cancelling won't return. */
   moneyNote: string | null;
 }) {
-  const [result, action, pending] = useActionState<FormState, FormData>(ownerCancelBooking, {});
+  const [result, action, pending] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => ownerCancelBooking(prev, fd), prev),
+    {},
+  );
   const [state, check] = useLiveErrors(ownerCancelSchema, result);
   const [open, setOpen] = useState(false);
-  const show = open || !!result.error || !!result.fieldErrors;
+  const [dismissed, setDismissed] = useState<FormState | null>(null);
+  const show = open || (!!(result.error || result.fieldErrors) && result !== dismissed);
+  const verb = endsEarly ? "End game" : "Cancel booking";
   const trigger = useRef<HTMLButtonElement>(null);
   const was = useRef(false);
   useEffect(() => {
@@ -106,12 +114,12 @@ export function OwnerCancelForm({
   if (!show) {
     return (
       <Button ref={trigger} variant="danger-soft" onClick={() => setOpen(true)}>
-        Cancel booking
+        {verb}
       </Button>
     );
   }
   return (
-    <form onChange={check} action={action} className="space-y-3" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-3" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="return_to" value={returnTo} />
@@ -147,10 +155,17 @@ export function OwnerCancelForm({
       />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="danger" disabled={pending}>
-          {pending ? "Cancelling…" : "Cancel booking"}
+          {pending ? (endsEarly ? "Ending…" : "Cancelling…") : verb}
         </Button>
-        <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
-          Keep it
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setOpen(false);
+            setDismissed(result);
+          }}
+          disabled={pending}
+        >
+          Back
         </Button>
       </div>
     </form>

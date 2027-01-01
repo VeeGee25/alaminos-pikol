@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(41);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -42,6 +42,11 @@ create function pg_temp.pay(p_id uuid) returns public.bookings language sql secu
 $$;
 create function pg_temp.last(p_user uuid, p_type text) returns public.notifications language sql security definer as $$
   select * from public.notifications where user_id = p_user and type::text = p_type order by created_at desc, id desc limit 1;
+$$;
+
+-- Both proof notices share this transaction's timestamp, so look for the replacement by title.
+create function pg_temp.replaced(p_user uuid) returns text language sql security definer as $$
+  select body from public.notifications where user_id = p_user and title = 'Payment proof replaced';
 $$;
 
 -- Player 1: GCash booking A (+48h, moved into the past below), GCash booking C (+50h, stays upcoming).
@@ -99,8 +104,10 @@ select is((pg_temp.pay((select a from ids))).payment_status, 'proof_submitted'::
 select is((pg_temp.pay((select a from ids))).payment_reference, '1234 5678 90123', 'the reference is stored trimmed');
 select ok((pg_temp.last('a7000000-0000-0000-0000-000000000001', 'payment_proof_submitted')).body like 'Player P1 sent ₱500 by GCash%Reference: 1234 5678 90123.%',
   'the owner is notified with the amount and reference');
-select throws_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), '1234567890123', (select a from ids)::text || '/proof.png'),
-  'P0001', 'You already sent proof. The venue will confirm it soon.', 'proof can''t be sent twice');
+select lives_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), '1234567890123', (select a from ids)::text || '/proof.png'),
+  'proof can be replaced until the venue confirms it');
+select ok(pg_temp.replaced('a7000000-0000-0000-0000-000000000001') like '%Reference: 1234567890123.%',
+  'the owner is told about the new proof');
 
 -- ---------------------------------------------------------------- owner review
 select pg_temp.act_as('a7000000-0000-0000-0000-000000000002');

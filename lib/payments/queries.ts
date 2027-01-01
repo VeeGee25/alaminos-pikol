@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { OwnerBooking } from "@/lib/bookings/queries";
-import { LIVE_STATUSES } from "@/lib/bookings/status";
+import { bookingName, LIVE_STATUSES } from "@/lib/bookings/status";
 import { BUCKETS } from "@/lib/storage";
 
 const OWNER_SELECT =
@@ -16,24 +16,47 @@ export type PaymentTab = "review" | "unpaid" | "no_show" | "paid";
  *   unpaid   ended, confirmed, still unpaid (not no-shows)
  *   no_show  marked as no-shows
  *   paid     recently paid
+ * Every match is read, so the search and the count cover the whole list.
  */
-export async function getOwnerPayments(ownerId: string, tab: PaymentTab): Promise<OwnerBooking[]> {
+export async function getOwnerPayments(
+  ownerId: string,
+  tab: PaymentTab,
+  filter: { venueId?: string; q?: string } = {},
+): Promise<OwnerBooking[]> {
   const supabase = await createClient();
   const now = new Date().toISOString();
-  let query = supabase
-    .from("bookings")
-    .select(OWNER_SELECT)
-    .eq("court.venue.owner_id", ownerId)
-    .in("status", LIVE_STATUSES)
-    .limit(100);
-  if (tab === "review") query = query.eq("payment_status", "proof_submitted").order("payment_submitted_at");
-  else if (tab === "unpaid")
-    query = query.eq("payment_status", "unpaid").eq("is_no_show", false).lte("ends_at", now).order("starts_at", { ascending: false });
-  else if (tab === "no_show") query = query.eq("is_no_show", true).order("starts_at", { ascending: false });
-  else query = query.eq("payment_status", "paid").order("paid_confirmed_at", { ascending: false });
-  const { data, error } = await query;
-  if (error) throw error;
-  return data as OwnerBooking[];
+  const rows: OwnerBooking[] = [];
+  for (;;) {
+    let query = supabase.from("bookings").select(OWNER_SELECT).eq("court.venue.owner_id", ownerId).in("status", LIVE_STATUSES);
+    if (filter.venueId) query = query.eq("court.venue.id", filter.venueId);
+    if (tab === "review") query = query.eq("payment_status", "proof_submitted").order("payment_submitted_at");
+    else if (tab === "unpaid")
+      query = query.eq("payment_status", "unpaid").eq("is_no_show", false).lte("ends_at", now).order("starts_at", { ascending: false });
+    else if (tab === "no_show") query = query.eq("is_no_show", true).order("starts_at", { ascending: false });
+    else query = query.eq("payment_status", "paid").order("paid_confirmed_at", { ascending: false });
+    const { data, error } = await query.order("id").range(rows.length, rows.length + 999);
+    if (error) throw error;
+    if (data.length === 0) break;
+    rows.push(...(data as OwnerBooking[]));
+  }
+  const q = filter.q?.trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((b) => `${bookingName(b)} ${b.player?.full_name ?? ""} ${b.payment_reference ?? ""}`.toLowerCase().includes(q));
+}
+
+/** What is still owed across all dates, in total and per player. */
+export async function getOwnerUnpaid(ownerId: string) {
+  const rows = await getOwnerPayments(ownerId, "unpaid");
+  const byPlayer: Record<string, { total: number; count: number }> = {};
+  let cents = 0;
+  for (const b of rows) {
+    const amount = Math.round(Number(b.total_amount) * 100);
+    const p = (byPlayer[b.booked_by] ??= { total: 0, count: 0 });
+    p.total = (Math.round(p.total * 100) + amount) / 100;
+    p.count += 1;
+    cents += amount;
+  }
+  return { total: cents / 100, count: rows.length, byPlayer };
 }
 
 /** Counts for the owner dashboard: proofs to review and unpaid past bookings. */

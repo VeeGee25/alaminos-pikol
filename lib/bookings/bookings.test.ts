@@ -11,6 +11,10 @@ import {
   playerCancelState,
   playerPaymentStep,
   statusLabel,
+  cancelledWithMoney,
+  ownerCancelOutcome,
+  ownerStatus,
+  playerRecordText,
 } from "./status";
 import { selectCell, selectionTotal, toCells, validSelection, visibleHours, type CellState, type WeekCell } from "./week";
 
@@ -272,5 +276,43 @@ describe("player pages", () => {
     expect(label("2027-01-04T08:00:00Z")).toBe("Today · 4 PM – 5 PM");
     expect(label("2027-01-05T08:00:00Z")).toBe("Tomorrow · 4 PM – 5 PM");
     expect(label("2026-12-21T08:00:00Z")).toBe("Mon, Dec 21, 2026 · 4 PM – 5 PM");
+  });
+});
+
+describe("owner's view of a booking", () => {
+  const start = "2026-12-15T04:00:00Z"; // 12 PM Manila
+  const end = "2026-12-15T06:00:00Z";
+  const lines = [
+    { start, rate: 250 },
+    { start: "2026-12-15T05:00:00Z", rate: 300 },
+  ];
+
+  it("says whether a confirmed game has started, finished or been missed", () => {
+    expect(ownerStatus("accepted", start, end, false, new Date("2026-12-15T03:00:00Z")).label).toBe("Accepted");
+    expect(ownerStatus("accepted", start, end, false, new Date("2026-12-15T04:30:00Z")).label).toBe("Playing now");
+    expect(ownerStatus("auto_accepted", start, end, false, new Date("2026-12-15T07:00:00Z")).label).toBe("Played");
+    expect(ownerStatus("accepted", start, end, true, new Date("2026-12-15T07:00:00Z")).label).toBe("No-show");
+    expect(ownerStatus("cancelled_by_owner", start, end, false).label).toBe("Cancelled by you");
+  });
+
+  it("charges only the full hours played when a game is ended", () => {
+    expect(ownerCancelOutcome(start, lines, new Date("2026-12-15T04:05:00Z"))).toEqual({ endsEarly: false });
+    expect(ownerCancelOutcome(start, lines, new Date("2026-12-15T05:05:00Z"))).toEqual({
+      endsEarly: true,
+      cut: new Date("2026-12-15T05:00:00Z"),
+      hours: 1,
+      charged: 250,
+    });
+  });
+
+  it("keeps a record of money on cancelled bookings only", () => {
+    expect(cancelledWithMoney("cancelled_by_player", "paid")).toBe(true);
+    expect(cancelledWithMoney("cancelled_by_owner", "proof_submitted")).toBe(true);
+    expect(cancelledWithMoney("cancelled_by_owner", "unpaid")).toBe(false);
+    expect(cancelledWithMoney("accepted", "paid")).toBe(false);
+  });
+
+  it("says when the unpaid count includes the booking being read", () => {
+    expect(playerRecordText({ noShows: 0, unpaidPast: 1 }, true)).toBe("1 unpaid past booking (including this one)");
   });
 });

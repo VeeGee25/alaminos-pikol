@@ -27,7 +27,9 @@ export function DecisionForm({ id, returnTo }: { id: string; returnTo: string })
   const [result, action, pending] = useActionState<FormState, FormData>(send, {});
   const [state, check] = useLiveErrors(rejectReasonSchema, result);
   const [rejecting, setRejecting] = useState(false);
-  const showReason = rejecting || !!result.fieldErrors?.reason;
+  // "Back" also dismisses the failed result that was holding the reason open.
+  const [dismissed, setDismissed] = useState<FormState | null>(null);
+  const showReason = rejecting || (!!result.fieldErrors?.reason && result !== dismissed);
 
   // Keyboard users follow the swap: into the reason box, and back to Reject.
   const rejectButton = useRef<HTMLButtonElement>(null);
@@ -83,7 +85,14 @@ export function DecisionForm({ id, returnTo }: { id: string; returnTo: string })
             <Button type="submit" name="decision" value="reject" variant="danger" disabled={pending}>
               {pending ? "Rejecting…" : "Reject booking"}
             </Button>
-            <Button variant="ghost" onClick={() => setRejecting(false)} disabled={pending}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setRejecting(false);
+                setDismissed(result);
+              }}
+              disabled={pending}
+            >
               Back
             </Button>
           </>

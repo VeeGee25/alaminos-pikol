@@ -106,17 +106,16 @@ export function RequestAlert({ ownerId, serverNow }: { ownerId: string; serverNo
     };
   }, [ownerId]);
 
-  // Hidden where the requests are already on screen: home, the Requests tab, and a lone request's own page.
-  const first = waiting[0] ? `/owner/bookings/${waiting[0].id}` : "";
-  const onScreen =
-    pathname === "/owner" || (pathname === "/owner/bookings" && !tab) || (pathname === first && waiting.length === 1);
-  const showBar = waiting.length > 0 && !onScreen;
-  const label = waiting.length === 1 ? "1 booking request waiting" : `${waiting.length} booking requests waiting`;
+  // Hidden where the requests are already on screen: home and the Requests tab. A request's own page counts only the others.
+  const others = waiting.filter((r) => pathname !== `/owner/bookings/${r.id}`);
+  const onScreen = pathname === "/owner" || (pathname === "/owner/bookings" && !tab);
+  const showBar = others.length > 0 && !onScreen;
+  const requests = (n: number) => (n === 1 ? "1 booking request waiting" : `${n} booking requests waiting`);
 
   return (
     <>
       <p role="status" className="sr-only">
-        {waiting.length > 0 ? label : ""}
+        {waiting.length > 0 ? requests(waiting.length) : ""}
       </p>
       {offline && (
         <p role="status" className="bg-pending-soft px-4 py-2 text-center text-sm font-medium text-pending">
@@ -127,11 +126,11 @@ export function RequestAlert({ ownerId, serverNow }: { ownerId: string; serverNo
         <div ref={measure} className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-pending/30 bg-pending-soft px-4 py-2 shadow-sm sm:px-6 lg:px-8">
           <Icon name="bell" className="h-5 w-5 shrink-0 text-pending" />
           <p className="min-w-0 flex-1 text-sm font-semibold text-pending">
-            {label}
-            <ResponseCountdown respondBy={waiting[0].respond_by} className="ml-2" />
+            {requests(others.length)}
+            <ResponseCountdown respondBy={others[0].respond_by} className="ml-2" />
           </p>
           <Link
-            href={pathname === first ? "/owner/bookings" : first}
+            href={`/owner/bookings/${others[0].id}`}
             className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover"
           >
             Review

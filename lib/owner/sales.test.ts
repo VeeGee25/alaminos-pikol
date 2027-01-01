@@ -49,7 +49,7 @@ describe("sales totals", () => {
       line("2026-12-05", { status: "sheet", amount: null }),
       line("2026-12-06", { status: "sheet", amount: 150 }),
     ]);
-    expect(t).toEqual({ bookings: 6, hours: 6, paid: 0.1, unpaid: 0.2, upcoming: 200, sheet: 150, total: 350.3 });
+    expect(t).toEqual({ bookings: 6, hours: 6, paid: 0.1, unpaid: 0.2, upcoming: 200, sheet: 150, total: 350.3, unrecorded: 0, review: 0, noAmount: 1 });
   });
 
   it("breaks a year down by month and shorter periods by day", () => {

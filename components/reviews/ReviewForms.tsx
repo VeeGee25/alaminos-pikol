@@ -14,6 +14,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextareaField } from "@/components/ui/Textarea";
 import { reviewSchema, replySchema } from "@/lib/validators/forms";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
+import { keepInput, reachServer } from "@/lib/reach-server";
 
 /** 1–5 stars as a radio group (keyboard: arrow keys move between stars). */
 function StarPicker({ value, onChange, error }: { value: number; onChange: (n: number) => void; error?: string }) {
@@ -64,11 +65,14 @@ export function ReviewForm({
   returnTo: string;
   existing?: { rating: number; comment: string | null } | null;
 }) {
-  const [result, action] = useActionState<FormState, FormData>(submitReview, {});
+  const [result, action] = useActionState<FormState, FormData>(
+    (prev, fd) => reachServer(() => submitReview(prev, fd), prev),
+    {},
+  );
   const [state, check] = useLiveErrors(reviewSchema, result);
   const [rating, setRating] = useState(() => Number(state.values?.rating) || existing?.rating || 0);
   return (
-    <form onChange={check} action={action} className="space-y-4" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-4" noValidate>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <input type="hidden" name="return_to" value={returnTo} />
@@ -165,14 +169,14 @@ export function DeleteReviewButton({ id, returnTo }: { id: string; returnTo: str
   );
 }
 
-/** The player's own review is shown read-only until they ask to change it. */
-export function EditReview(props: React.ComponentProps<typeof ReviewForm>) {
+/** The form stays folded away until asked for: to change a review, or while the booking is still unpaid. */
+export function EditReview({ label = "Edit review", ...props }: React.ComponentProps<typeof ReviewForm> & { label?: string }) {
   const [open, setOpen] = useState(false);
   return open ? (
     <ReviewForm {...props} />
   ) : (
     <Button variant="ghost" onClick={() => setOpen(true)}>
-      Edit review
+      {label}
     </Button>
   );
 }

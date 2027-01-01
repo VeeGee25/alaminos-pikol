@@ -102,11 +102,15 @@ export function bookedBy(b: Named): string | null {
 }
 
 /** "1 no-show and 2 unpaid past bookings", naming only what there is; null when the history is clean. */
-export function playerRecordText(record: { noShows: number; unpaidPast: number } | null | undefined): string | null {
+export function playerRecordText(
+  record: { noShows: number; unpaidPast: number } | null | undefined,
+  /** The booking being looked at is one of the unpaid ones. */
+  countsThisOne = false,
+): string | null {
   if (!record) return null;
   const parts = [
     record.noShows > 0 && `${record.noShows} ${record.noShows === 1 ? "no-show" : "no-shows"}`,
-    record.unpaidPast > 0 && `${record.unpaidPast} unpaid past ${record.unpaidPast === 1 ? "booking" : "bookings"}`,
+    record.unpaidPast > 0 && `${record.unpaidPast} unpaid past ${record.unpaidPast === 1 ? "booking" : "bookings"}${countsThisOne ? " (including this one)" : ""}`,
   ].filter(Boolean);
   return parts.length ? parts.join(" and ") : null;
 }
@@ -266,4 +270,48 @@ export function playerTimeLabel(startsAt: string | Date, endsAt: string | Date, 
   if (day === manilaDateString(new Date(now.getTime() + 86_400_000))) return `Tomorrow${rest}`;
   const year = day.slice(0, 4);
   return year >= manilaDateString(now).slice(0, 4) ? label : label.replace(" · ", `, ${year} · `);
+}
+
+/** The owner's badge: like the player's, it says whether a confirmed game has started, finished or was missed. */
+export function ownerStatus(
+  status: BookingStatus,
+  startsAt: string | Date,
+  endsAt: string | Date,
+  isNoShow: boolean,
+  now: Date = new Date(),
+): { label: string; tone: Tone } {
+  if (status === "accepted" || status === "auto_accepted") {
+    if (isNoShow || new Date(startsAt).getTime() <= now.getTime()) return playerStatus(status, startsAt, endsAt, isNoShow, now);
+  }
+  return { label: statusLabel(status, "owner"), tone: statusTone(status) };
+}
+
+/** Money the player has sent, or the venue has recorded, for a booking. */
+export function moneySent(paymentStatus: PaymentStatus): boolean {
+  return paymentStatus === "paid" || paymentStatus === "proof_submitted";
+}
+
+/** A cancelled booking that money already changed hands for: both sides keep the record. */
+export function cancelledWithMoney(status: BookingStatus, paymentStatus: PaymentStatus): boolean {
+  return (status === "cancelled_by_owner" || status === "cancelled_by_player") && moneySent(paymentStatus);
+}
+
+/**
+ * What an owner's cancel would do now (mirrors public.owner_cancel_booking): a
+ * game with a full hour behind it ends at the start of the current hour and
+ * those hours stay charged; anything else is cancelled outright.
+ */
+export function ownerCancelOutcome(
+  startsAt: string | Date,
+  breakdown: unknown,
+  now: Date = new Date(),
+): { endsEarly: false } | { endsEarly: true; cut: Date; hours: number; charged: number } {
+  // Manila is a whole number of hours from UTC, so the hour boundaries match.
+  const cut = new Date(Math.floor(now.getTime() / 3600_000) * 3600_000);
+  const hours = Math.round((cut.getTime() - new Date(startsAt).getTime()) / 3600_000);
+  if (hours <= 0) return { endsEarly: false };
+  const charged = parseBreakdown(breakdown)
+    .slice(0, hours)
+    .reduce((sum, line) => sum + line.rate, 0);
+  return { endsEarly: true, cut, hours, charged };
 }

@@ -20,7 +20,7 @@ function dbMessage(error: PostgrestError | null): string {
 /** Back to where the owner acted, with a ?payment=… banner. */
 function ownerReturn(fd: FormData, id: string, result: string): never {
   const base = safeNextPath(String(fd.get("return_to") ?? `/owner/bookings/${id}`));
-  redirect(withParams(base, { payment: result }));
+  redirect(withParams(base, { payment: result, b: id }));
 }
 
 /**
@@ -75,7 +75,7 @@ export async function submitPaymentProof(_prev: FormState, fd: FormData): Promis
       .eq("id", parsed.data.id)
       .maybeSingle();
     const status = after && effectiveStatus(after.status, after.respond_by);
-    if (after && (after.payment_status !== "unpaid" || (status !== "accepted" && status !== "auto_accepted"))) {
+    if (after && ((after.payment_status !== "unpaid" && after.payment_status !== "proof_submitted") || (status !== "accepted" && status !== "auto_accepted"))) {
       redirect(`/bookings/${parsed.data.id}?payment=not_sent`);
     }
     refresh();
@@ -131,7 +131,8 @@ export async function unmarkPayment(_prev: FormState, fd: FormData): Promise<For
     refresh();
     return { error: dbMessage(error) };
   }
-  ownerReturn(fd, id.data, "unmarked");
+  const { data } = await supabase.from("bookings").select("payment_status").eq("id", id.data).maybeSingle();
+  ownerReturn(fd, id.data, data?.payment_status === "proof_submitted" ? "unmarked_review" : "unmarked");
 }
 
 /** Owner marks a booking as a no-show, or undoes it. */
