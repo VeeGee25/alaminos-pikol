@@ -5,7 +5,7 @@
 import type { Database } from "../supabase/database.types";
 import type { BookingStatus } from "../bookings/status";
 import { peso } from "../schedule";
-import { addDaysToDateString } from "../time";
+import { addDaysToDateString, formatManila } from "../time";
 
 export type SkillLevel = Database["public"]["Enums"]["skill_level"];
 export type OpenPlayState = "open" | "full" | "closed" | "started" | "completed" | "cancelled";
@@ -91,6 +91,14 @@ export function canHostOpenPlay(
   if (hasSession) return false;
   if (status !== "accepted" && status !== "auto_accepted") return false;
   return new Date(startsAt).getTime() > now.getTime();
+}
+
+/** A starting title from the booking's time, e.g. "Wednesday evening game". */
+export function suggestedTitle(startsAt: string | Date): string {
+  const at = new Date(startsAt);
+  const hour = Number(formatManila(at, "H"));
+  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+  return `${formatManila(at, "EEEE")} ${part} game`;
 }
 
 /** The join / leave action a viewer has on a session. */

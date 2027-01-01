@@ -74,10 +74,13 @@ export function OpenPlayCard({ s, headingLevel = "h2" }: { s: OpenPlayCardData; 
         {s.hosted_by_venue ? "Hosted by the venue" : `Hosted by ${s.host_first_name}`}
       </p>
       <div className="mt-auto pt-4">
-        <SpotsMeter taken={s.taken} max={s.max_players} />
+        {/* A closed session has no spots to fill. */}
+        <SpotsMeter taken={s.taken} max={s.max_players} className={s.status === "closed" ? "invisible" : undefined} />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <p>
-            <span className="font-semibold">{spotsLabel(s.spots_left, s.max_players)}</span>{" "}
+            <span className="font-semibold">
+              {s.status === "closed" ? `${s.taken} going` : spotsLabel(s.spots_left, s.max_players)}
+            </span>{" "}
             <span className="text-muted">· {pricePerPersonLabel(s.price_per_person)}</span>
           </p>
           {s.is_host ? (
