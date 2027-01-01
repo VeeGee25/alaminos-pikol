@@ -260,7 +260,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
                     setShowAll(false);
                   }}
                   className={cn(
-                    "min-w-11 flex-1 shrink-0 flex min-h-12 flex-col items-center justify-center rounded-lg border py-1.5 transition-colors",
+                    "min-w-9 sm:min-w-11 flex-1 shrink-0 flex min-h-12 flex-col items-center justify-center rounded-lg border py-1.5 transition-colors",
                     active
                       ? "border-accent bg-accent text-on-accent shadow-md shadow-accent/30"
                       : "border-white/15 bg-white/10 text-white hover:border-accent/70 hover:bg-white/15",

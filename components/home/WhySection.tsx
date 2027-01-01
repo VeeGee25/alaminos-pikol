@@ -70,7 +70,7 @@ export function WhySection() {
         <div className="absolute -bottom-48 left-1/4 h-96 w-96 rotate-45 rounded-[5rem] bg-primary-deep/40" />
       </div>
       <Reveal>
-      <Container className="relative z-[2] grid items-center gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
+      <Container className="relative z-[2] grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
         {/* On phones the live card sits between the heading and the reasons. */}
         <div className="contents lg:order-2 lg:block lg:space-y-6">
           <div>
