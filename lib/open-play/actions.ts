@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { FormState } from "@/lib/auth/actions";
@@ -156,9 +156,11 @@ export async function setOpenPlayClosed(_prev: FormState, fd: FormData): Promise
   const id = z.guid().safeParse(str(fd, "id"));
   if (!id.success) return { error: "Session not found." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_open_play_closed", { p_session_id: id.data, p_closed: str(fd, "closed") === "1" });
+  const closed = str(fd, "closed") === "1";
+  const { error } = await supabase.rpc("set_open_play_closed", { p_session_id: id.data, p_closed: closed });
   refresh();
-  return error ? { error: dbMessage(error) } : {};
+  if (error) return { error: dbMessage(error) };
+  return { message: closed ? "Closed to new players." : "Open to new players again." };
 }
 
 export async function removeOpenPlayPlayer(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -166,6 +168,10 @@ export async function removeOpenPlayPlayer(_prev: FormState, fd: FormData): Prom
   if (!ids.success) return { error: "Player not found." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_open_play_player", { p_session_id: ids.data.id, p_user_id: ids.data.user_id });
-  refresh();
-  return error ? { error: dbMessage(error) } : {};
+  if (error) {
+    refresh();
+    return { error: dbMessage(error) };
+  }
+  // The row is gone after this, so the page itself says what happened.
+  redirect(`/open-play/${ids.data.id}?removed=1`, RedirectType.replace);
 }

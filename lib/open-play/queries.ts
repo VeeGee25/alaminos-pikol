@@ -40,6 +40,26 @@ export const getOpenPlay = cache(async (id: string): Promise<OpenPlayDetail | nu
   return data?.[0] ?? null;
 });
 
+/** Whether the host took this player out (players can read their own rows). */
+export async function wasRemoved(sessionId: string, userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("open_play_participants")
+    .select("id")
+    .eq("session_id", sessionId)
+    .eq("user_id", userId)
+    .not("removed_at", "is", null)
+    .limit(1);
+  return !!data?.length;
+}
+
+/** The venue's own GCash number, for sessions the venue hosts. */
+export async function getVenueGcash(venueId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("venues").select("gcash_number").eq("id", venueId).maybeSingle();
+  return data?.gcash_number ?? null;
+}
+
 /** Everyone in the session, for the host or venue owner (null if it could not be loaded). */
 export async function getRoster(id: string): Promise<RosterEntry[] | null> {
   const supabase = await createClient();
@@ -61,12 +81,13 @@ export async function getSessionForBooking(bookingId: string) {
 }
 
 const OWNER_SESSION_SELECT =
-  "id, title, status, max_players, price_per_person, skill_level, host_id, booking:bookings!inner(id, starts_at, ends_at, status, court:courts!inner(id, name, venue:venues!inner(id, name, owner_id)))" as const;
+  "id, title, status, closed_at, max_players, price_per_person, skill_level, host_id, booking:bookings!inner(id, starts_at, ends_at, status, court:courts!inner(id, name, venue:venues!inner(id, name, owner_id)))" as const;
 
 export interface OwnerSession {
   id: string;
   title: string;
   status: Database["public"]["Enums"]["open_play_status"];
+  closed_at: string | null;
   max_players: number;
   price_per_person: number;
   skill_level: SkillLevel;

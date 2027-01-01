@@ -205,7 +205,7 @@ export function BookingSheet(props: Props) {
             )}
           </Alert>
         ) : !quote ? (
-          <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-border/40" />
+          <div aria-busy="true" className="h-28 motion-safe:animate-pulse rounded-xl bg-border/40" />
         ) : (
           <div className="space-y-3 rounded-xl border border-border p-4">
             <p className="font-semibold">{bookingTimeLabel(startsAt, quote.endsAt)}</p>
@@ -225,19 +225,6 @@ export function BookingSheet(props: Props) {
             </p>
           </div>
         )}
-
-        <div>
-          <Label htmlFor="booking-display-name">Name on the calendar (optional)</Label>
-          <Input
-            id="booking-display-name"
-            value={displayName}
-            maxLength={40}
-            placeholder="e.g. Team Smash or Kuya Ben"
-            autoComplete="off"
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-          <p className="mt-1 text-xs text-muted">Shown to signed-in players and the venue. Leave empty to show your first name.</p>
-        </div>
 
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-semibold">How will you pay?</legend>
@@ -275,6 +262,19 @@ export function BookingSheet(props: Props) {
             </label>
           ))}
         </fieldset>
+
+        <div>
+          <Label htmlFor="booking-display-name">Name on the calendar (optional)</Label>
+          <Input
+            id="booking-display-name"
+            value={displayName}
+            maxLength={40}
+            placeholder="e.g. Team Smash or Kuya Ben"
+            autoComplete="off"
+            onChange={(e) => setDisplayName(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-muted">Shown to signed-in players and the venue. Leave empty to show your first name.</p>
+        </div>
 
         <div className="space-y-1 text-sm">
           <p className="font-semibold">Cancellation policy</p>

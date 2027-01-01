@@ -8,7 +8,7 @@ export function HoursTable({ hours }: { hours: StoredRange[] }) {
       <tbody>
         {groupedHours(hours).map((d) => (
           <tr key={d.days} className="border-b border-border last:border-0">
-            <th scope="row" className="py-1.5 pr-4 text-left align-top font-medium whitespace-nowrap">
+            <th scope="row" className="py-1.5 pr-4 text-left align-top font-medium">
               {d.days}
             </th>
             <td className={d.label === "Closed" ? "py-1.5 text-muted" : "py-1.5"}>{d.label}</td>

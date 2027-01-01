@@ -21,6 +21,7 @@ import { Icon } from "@/components/layout/Icon";
 import { ShareBookingButton } from "@/components/booking/ShareBookingButton";
 import { directionsUrl } from "@/lib/venues/constants";
 import { Card } from "@/components/ui/Card";
+import { ScrollToHash } from "@/components/ui/ScrollToHash";
 import { requireUser } from "@/lib/auth/guards";
 import { getMyBooking, venueIsOpen } from "@/lib/bookings/queries";
 import {
@@ -32,7 +33,7 @@ import {
   playerTimeLabel,
   moneySent,
 } from "@/lib/bookings/status";
-import { canHostOpenPlay, googleCalendarUrl, openPlaySessionState, pricePerPersonLabel } from "@/lib/open-play/display";
+import { canHostOpenPlay, googleCalendarUrl, openPlaySessionState, pricePerPersonLabel, suggestedTitle } from "@/lib/open-play/display";
 import { getSessionForBooking, getTakenCounts } from "@/lib/open-play/queries";
 import { reviewEligibility } from "@/lib/reviews/display";
 import { getMyReviewForVenue } from "@/lib/reviews/queries";
@@ -46,11 +47,11 @@ type Props = PageProps<"/bookings/[id]">;
 
 async function BookingDetail({ params, searchParams }: Props) {
   const { id } = await params;
-  const { userId } = await requireUser(`/bookings/${id}`);
+  const { userId, profile } = await requireUser(`/bookings/${id}`);
   if (!z.guid().safeParse(id).success) notFound();
   const booking = await getMyBooking(id, userId);
   if (!booking) notFound();
-  const { new: isNew, cancelled, payment, reviewed } = await searchParams;
+  const { new: isNew, cancelled, payment, reviewed, host } = await searchParams;
 
   const now = new Date();
   const status = effectiveStatus(booking.status, booking.respond_by, now);
@@ -116,7 +117,7 @@ async function BookingDetail({ params, searchParams }: Props) {
   );
   // A game that has started can't be cancelled, so the section goes with it.
   const cancellation = live && new Date(booking.starts_at) > now && (
-    <div className="space-y-3 text-sm">
+    <div id="cancel" className="scroll-mt-20 space-y-3 text-sm">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-text">Change or cancel</h2>
         <p className="text-pretty text-muted">
@@ -151,6 +152,7 @@ async function BookingDetail({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-5">
+      <ScrollToHash />
       <div>
         <Link href={`/bookings${backTab}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
           ← My bookings
@@ -308,7 +310,16 @@ async function BookingDetail({ params, searchParams }: Props) {
               Open this booking as Open Play. Others can join until it starts and pay their share to you.
             </p>
           </div>
-          <HostOpenPlayForm bookingId={booking.id} total={Number(booking.total_amount)} />
+          {profile.is_suspended ? (
+            <Alert tone="warning">Your account is suspended, so you can&apos;t host Open Play right now.</Alert>
+          ) : (
+            <HostOpenPlayForm
+              bookingId={booking.id}
+              total={Number(booking.total_amount)}
+              suggestedTitle={suggestedTitle(booking.starts_at)}
+              defaultOpen={host === "1"}
+            />
+          )}
         </Card>
       ) : status === "pending" && new Date(booking.starts_at) > now ? (
         <p className="text-sm text-muted">Need more players? You can open this booking as Open Play once the venue confirms it.</p>

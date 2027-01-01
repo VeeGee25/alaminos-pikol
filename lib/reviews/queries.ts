@@ -11,9 +11,16 @@ export type PublicReview = Database["public"]["Functions"]["get_venue_reviews"][
 /** A venue's visible reviews, newest first (public; authors by first name). */
 export async function getVenueReviews(venueId: string, limit = 20): Promise<PublicReview[]> {
   const supabase = createPublicClient();
-  const { data, error } = await supabase.rpc("get_venue_reviews", { p_venue_id: venueId, p_limit: limit });
-  if (error) throw error;
-  return data ?? [];
+  const all: PublicReview[] = [];
+  // The database hands out at most 50 at a time.
+  while (all.length < limit) {
+    const take = Math.min(50, limit - all.length);
+    const { data, error } = await supabase.rpc("get_venue_reviews", { p_venue_id: venueId, p_limit: take, p_offset: all.length });
+    if (error) throw error;
+    all.push(...(data ?? []));
+    if ((data?.length ?? 0) < take) break;
+  }
+  return all;
 }
 
 export async function getVenueRating(venueId: string): Promise<{ avg: number | null; count: number }> {

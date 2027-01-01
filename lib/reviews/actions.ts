@@ -42,7 +42,9 @@ export async function submitReview(_prev: FormState, fd: FormData): Promise<Form
   }
   // The home page cards show the average.
   revalidatePath("/");
-  redirect(`${back}${back.includes("?") ? "&" : "?"}reviewed=1`);
+  // The flag goes before any #anchor, which brings the thank-you into view.
+  const [path, anchor] = back.split("#");
+  redirect(`${path}${path.includes("?") ? "&" : "?"}reviewed=1${anchor ? `#${anchor}` : ""}`);
 }
 
 /** Owner posts (or edits) the public reply to a review. */

@@ -40,10 +40,10 @@ async function CourtDetail({ params, searchParams }: Props) {
   return (
     <article className="space-y-6">
       <div className="space-y-2">
-        <Link href={`/venues/${venue.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+        <Link href={`/venues/${venue.slug}?court=${court.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
           ← {venue.name}
         </Link>
-        <h1 className="text-3xl font-bold">{court.name}</h1>
+        <h1 className="text-2xl font-bold break-words">{court.name}</h1>
         <div className="flex flex-wrap gap-1.5">
           <Badge>{court.is_indoor ? "Indoor" : "Outdoor"}</Badge>
           {court.has_lights && <Badge>Lights</Badge>}
@@ -105,7 +105,7 @@ async function CourtDetail({ params, searchParams }: Props) {
 
 export default function CourtPage(props: Props) {
   return (
-    <Suspense fallback={<div aria-hidden="true" className="h-96 animate-pulse rounded-card bg-border/40" />}>
+    <Suspense fallback={<div aria-hidden="true" className="h-96 motion-safe:animate-pulse rounded-card bg-border/40" />}>
       <CourtDetail {...props} />
     </Suspense>
   );

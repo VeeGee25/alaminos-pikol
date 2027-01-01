@@ -4,6 +4,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { OpenPlayCard, OpenPlayGridSkeleton } from "@/components/open-play/OpenPlayBits";
+import { HowOpenPlayWorks } from "@/components/open-play/HowOpenPlayWorks";
 import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -14,7 +15,6 @@ import { cn } from "@/lib/cn";
 import {
   choiceDates,
   DAY_CHOICES,
-  SKILL_HINTS,
   SKILL_LABELS,
   SKILL_LEVELS,
   type DayChoice,
@@ -270,23 +270,7 @@ export default function OpenPlayPage(props: Props) {
       <Suspense fallback={<ListSkeleton />}>
         <Sessions {...props} />
       </Suspense>
-      <details className="rounded-card border border-border bg-surface px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">How Open Play works</summary>
-        <div className="space-y-3 pb-4 text-sm">
-          <p>
-            A host books a court and opens it to others. Join before it starts, then pay the host after you play, in cash or GCash.
-            The app doesn&apos;t collect the money. If the host cancels the court booking, everyone who joined is notified.
-          </p>
-          <dl className="space-y-1">
-            {SKILL_LEVELS.map((s) => (
-              <div key={s}>
-                <dt className="inline font-semibold">{SKILL_LABELS[s]}: </dt>
-                <dd className="inline text-muted">{SKILL_HINTS[s]}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </details>
+      <HowOpenPlayWorks />
     </div>
   );
 }

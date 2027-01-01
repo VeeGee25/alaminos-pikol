@@ -45,10 +45,10 @@ export function cutoffLabel(hours: number): string {
 /** The policy as a sentence for players. */
 export function cancellationPolicyText(hours: number): string {
   if (hours === NO_CANCELLATION) return "No cancellations: once the venue confirms a booking, it can't be cancelled in the app.";
-  if (hours === 0) return "Players can cancel any time before the booking starts.";
-  if (hours < 24) return `Players can cancel up to ${hours} hour${hours === 1 ? "" : "s"} before the booking starts.`;
+  if (hours === 0) return "You can cancel any time before the booking starts.";
+  if (hours < 24) return `You can cancel up to ${hours} hour${hours === 1 ? "" : "s"} before the booking starts.`;
   const days = hours / 24;
-  return `Players can cancel up to ${days} day${days === 1 ? "" : "s"} before the booking starts.`;
+  return `You can cancel up to ${days} day${days === 1 ? "" : "s"} before the booking starts.`;
 }
 
 /** Turn-by-turn directions to a venue pin (opens the Google Maps app on phones). */

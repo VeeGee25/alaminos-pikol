@@ -77,7 +77,7 @@ export default function LeafletMap({
       return;
     }
     if (!markerRef.current) {
-      const marker = L.marker([value.lat, value.lng], { icon: pin, draggable: picker }).addTo(map);
+      const marker = L.marker([value.lat, value.lng], { icon: pin, draggable: picker, keyboard: picker, interactive: picker }).addTo(map);
       if (picker) {
         marker.on("dragend", () => {
           const p = marker.getLatLng();

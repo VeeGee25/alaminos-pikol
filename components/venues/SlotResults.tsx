@@ -16,7 +16,7 @@ import {
 } from "@/lib/bookings/week";
 import { cn } from "@/lib/cn";
 import { hour12, peso } from "@/lib/schedule";
-import { fitsAt, nearestStarts, type SearchParams, type VenueGroup } from "@/lib/search";
+import { fitsAt, nearestStarts, searchHref, type SearchParams, type VenueGroup } from "@/lib/search";
 import { venuePhotoUrl } from "@/lib/storage";
 import { formatManila, manilaDateHourToUtc } from "@/lib/time";
 import type { CourtDay } from "@/lib/venues/queries";
@@ -138,7 +138,7 @@ function CourtTimes({
 
         {open && (
           <>
-            <p className="text-sm text-muted">Tap your start hour, then your last hour.</p>
+            <p className="text-sm text-muted">Tap an hour. For a longer game, tap the last hour too.</p>
             <ul className={tileGrid} aria-label={`All times at ${label}`}>
               {cells.map((c, i) => {
                 if (c.state === "past" || c.state === "outside") return null;
@@ -233,7 +233,8 @@ export function SlotResults({
           const v = g.courts[0];
           const rates = g.courts.filter((c) => c.freeCount > 0).map((c) => c.total);
           const fits = when && fitsAt(allCells(v), p.start, p.hours);
-          const venueHref = `/venues/${v.venue_slug}${when ? `?court=${v.court_id}&start=${when}${fits ? `&hours=${p.hours}` : ""}` : ""}`;
+          // `from` lets the venue page lead back to these results with their filters.
+          const venueHref = `/venues/${v.venue_slug}?${when ? `court=${v.court_id}&start=${when}${fits ? `&hours=${p.hours}` : ""}&` : ""}from=${encodeURIComponent(searchHref(p))}`;
           return (
             <li key={g.venueId}>
               <article aria-labelledby={`venue-${g.venueId}`} className="overflow-hidden rounded-card border border-border bg-surface">

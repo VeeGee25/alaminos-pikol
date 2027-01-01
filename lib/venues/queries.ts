@@ -134,6 +134,8 @@ export const getPublicVenue = cache(async (slug: string): Promise<PublicVenueDet
   ]);
   if (photos.error) throw photos.error;
   if (courts.error) throw courts.error;
+  // "Court 2" before "Court 10".
+  courts.data.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
   const schedules = await loadSchedules(
     supabase,
