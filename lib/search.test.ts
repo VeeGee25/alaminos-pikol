@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStart, groupByVenue, parseSearchParams, searchHref, sortResults } from "./search";
+import { defaultStart, fitsAt, groupByVenue, isRealDate, nearestStarts, parseSearchParams, searchHref, sortResults } from "./search";
 
 // 2027-01-04 14:20 in Manila (06:20 UTC).
 const NOW = new Date("2027-01-04T06:20:00Z");
@@ -93,5 +93,29 @@ describe("groupByVenue", () => {
   });
   it("is empty for no results", () => {
     expect(groupByVenue([])).toEqual([]);
+  });
+});
+
+describe("isRealDate", () => {
+  it("rejects dates that don't exist", () => {
+    expect(isRealDate("2027-02-28")).toBe(true);
+    expect(isRealDate("2027-02-31")).toBe(false);
+    expect(isRealDate("2027-13-01")).toBe(false);
+    expect(parseSearchParams({ date: "2027-02-31" }, NOW).date).toBe("2027-01-04");
+  });
+});
+
+describe("fitsAt and nearestStarts", () => {
+  // Free 1-4 AM, 2 PM, 5-7 PM (hours 17, 18, 19).
+  const free = new Set([1, 2, 3, 14, 17, 18, 19]);
+  const cells = Array.from({ length: 24 }, (_, i) => ({ state: free.has(i) ? "available" : "booked" }));
+  it("needs every hour of the window", () => {
+    expect(fitsAt(cells, 17, 2)).toBe(true);
+    expect(fitsAt(cells, 14, 2)).toBe(false);
+    expect(fitsAt(cells, 23, 2)).toBe(false);
+  });
+  it("lists the nearest starts that fit, in time order", () => {
+    expect(nearestStarts(cells, 15, 2, 2)).toEqual([17, 18]);
+    expect(nearestStarts(cells, 0, 3, 6)).toEqual([1, 17]);
   });
 });

@@ -2,6 +2,8 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { keepInput, reachServer } from "@/lib/reach-server";
+import { MarkSaved, UnsavedGuard } from "@/components/owner/UnsavedGuard";
 import { createVenue } from "@/lib/owner/actions";
 import { Field } from "@/components/ui/Field";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -23,11 +25,14 @@ interface Props {
 }
 
 export function NewVenueForm({ submit = createVenue, children, note = "Your venue stays hidden until you publish it.", audience = "owner" }: Props) {
-  const [result, action] = useActionState<FormState, FormData>(submit, {});
+  const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => submit(prev, fd), {}), {});
   const [state, check] = useLiveErrors(venueCreateSchema, result);
   const v = state.values ?? {};
   return (
-    <form onChange={check} action={action} className="space-y-5" noValidate>
+    <div data-venue-save="">
+    <UnsavedGuard />
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-5" noValidate>
+      <MarkSaved state={result} />
       <FormMessages state={state} />
       {children?.(state)}
       <Field name="name" label="Venue name *" required defaultValue={v.name} errors={state.fieldErrors?.name} />
@@ -68,5 +73,6 @@ export function NewVenueForm({ submit = createVenue, children, note = "Your venu
       </SubmitButton>
       <p className="text-center text-xs text-muted">{note}</p>
     </form>
+    </div>
   );
 }

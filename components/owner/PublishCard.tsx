@@ -3,6 +3,8 @@
 import { useActionState, useOptimistic } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/auth/actions";
+import Link from "next/link";
+import { reachServer } from "@/lib/reach-server";
 import { setVenuePublished } from "@/lib/owner/actions";
 import { Icon } from "@/components/layout/Icon";
 import { FormMessages } from "@/components/ui/FormMessages";
@@ -13,6 +15,8 @@ export interface ChecklistItem {
   done: boolean;
   required: boolean;
   href: string;
+  /** Without it players can't book, published or not. */
+  booking?: boolean;
 }
 
 const LIVE_EFFECTS = [
@@ -55,7 +59,7 @@ export function PublishCard({
   suspended: boolean;
   checklist: ChecklistItem[];
 }) {
-  const [state, formAction] = useActionState<FormState, FormData>(setVenuePublished, {});
+  const [state, formAction] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => setVenuePublished(prev, fd), {}), {});
   // Flip the switch immediately; it settles to the saved value (or reverts on error) when the action ends.
   const [shown, setShown] = useOptimistic(published);
   async function action(fd: FormData) {
@@ -64,10 +68,14 @@ export function PublishCard({
   }
   const ready = checklist.every((c) => !c.required || c.done);
   const live = published && !suspended;
-  const todo = checklist.filter((c) => !c.done);
-  const items: ChecklistItem[] = live
-    ? LIVE_EFFECTS.map((label) => ({ label, done: true, required: true, href: "" }))
-    : checklist;
+  const blockers = live ? checklist.filter((c) => c.booking && !c.done) : [];
+  const blocked = blockers.length > 0;
+  const todo = checklist.filter((c) => !c.done && !blockers.includes(c));
+  const items: ChecklistItem[] = !live
+    ? checklist
+    : blocked
+      ? blockers
+      : LIVE_EFFECTS.map((label) => ({ label, done: true, required: true, href: "" }));
 
   return (
     <div className="space-y-4 rounded-card bg-primary-light/40 p-5">
@@ -82,7 +90,9 @@ export function PublishCard({
               {suspended
                 ? "An admin suspended this venue, so players can't see it. Contact support to resolve it."
                 : published
-                  ? "Players can find and book this venue."
+                  ? blocked
+                    ? "Players can find this venue, but they can't book it yet. Finish these:"
+                    : "Players can find and book this venue."
                   : ready
                     ? "Your venue is a draft. Switch it on to publish."
                     : "Your venue is a draft. Finish the required steps to publish."}
@@ -97,7 +107,10 @@ export function PublishCard({
         </form>
       </div>
       <FormMessages state={state} />
-      <div>
+      <details open={!live || blocked || todo.length > 0} key={String(live && !blocked && todo.length === 0)}>
+        <summary className={cn("flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary", (!live || blocked) && "hidden")}>
+          What publishing turns on
+        </summary>
         <ul className="space-y-1.5">
           {items.map((c) => (
             <li key={c.label} className="flex items-start gap-2 text-sm">
@@ -115,24 +128,24 @@ export function PublishCard({
                 {c.done ? (
                   c.label
                 ) : (
-                  <a href={c.href} className="font-medium text-primary underline-offset-2 hover:underline">
+                  <Link href={c.href} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2">
                     {c.label}
-                  </a>
+                  </Link>
                 )}
-                {!c.required && <span className="text-muted"> (recommended)</span>}
+                {!c.required && !blocked && <span className="text-muted">{c.booking ? " (needed to take bookings)" : " (recommended)"}</span>}
               </span>
             </li>
           ))}
           {live &&
             todo.map((c) => (
               <li key={c.label} className="text-sm">
-                <a href={c.href} className="font-medium text-pending hover:underline">
+                <Link href={c.href} className="inline-flex min-h-11 items-center font-medium text-pending underline underline-offset-2">
                   To do: {c.label}
-                </a>
+                </Link>
               </li>
             ))}
         </ul>
-      </div>
+      </details>
     </div>
   );
 }

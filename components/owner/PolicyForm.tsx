@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { keepInput, reachServer } from "@/lib/reach-server";
+import { MarkSaved } from "@/components/owner/UnsavedGuard";
 import { updateVenuePolicy } from "@/lib/owner/actions";
 import { CUTOFF_OPTIONS, cutoffLabel, NO_CANCELLATION } from "@/lib/venues/constants";
 import { FormError } from "@/components/ui/FormError";
@@ -14,7 +16,7 @@ import { venuePolicySchema } from "@/lib/validators/venue";
 import { useLiveErrors } from "@/lib/hooks/useLiveErrors";
 
 export function PolicyForm({ venueId, defaults }: { venueId: string; defaults: { cutoff: number; note: string } }) {
-  const [result, action] = useActionState<FormState, FormData>(updateVenuePolicy, {});
+  const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => updateVenuePolicy(prev, fd), {}), {});
   const [state, check] = useLiveErrors(venuePolicySchema, result);
   const v = state.values;
   // An older custom value slots in by size; "No cancellation" stays last.
@@ -22,7 +24,8 @@ export function PolicyForm({ venueId, defaults }: { venueId: string; defaults: {
     ? CUTOFF_OPTIONS
     : [...CUTOFF_OPTIONS.filter((h) => h >= 0), defaults.cutoff].sort((a, b) => a - b).concat(NO_CANCELLATION);
   return (
-    <form onChange={check} action={action} className="space-y-5" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-5" noValidate>
+      <MarkSaved state={result} />
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <div>

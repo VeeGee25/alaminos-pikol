@@ -21,7 +21,6 @@ async function OwnerVenuesPageContent() {
     <div className="space-y-4">
       <PageHeader
         title="Venues & courts"
-        description="Manage venue details, courts, schedule, and policies."
         actions={
           <LinkButton href="/owner/venues/new">
             <Icon name="plus" className="h-4 w-4" />
@@ -55,6 +54,11 @@ async function OwnerVenuesPageContent() {
                     ? "No courts yet"
                     : `${v.active_court_count} of ${v.court_count} court${v.court_count === 1 ? "" : "s"} active`}
                 </p>
+                {(v.is_suspended || !v.is_published) && (
+                  <p className="mt-1 text-sm font-medium text-pending">
+                    {v.is_suspended ? "Suspended by an admin. Players can't see it." : "Not published yet. Open it to finish."}
+                  </p>
+                )}
                 <p className="mt-1 text-xs text-muted">Updated {formatManila(v.updated_at, "MMM d, yyyy")}</p>
               </Link>
             </li>

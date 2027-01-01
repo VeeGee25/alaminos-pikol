@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { keepInput, reachServer } from "@/lib/reach-server";
+import { MarkSaved } from "@/components/owner/UnsavedGuard";
 import { updateVenueDetails } from "@/lib/owner/actions";
+import { formatPhMobile } from "@/lib/validators/profile";
 import { AMENITIES } from "@/lib/venues/constants";
 import type { VenueRow } from "@/lib/venues/queries";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -21,12 +24,13 @@ type Venue = Pick<
 >;
 
 export function VenueDetailsForm({ venue }: { venue: Venue }) {
-  const [result, action] = useActionState<FormState, FormData>(updateVenueDetails, {});
+  const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => updateVenueDetails(prev, fd), {}), {});
   const [state, check] = useLiveErrors(venueDetailsSchema, result, { read: (data) => ({ ...Object.fromEntries(data), amenities: data.getAll("amenities") }) });
   const v = state.values;
 
   return (
-    <form onChange={check} action={action} className="space-y-5" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-5" noValidate>
+      <MarkSaved state={result} />
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venue.id} />
 
@@ -48,7 +52,7 @@ export function VenueDetailsForm({ venue }: { venue: Venue }) {
         type="tel"
         inputMode="tel"
         placeholder="0917 123 4567"
-        defaultValue={v?.contact_number ?? venue.contact_number ?? ""}
+        defaultValue={v?.contact_number ?? formatPhMobile(venue.contact_number)}
         errors={state.fieldErrors?.contact_number}
       />
       <TextareaField

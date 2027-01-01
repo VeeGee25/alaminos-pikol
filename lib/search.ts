@@ -36,6 +36,36 @@ function int(value: string | undefined, min: number, max: number): number | null
   return n >= min && n <= max ? n : null;
 }
 
+/** `YYYY-MM-DD` that exists on the calendar (`Date` alone rolls Feb 31 over to March). */
+export function isRealDate(value: string): boolean {
+  if (!DATE_RE.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Whether `hours` hours from `start` are all free. `cells` is the day's 24 hours
+ * in order, then any hours past midnight, so an index is also an hour.
+ */
+export function fitsAt(cells: ReadonlyArray<{ state: string }>, start: number, hours: number): boolean {
+  const window = cells.slice(start, start + hours);
+  return window.length === hours && window.every((c) => c.state === "available");
+}
+
+/** Up to `limit` start hours that fit, nearest to the requested one, in time order. */
+export function nearestStarts(
+  cells: ReadonlyArray<{ state: string }>,
+  requested: number,
+  hours: number,
+  limit = 6,
+): number[] {
+  return Array.from({ length: 24 }, (_, i) => i)
+    .filter((i) => fitsAt(cells, i, hours))
+    .sort((a, b) => Math.abs(a - requested) - Math.abs(b - requested) || a - b)
+    .slice(0, limit)
+    .sort((a, b) => a - b);
+}
+
 /** Today at the next whole hour (Manila); after 11 PM that's tomorrow at midnight. */
 export function defaultStart(now: Date): { date: string; start: number } {
   const next = manilaHour(now) + 1;
@@ -46,7 +76,7 @@ export function defaultStart(now: Date): { date: string; start: number } {
 export function parseSearchParams(raw: Raw, now: Date): SearchParams {
   const fallback = defaultStart(now);
   const dateRaw = one(raw, "date");
-  const date = dateRaw && DATE_RE.test(dateRaw) && !Number.isNaN(Date.parse(dateRaw)) ? dateRaw : fallback.date;
+  const date = dateRaw && isRealDate(dateRaw) ? dateRaw : fallback.date;
   const start = int(one(raw, "start"), 0, 23) ?? (date === fallback.date ? fallback.start : 18);
   const hours = int(one(raw, "hours"), 1, MAX_SEARCH_HOURS) ?? 1;
   const settingRaw = one(raw, "setting");

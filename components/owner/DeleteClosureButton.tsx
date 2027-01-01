@@ -4,17 +4,16 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { deleteClosure } from "@/lib/closures/actions";
 import { Button } from "@/components/ui/Button";
-import { DeleteButton, useTouchDevice } from "@/components/ui/DeleteButton";
+import { DeleteButton } from "@/components/ui/DeleteButton";
 import { FormMessages } from "@/components/ui/FormMessages";
 
 /** Remove a closure after a confirm step. */
 export function DeleteClosureButton({ ids }: { ids: string[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(deleteClosure, {});
   const [confirming, setConfirming] = useState(false);
-  const touch = useTouchDevice();
 
-  // On a phone the hold-to-delete button is the safeguard; on desktop a confirm step is.
-  if (!confirming && !touch) {
+  // Ask first everywhere; on a phone the button that follows is also held.
+  if (!confirming) {
     return (
       <Button variant="ghost" onClick={() => setConfirming(true)}>
         Remove
@@ -31,11 +30,9 @@ export function DeleteClosureButton({ ids }: { ids: string[] }) {
       <DeleteButton pendingText="Removing…" disabled={pending}>
         Remove closure
       </DeleteButton>
-      {!touch && (
-        <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
-          Keep
-        </Button>
-      )}
+      <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
+        Keep
+      </Button>
     </form>
   );
 }

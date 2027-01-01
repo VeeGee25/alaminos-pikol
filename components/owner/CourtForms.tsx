@@ -2,6 +2,8 @@
 
 import { useActionState, useId, useRef } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { keepInput, reachServer } from "@/lib/reach-server";
+import { MarkSaved } from "@/components/owner/UnsavedGuard";
 import { deleteCourt, setBookableUntil, setCourtActive, updateCourtDetails } from "@/lib/owner/actions";
 import { bookingWindowPresets, formatManila, manilaDateString } from "@/lib/time";
 import { DeleteButton } from "@/components/ui/DeleteButton";
@@ -22,10 +24,11 @@ export function CourtDetailsForm({
 }: {
   court: { id: string; name: string; surface: string | null; is_indoor: boolean; has_lights: boolean };
 }) {
-  const [result, action] = useActionState<FormState, FormData>(updateCourtDetails, {});
+  const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => updateCourtDetails(prev, fd), {}), {});
   const [state, check] = useLiveErrors(courtSchema, result);
   return (
-    <form onChange={check} action={action} className="space-y-4" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-4" noValidate>
+      <MarkSaved state={result} />
       <FormMessages state={state} />
       <input type="hidden" name="court_id" value={court.id} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -61,14 +64,15 @@ export function BookableUntilForm({
   /** The courts currently have different windows; saving lines them up. */
   mixed: boolean;
 }) {
-  const [result, action] = useActionState<FormState, FormData>(setBookableUntil, {});
+  const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => setBookableUntil(prev, fd), {}), {});
   const [state, check] = useLiveErrors(bookableSchema, result);
   const inputRef = useRef<HTMLInputElement>(null);
   const presetId = useId();
   const presets = bookingWindowPresets(manilaDateString(new Date()));
 
   return (
-    <form onChange={check} action={action} className="space-y-4" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-4" noValidate>
+      <MarkSaved state={result} />
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <p className="text-sm text-muted">
@@ -108,6 +112,7 @@ export function BookableUntilForm({
             id="bookable_until"
             name="bookable_until"
             type="date"
+            min={manilaDateString(new Date())}
             defaultValue={value ?? ""}
             className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-base"
           />
@@ -117,8 +122,14 @@ export function BookableUntilForm({
         pendingText="Saving…"
         onClick={(e) => {
           const next = inputRef.current?.value;
-          if (next && next !== (value ?? "") && !window.confirm(`Let players book up to ${dateLabel(next)}? Opening a new month notifies every player.`))
-            e.preventDefault();
+          if (next === undefined || next === (value ?? "")) return;
+          const newMonth = next.slice(0, 7) > (value ?? manilaDateString(new Date())).slice(0, 7);
+          const question = next
+            ? value && next < value
+              ? `Shorten the booking window to ${dateLabel(next)}? Players won't be able to make new bookings after that date.`
+              : `Let players book up to ${dateLabel(next)}?${newMonth ? " Opening a new month notifies every player." : ""}`
+            : "Clear the booking date? Players won't be able to book any court here until you set a new one.";
+          if (!window.confirm(question)) e.preventDefault();
         }}
       >
         Save booking window
@@ -128,18 +139,31 @@ export function BookableUntilForm({
   );
 }
 
-export function CourtActiveForm({ courtId, active, problems }: { courtId: string; active: boolean; problems: string[] }) {
-  const [state, action] = useActionState<FormState, FormData>(setCourtActive, {});
+export function CourtActiveForm({
+  courtId,
+  active,
+  problems,
+  compact = false,
+}: {
+  courtId: string;
+  active: boolean;
+  problems: string[];
+  /** On the court's row, where the badges already say it is inactive. */
+  compact?: boolean;
+}) {
+  const [state, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => setCourtActive(prev, fd), {}), {});
   return (
     <form action={action} className="space-y-3">
       <FormMessages state={state} />
       <input type="hidden" name="court_id" value={courtId} />
       <input type="hidden" name="active" value={active ? "false" : "true"} />
+      {!compact && (
       <p className="text-sm text-muted">
         {active
           ? "This court is active. Players can see it and book open hours."
           : "This court is inactive. Players can't see it."}
       </p>
+      )}
       {!active && problems.length > 0 && (
         <ul className="list-disc space-y-1 pl-5 text-sm text-pending">
           {problems.map((p) => (
@@ -148,10 +172,17 @@ export function CourtActiveForm({ courtId, active, problems }: { courtId: string
         </ul>
       )}
       {active ? (
-        <SubmitButton variant="secondary" pendingText="Saving…">
+        <SubmitButton
+          variant="secondary"
+          pendingText="Saving…"
+          onClick={(e) => {
+            if (!window.confirm("Make this court inactive? Players won't be able to see it or make new bookings on it."))
+              e.preventDefault();
+          }}
+        >
           Make inactive
         </SubmitButton>
-      ) : (
+      ) : compact && problems.length > 0 ? null : (
         <SubmitButton disabled={problems.length > 0} pendingText="Activating…">
           Activate court
         </SubmitButton>
@@ -162,7 +193,7 @@ export function CourtActiveForm({ courtId, active, problems }: { courtId: string
 
 /** Delete: hold 3 seconds on a phone, a confirmation on desktop. */
 export function DeleteCourtForm({ courtId, venueId, active }: { courtId: string; venueId: string; active: boolean }) {
-  const [state, action] = useActionState<FormState, FormData>(deleteCourt, {});
+  const [state, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => deleteCourt(prev, fd), {}), {});
   return (
     <form action={action} className="space-y-3">
       <FormMessages state={state} />

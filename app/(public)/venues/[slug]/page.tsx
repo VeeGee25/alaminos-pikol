@@ -67,11 +67,11 @@ function CourtBadges({ court }: { court: Court }) {
 }
 
 /** The shown court's surface, rates and opening hours. */
-function CourtDetails({ court, slug }: { court: Court; slug: string }) {
+function CourtDetails({ court, slug, query }: { court: Court; slug: string; query: string }) {
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">{court.name}</h3>
+        <h3 className="text-lg font-semibold">Rates and hours</h3>
         <CourtBadges court={court} />
       </div>
       <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
@@ -84,7 +84,7 @@ function CourtDetails({ court, slug }: { court: Court; slug: string }) {
           <HoursTable hours={court.hours} />
         </div>
       </div>
-      <Link href={`/venues/${slug}/courts/${court.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
+      <Link href={`/venues/${slug}/courts/${court.id}${query}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
         View court page →
       </Link>
     </Card>
@@ -92,13 +92,15 @@ function CourtDetails({ court, slug }: { court: Court; slug: string }) {
 }
 
 /** The review form, or a way to log in first. The venue's owner gets neither. */
-async function WriteReview({ venueId, venueName, slug }: { venueId: string; venueName: string; slug: string }) {
+async function WriteReview({ venueId, venueName, slug, empty }: { venueId: string; venueName: string; slug: string; empty: boolean }) {
   const returnTo = `/venues/${slug}`;
   const session = await getSessionProfile();
   if (!session) {
     return (
       <Card className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">Played at {venueName}? Log in to rate it and leave a comment.</p>
+        <p className="text-sm text-muted">
+          {empty && "No reviews yet. "}Played at {venueName}? Log in to rate it and leave a comment.
+        </p>
         <LinkButton href={`/login?next=${encodeURIComponent(returnTo)}`} variant="secondary">
           <Icon name="pencil" className="h-4 w-4" />
           Write a review
@@ -113,7 +115,7 @@ async function WriteReview({ venueId, venueName, slug }: { venueId: string; venu
     .eq("id", venueId)
     .eq("owner_id", session.userId)
     .maybeSingle();
-  if (owned) return null;
+  if (owned) return empty ? <p className="text-sm text-muted">No reviews yet.</p> : null;
   const mine = await getMyReviewForVenue(venueId, session.userId);
   return (
     <Card className="space-y-3">
@@ -136,14 +138,17 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
   const [rating, reviews] = await Promise.all([getVenueRating(venue.id), getVenueReviews(venue.id, 20)]);
   const [cover] = photos;
   const selected = courts.find((c) => c.id === courtParam) ?? courts[0];
+  const picked = initialStart
+    ? `?start=${encodeURIComponent(initialStart)}${initialHours ? `&hours=${initialHours}` : ""}`
+    : "";
 
   return (
-    <article className="space-y-6">
+    <article className="space-y-3 md:space-y-6">
       <Link href="/venues" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
         ← All venues
       </Link>
       {cover && (
-        <div className="relative aspect-[5/2] overflow-hidden rounded-card bg-primary-light md:aspect-[10/3]">
+        <div className="relative aspect-[4/1] overflow-hidden rounded-card bg-primary-light md:aspect-[10/3]">
           {/* The whole picture always shows (venues often upload logos); a blurred copy fills the frame. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
           <img src={venuePhotoUrl(cover.path)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
@@ -154,15 +159,15 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
       )}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-8">
-          <header className="space-y-3">
-            <h1 className="text-4xl font-bold md:text-5xl">{venue.name}</h1>
+        <div className="min-w-0 space-y-6 md:space-y-8">
+          <header className="space-y-2 md:space-y-3">
+            <h1 className="text-2xl font-bold md:text-5xl">{venue.name}</h1>
             {rating.count > 0 && (
               <a href="#reviews-title" className="inline-flex hover:underline">
                 <RatingSummary avg={rating.avg} count={rating.count} />
               </a>
             )}
-            <p className="flex items-start gap-2 text-muted">
+            <p className="flex items-start gap-2 text-sm text-muted md:text-base">
               <Icon name="pin" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               {fullAddress(venue.address, venue.barangay)}
             </p>
@@ -170,7 +175,7 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
               {venue.contact_number && (
                 <LinkButton external href={`tel:${venue.contact_number}`}>
                   <Icon name="phone" className="h-4 w-4" />
-                  Call {formatPhone(venue.contact_number)}
+                  Call <span className="max-md:sr-only">{formatPhone(venue.contact_number)}</span>
                 </LinkButton>
               )}
               {venue.lat !== null && venue.lng !== null && (
@@ -182,10 +187,15 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
             </div>
           </header>
 
-          <section aria-labelledby="courts-title" className="space-y-4">
-            <SectionTitle id="courts-title" icon="court">
-              {courts.length === 1 ? courts[0].name : `Courts (${courts.length})`}
-            </SectionTitle>
+          <section aria-label="Courts" className="space-y-4">
+            {courts.length > 1 && (
+              // On phones the court buttons speak for themselves, and the slots need the room.
+              <div className="max-md:sr-only">
+                <SectionTitle id="courts-title" icon="court">
+                  Courts ({courts.length})
+                </SectionTitle>
+              </div>
+            )}
             {courts.length === 0 && <p className="text-sm text-muted">No courts are taking bookings yet.</p>}
             {courts.length > 1 && (
               <ul className="flex flex-wrap gap-2">
@@ -209,6 +219,7 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
                 <CourtCalendar
                   courtId={selected.id}
                   courtName={selected.name}
+                  title={`Book ${selected.name}`}
                   venueName={venue.name}
                   returnPath={`/venues/${venue.slug}?court=${selected.id}`}
                   bookableUntil={selected.bookable_until}
@@ -220,7 +231,7 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
                 />
               </div>
             )}
-            {selected && <CourtDetails court={selected} slug={venue.slug} />}
+            {selected && <CourtDetails court={selected} slug={venue.slug} query={picked} />}
             {venue.description && <p className="whitespace-pre-line text-pretty">{venue.description}</p>}
           </section>
 
@@ -233,15 +244,9 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
             </div>
             {reviewed === "1" && <Alert tone="success">Thanks! Your review is posted.</Alert>}
             <Suspense fallback={null}>
-              <WriteReview venueId={venue.id} venueName={venue.name} slug={venue.slug} />
+              <WriteReview venueId={venue.id} venueName={venue.name} slug={venue.slug} empty={reviews.length === 0} />
             </Suspense>
-            {reviews.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-card bg-primary-light/50 px-5 py-8 text-center">
-                <Icon name="chat" className="h-12 w-12 text-muted" />
-                <p className="text-lg font-semibold">No reviews yet</p>
-                <p className="text-muted">Be the first to share your experience at {venue.name}.</p>
-              </div>
-            ) : (
+            {reviews.length > 0 && (
               <Card>
                 <ul className="divide-y divide-border">
                   {reviews.map((r) => (
@@ -322,8 +327,9 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
 
 function VenueSkeleton() {
   return (
-    <div aria-hidden="true" className="space-y-4">
-      <div className="aspect-[16/9] animate-pulse rounded-card bg-border/50 md:aspect-[3/1]" />
+    <div role="status" className="space-y-4">
+      <span className="sr-only">Loading the venue and its free times…</span>
+      <div className="aspect-[4/1] animate-pulse rounded-card bg-border/50 md:aspect-[10/3]" />
       <div className="h-8 w-64 animate-pulse rounded-lg bg-border" />
       <div className="h-40 animate-pulse rounded-card bg-border/40" />
     </div>

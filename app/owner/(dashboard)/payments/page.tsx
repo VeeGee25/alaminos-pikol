@@ -25,14 +25,16 @@ const TABS: Array<{ id: PaymentTab; label: string; empty: string }> = [
 async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
   const { userId } = await requireRole("owner", "/owner/payments");
   const { tab: raw, payment } = await searchParams;
-  const tab = TABS.find((t) => t.id === raw) ?? TABS[0];
-  const [bookings, summary] = await Promise.all([getOwnerPayments(userId, tab.id), getOwnerPaymentSummary(userId)]);
+  const summary = await getOwnerPaymentSummary(userId);
+  // With no list asked for, open the one that has work waiting.
+  const tab = TABS.find((t) => t.id === raw) ?? TABS[summary.review === 0 && summary.unpaid > 0 ? 1 : 0];
+  const bookings = await getOwnerPayments(userId, tab.id);
   const counts: Partial<Record<PaymentTab, number>> = { review: summary.review, unpaid: summary.unpaid };
   const proofs = await signProofUrls(
     bookings.flatMap((b) => (b.payment_status === "proof_submitted" && b.payment_proof_path ? [b.payment_proof_path] : [])),
   );
   const now = new Date();
-  const href = (id: PaymentTab) => (id === "review" ? "/owner/payments" : `/owner/payments?tab=${id}`);
+  const href = (id: PaymentTab) => `/owner/payments?tab=${id}`;
 
   return (
     <div className="space-y-4">
@@ -59,17 +61,14 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
                 </div>
                 <p className="text-sm">
                   <span className="font-medium">{bookingName(b)}</span>
-                  {b.player?.mobile_number && (
-                    <>
-                      {" · "}
-                      <a href={`tel:${b.player.mobile_number}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
-                        {formatPhMobile(b.player.mobile_number)}
-                      </a>
-                    </>
-                  )}
                   {" · "}
                   <span className="font-semibold">{peso(b.total_amount)}</span> · {PAYMENT_METHOD_LABELS[b.payment_method]}
                 </p>
+                {b.player?.mobile_number && (
+                  <a href={`tel:${b.player.mobile_number}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
+                    {formatPhMobile(b.player.mobile_number)}
+                  </a>
+                )}
                 <OwnerPaymentPanel
                   booking={b}
                   now={now}

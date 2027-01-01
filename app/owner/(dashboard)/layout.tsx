@@ -11,7 +11,7 @@ const NAV: NavGroup[] = [
     items: [
       { href: "/owner/calendar", label: "Calendar", icon: "clock" },
       { href: "/owner/bookings", label: "Bookings", icon: "calendar" },
-      { href: "/owner/closures", label: "Closures", icon: "x" },
+      { href: "/owner/closures", label: "Closures", icon: "ban" },
       { href: "/owner/open-play", label: "Open Play", icon: "users" },
     ],
   },

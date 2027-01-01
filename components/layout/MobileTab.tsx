@@ -1,10 +1,11 @@
 import { Icon, type IconName } from "./Icon";
 import { NavLink } from "./NavLink";
 
-export function Tab({ href, label, icon, badge = 0 }: { href: string; label: string; icon: IconName; badge?: number }) {
+export function Tab({ href, label, icon, badge = 0, also }: { href: string; label: string; icon: IconName; badge?: number; also?: readonly string[] }) {
   return (
     <NavLink
       href={href}
+      also={also}
       className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium"
       activeClassName="text-primary"
       inactiveClassName="text-muted"
@@ -17,7 +18,7 @@ export function Tab({ href, label, icon, badge = 0 }: { href: string; label: str
           </span>
         )}
       </span>
-      <span>{label}</span>
+      <span className="whitespace-nowrap">{label}</span>
       {badge > 0 && <span className="sr-only">, {badge} to pay</span>}
     </NavLink>
   );

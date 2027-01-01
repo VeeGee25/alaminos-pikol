@@ -10,7 +10,7 @@ const LeafletMap = dynamic(() => import("./LeafletMap"), {
 /** Read-only venue location map. */
 export function VenueMap({ lat, lng, name }: { lat: number; lng: number; name: string }) {
   return (
-    <div className="h-64 overflow-hidden rounded-card border border-border">
+    <div className="h-64 overflow-hidden rounded-card">
       <LeafletMap value={{ lat, lng }} className="h-full" label={`Map showing ${name}`} />
     </div>
   );

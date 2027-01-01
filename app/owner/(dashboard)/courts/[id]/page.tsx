@@ -12,7 +12,7 @@ async function CourtRedirect({ params }: PageProps<"/owner/courts/[id]">): Promi
   const { userId } = await requireRole("owner", `/owner/courts/${id}`);
   const detail = await getOwnerCourt(id, userId);
   if (!detail) notFound();
-  redirect(`/owner/venues/${detail.venue.id}#courts`);
+  redirect(`/owner/venues/${detail.venue.id}?section=courts`);
 }
 
 export default function OwnerCourtPage(props: PageProps<"/owner/courts/[id]">) {

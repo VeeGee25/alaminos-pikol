@@ -80,7 +80,7 @@ async function ClosuresContent({ searchParams }: PageProps<"/owner/closures">) {
 
       <EditorSection
         id="close"
-        icon="x"
+        icon="ban"
         title="Close courts"
         description="For rain, maintenance or a private event. Players can't book closed hours. Bookings in that time are cancelled with your reason; a game in progress is charged for the hours played."
       >

@@ -66,7 +66,7 @@ async function OwnerCalendarContent({ searchParams }: PageProps<"/owner/calendar
         <Card className="space-y-3 text-center">
           <p className="font-semibold">No courts yet</p>
           <p className="text-pretty text-sm text-muted">Add a venue and its courts to see their schedule here.</p>
-          <LinkButton href={venues.length === 0 ? "/owner/venues/new" : `/owner/venues/${venues[0].id}#courts`} className="mx-auto">
+          <LinkButton href={venues.length === 0 ? "/owner/venues/new" : `/owner/venues/${venues[0].id}?section=courts`} className="mx-auto">
             {venues.length === 0 ? "Add a venue" : "Add a court"}
           </LinkButton>
         </Card>

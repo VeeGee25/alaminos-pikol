@@ -22,6 +22,7 @@ export function WeekTimeline({
   const grid = weekGrid(hours, rates);
   const prices = [...new Set(rates.map((r) => Number(r.rate)))].sort((a, b) => a - b);
   const tier = (rate: number) => (prices.length <= 1 ? 1 : prices.indexOf(rate) / (prices.length - 1));
+  const shade = (rate: number) => (tier(rate) > 0.5 ? "bg-primary" : tier(rate) > 0 ? "bg-leaf" : "bg-sea-deep");
   const anyGap = showGaps && grid.some((cells) => cells.some((c) => c.open && c.rate === null));
 
   return (
@@ -53,7 +54,7 @@ export function WeekTimeline({
                           "h-6",
                           !c.open && "bg-closed-soft",
                           c.open && gap && (showGaps ? "timeline-gap" : "bg-primary-light"),
-                          c.open && !gap && (tier(c.rate ?? 0) > 0.5 ? "bg-primary" : tier(c.rate ?? 0) > 0 ? "bg-leaf" : "bg-sea-deep"),
+                          c.open && !gap && (prices.length > 1 ? shade(c.rate ?? 0) : "bg-primary"),
                         )}
                       />
                     );
@@ -68,13 +69,11 @@ export function WeekTimeline({
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-closed-soft" aria-hidden="true" /> Closed
         </span>
-        {prices.length > 0 && (
-          <span className="inline-flex items-center gap-1.5">
-            {prices.length > 1 && <span className="h-3 w-3 rounded-sm bg-sea-deep" aria-hidden="true" />}
-            <span className="h-3 w-3 rounded-sm bg-primary" aria-hidden="true" /> Open (
-            {prices.length > 1 ? `${peso(prices[0])}–${peso(prices[prices.length - 1])}/hr, darker = pricier` : `${peso(prices[0])}/hr`})
+        {prices.map((p) => (
+          <span key={p} className="inline-flex items-center gap-1.5">
+            <span className={cn("h-3 w-3 rounded-sm", prices.length > 1 ? shade(p) : "bg-primary")} aria-hidden="true" /> {peso(p)}/hr
           </span>
-        )}
+        ))}
         {anyGap && (
           <span className="inline-flex items-center gap-1.5 font-medium text-error">
             <span className="timeline-gap h-3 w-3 rounded-sm" aria-hidden="true" /> Open but no rate

@@ -35,7 +35,7 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
     { label: "Paid", value: peso(t.paid) },
     { label: "Unpaid", value: peso(t.unpaid) },
     { label: "Upcoming", value: peso(t.upcoming) },
-    { label: "Google Sheets (upcoming)", value: peso(t.sheet) },
+    ...(t.sheet > 0 ? [{ label: "Google Sheets (upcoming)", value: peso(t.sheet) }] : []),
   ];
 
   return (
@@ -101,7 +101,7 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
       <Card>
         <p className="text-sm text-muted">Total sales</p>
         <p className="text-3xl font-bold tabular-nums">{peso(t.total)}</p>
-        <p className="text-xs text-muted">Paid + unpaid + upcoming + Google Sheets</p>
+        {t.total > 0 && <p className="text-xs text-muted">{peso(t.paid)} paid so far</p>}
       </Card>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -153,7 +153,7 @@ async function SalesContent({ searchParams }: PageProps<"/owner/sales">) {
         </EditorSection>
       )}
 
-      <p className="max-w-prose text-xs text-muted">
+      <p className="max-w-prose text-pretty text-xs text-muted">
         Sales count on the day each booking starts. Google Sheets
         reservations are priced from your court rates; payment for them isn&apos;t recorded. Requests, cancellations,
         no-shows and venue-hosted Open Play add nothing. Walk-ins count as paid once played.

@@ -21,14 +21,19 @@ export function VenueCard({ venue: v, headingLevel = "h3" }: { venue: VenueSumma
     <article className="group relative h-full overflow-hidden rounded-card border border-border bg-surface transition-shadow motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:shadow-lg">
       <div className="relative aspect-[16/10] overflow-hidden bg-primary-light">
         {v.cover_path ? (
-          // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
-          <img
-            src={venuePhotoUrl(v.cover_path)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-          />
+          <>
+            {/* The whole picture shows (venues often upload logos); a blurred copy fills the frame. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+            <img src={venuePhotoUrl(v.cover_path)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
+            <img
+              src={venuePhotoUrl(v.cover_path)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+            />
+          </>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-primary">
             <Icon name="store" className="h-10 w-10" />
@@ -56,11 +61,17 @@ export function VenueCard({ venue: v, headingLevel = "h3" }: { venue: VenueSumma
         <div className="flex flex-wrap items-center justify-between gap-2">
           {v.min_rate !== null && (
             <p className="text-sm text-muted">
-              <span className="text-lg font-bold text-text">{peso(v.min_rate)}</span>/hr and up
+              <span className="text-lg font-bold text-text">{peso(v.min_rate)}</span>/hr
+              {(v.max_rate ?? 0) > v.min_rate && " and up"}
             </p>
           )}
           <RatingSummary avg={v.avg_rating} count={v.review_count} compact />
         </div>
+        {/* The card is one link; this says where it leads. */}
+        <p aria-hidden="true" className="flex items-center gap-1 text-sm font-semibold text-primary">
+          See free times
+          <Icon name="chevronRight" className="h-4 w-4" />
+        </p>
       </div>
     </article>
   );

@@ -23,7 +23,7 @@ export function CopyEmail({ email }: { email: string }) {
       type="button"
       onClick={copy}
       title="Copy email"
-      className="-my-2.5 inline cursor-pointer select-text py-2.5 break-all text-left font-semibold text-text underline decoration-dotted underline-offset-4 hover:text-primary"
+      className="-my-3 inline cursor-pointer select-text py-3 break-all text-left font-semibold text-text underline decoration-dotted underline-offset-4 hover:text-primary"
     >
       {email}
       <Icon name={copied ? "check" : "copy"} className="ml-1 inline h-4 w-4 align-text-bottom" />

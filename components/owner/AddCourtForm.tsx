@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { keepInput, reachServer } from "@/lib/reach-server";
 import { createCourt } from "@/lib/owner/actions";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -15,7 +16,7 @@ export function AddCourtForm({ venueId, suggestedName }: { venueId: string; sugg
   const [open, setOpen] = useState(false);
   // Close the form once the court is added; it appears in the list and the owner carries on.
   const [result, action] = useActionState<FormState, FormData>(async (prev, fd) => {
-    const result = await createCourt(prev, fd);
+    const result = await reachServer(() => createCourt(prev, fd), {});
     if (result.message) setOpen(false);
     return result;
   }, {});
@@ -24,14 +25,17 @@ export function AddCourtForm({ venueId, suggestedName }: { venueId: string; sugg
 
   if (!open) {
     return (
-      <Button fullWidth onClick={() => setOpen(true)}>
-        + Add court
-      </Button>
+      <div className="space-y-3">
+        <FormMessages state={{ message: result.message }} />
+        <Button fullWidth onClick={() => setOpen(true)}>
+          + Add court
+        </Button>
+      </div>
     );
   }
 
   return (
-    <form onChange={check} action={action} className="space-y-4 rounded-xl bg-background p-4" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-4 rounded-xl bg-background p-4" noValidate>
       <p className="text-sm font-semibold">Add a court</p>
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />

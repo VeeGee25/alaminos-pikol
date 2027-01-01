@@ -24,6 +24,7 @@ import {
   type WeekHours,
 } from "@/lib/schedule";
 import { cn } from "@/lib/cn";
+import { reachServer } from "@/lib/reach-server";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -32,8 +33,14 @@ import { WeekTimeline } from "@/components/venues/WeekTimeline";
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 function endLabel(end: number): string {
-  if (end === 24) return "12 AM (midnight)";
+  if (end === 24) return "Midnight";
   return end > 24 ? `${hour12(end)} next day` : hour12(end);
+}
+
+/** Every day open with the same hours, so one row can edit them all. */
+function sameEveryDay(week: WeekHours): boolean {
+  const first = JSON.stringify(week[0]);
+  return week[0].length > 0 && week.every((ranges) => JSON.stringify(ranges) === first);
 }
 
 const selectCls =
@@ -53,7 +60,7 @@ function HourSelect({
   format: (n: number) => string;
 }) {
   return (
-    <select aria-label={label} className={selectCls} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <select aria-label={label} className={cn(selectCls, "min-w-0 flex-1 sm:flex-none")} value={value} onChange={(e) => onChange(Number(e.target.value))}>
       {options.map((h) => (
         <option key={h} value={h}>
           {format(h)}
@@ -72,14 +79,19 @@ function DayHours({
   ranges,
   onChange,
   onCopyToAll,
+  lastRanges,
 }: {
-  day: number;
+  /** Null: one row standing for all seven days. */
+  day: number | null;
   ranges: UiRange[];
   onChange: (r: UiRange[]) => void;
-  onCopyToAll: () => void;
+  onCopyToAll?: () => void;
+  /** The hours the day had before it was switched off. */
+  lastRanges?: UiRange[];
 }) {
+  const [more, setMore] = useState(false);
   const is24 = ranges.length === 1 && ranges[0].start === 0 && ranges[0].end === 24;
-  const name = WEEKDAY_LONG[day];
+  const name = day === null ? "Every day" : WEEKDAY_LONG[day];
 
   function update(i: number, patch: Partial<UiRange>) {
     onChange(
@@ -102,23 +114,36 @@ function DayHours({
   const closed = ranges.length === 0;
 
   return (
-    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 py-2">
-      <label className="flex min-h-11 w-36 cursor-pointer items-center gap-3 font-semibold">
-        <input
-          type="checkbox"
-          className="h-5 w-5 accent-primary"
-          checked={!closed}
-          aria-label={`${name} open`}
-          onChange={(e) => onChange(e.target.checked ? [{ start: 6, end: 22 }] : [])}
-        />
-        {name}
-      </label>
-      {closed ? (
-        <p className="flex min-h-11 flex-1 items-center text-sm text-muted">Closed</p>
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-3 py-2 sm:flex sm:flex-wrap">
+      {day === null ? (
+        <p className="flex min-h-11 items-center font-semibold sm:w-36">{name}</p>
       ) : (
-        <ul className="min-w-0 flex-1 space-y-2">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold sm:w-36">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-primary"
+            checked={!closed}
+            aria-label={`${name} open`}
+            onChange={(e) => onChange(e.target.checked ? (lastRanges ?? [{ start: 6, end: 22 }]) : [])}
+          />
+          {name}
+        </label>
+      )}
+      <Button
+        variant="ghost"
+        className="px-3 text-xs sm:order-last"
+        aria-label={`More options for ${name}`}
+        aria-expanded={more}
+        onClick={() => setMore((m) => !m)}
+      >
+        {more ? "Less" : "More"}
+      </Button>
+      {closed ? (
+        <p className="col-span-2 text-sm text-muted sm:flex-1">Closed</p>
+      ) : (
+        <ul className="col-span-2 min-w-0 space-y-2 sm:flex-1">
           {ranges.map((r, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-2">
+            <li key={i} className="flex items-center gap-2">
               <HourSelect
                 label={`${name} range ${i + 1} opens`}
                 value={r.start}
@@ -134,37 +159,43 @@ function DayHours({
                 format={endLabel}
                 onChange={(end) => update(i, { end })}
               />
-              <Button
-                variant="ghost"
-                className="min-w-11 px-2 text-error hover:bg-error-soft"
-                aria-label={`Remove ${name} range ${i + 1}`}
-                onClick={() => onChange(ranges.filter((_, j) => j !== i))}
-              >
-                ✕
-              </Button>
+              {ranges.length > 1 && (
+                <Button
+                  variant="ghost-danger"
+                  className="min-w-11 px-2"
+                  aria-label={`Remove ${name} range ${i + 1}`}
+                  onClick={() => onChange(ranges.filter((_, j) => j !== i))}
+                >
+                  ✕
+                </Button>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-1">
-        {!closed && (
-          <Button variant="ghost" className="px-3 text-xs" aria-label={`Add more hours on ${name}`} onClick={addRange}>
-            + Hours
+      {more && (
+        <div className="col-span-2 flex flex-wrap gap-1 sm:order-last sm:basis-full sm:justify-end">
+          {!closed && (
+            <Button variant="ghost" className="px-3 text-xs" aria-label={`Add more hours on ${name}`} onClick={addRange}>
+              + Add hours
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className={cn("px-3 text-xs", is24 && "bg-primary-light")}
+            aria-label={`Open ${name} 24 hours`}
+            aria-pressed={is24}
+            onClick={() => onChange([{ start: 0, end: 24 }])}
+          >
+            Open 24 hours
           </Button>
-        )}
-        <Button
-          variant="ghost"
-          className={cn("px-3 text-xs", is24 && "bg-primary-light")}
-          aria-label={`Open ${name} 24 hours`}
-          aria-pressed={is24}
-          onClick={() => onChange([{ start: 0, end: 24 }])}
-        >
-          24 hrs
-        </Button>
-        <Button variant="ghost" className="px-3 text-xs" aria-label={`Copy ${name} to all days`} onClick={onCopyToAll}>
-          Copy to all
-        </Button>
-      </div>
+          {onCopyToAll && (
+            <Button variant="ghost" className="px-3 text-xs" aria-label={`Copy ${name} to all days`} onClick={onCopyToAll}>
+              Copy to all days
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -193,7 +224,7 @@ function RuleRow({
     <li className="space-y-3 rounded-xl border border-border p-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold">Rate {n}</p>
-        <Button variant="ghost" className="min-h-9 px-3 text-xs text-error hover:bg-error-soft" onClick={onRemove}>
+        <Button variant="ghost-danger" className="px-3 text-xs" onClick={onRemove}>
           Remove
         </Button>
       </div>
@@ -210,7 +241,7 @@ function RuleRow({
                 aria-label={`${WEEKDAY_LONG[d]} for rate ${n}`}
                 onClick={() => toggleDay(d)}
                 className={cn(
-                  "min-h-10 min-w-11 rounded-xl px-2 text-xs font-semibold transition-colors",
+                  "min-h-11 min-w-11 rounded-xl px-2 text-xs font-semibold transition-colors",
                   on ? "bg-primary text-on-primary" : "border border-border bg-surface text-muted hover:text-text",
                 )}
               >
@@ -220,7 +251,7 @@ function RuleRow({
           })}
           <Button
             variant="ghost"
-            className="min-h-10 px-3 text-xs"
+            className="px-3 text-xs"
             onClick={() => onChange({ ...rule, days: rule.days.length === 7 ? [] : [...ALL_DAYS] })}
           >
             {rule.days.length === 7 ? "Clear" : "All days"}
@@ -294,6 +325,10 @@ export function ScheduleEditor({
   // What the last shortcut overwrote, for Undo.
   const [before, setBefore] = useState<{ week: WeekHours; rules: RateRule[] } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [perDay, setPerDay] = useState(() => !sameEveryDay(fromStoredHours(initialHours)));
+  const [closedHours, setClosedHours] = useState<Record<number, UiRange[]>>({});
+  const uniform = sameEveryDay(week);
+  const together = uniform && !perDay;
 
   // When the saved schedule changes on the server (after a save) and there are
   // no unsaved edits, load it into the editor.
@@ -322,7 +357,15 @@ export function ScheduleEditor({
     // Closing a day, 24 hrs and removing a range throw hours away.
     const lost = ranges.length < week[day].length || (ranges.length === 1 && ranges[0].start === 0 && ranges[0].end === 24);
     setBefore(lost ? { week, rules } : null);
+    if (ranges.length === 0) setClosedHours((c) => ({ ...c, [day]: week[day] }));
     setWeek((w) => w.map((r, d) => (d === day ? ranges : r)));
+    setDirty(true);
+    setResult({});
+  }
+  function setEveryDay(ranges: UiRange[]) {
+    const lost = ranges.length < week[0].length || (ranges.length === 1 && ranges[0].start === 0 && ranges[0].end === 24);
+    setBefore(lost ? { week, rules } : null);
+    setWeek((w) => w.map(() => ranges.map((r) => ({ ...r }))));
     setDirty(true);
     setResult({});
   }
@@ -358,7 +401,7 @@ export function ScheduleEditor({
   function save() {
     if (hourErrors.length || ruleErrors.length) return;
     startTransition(async () => {
-      const res = await saveVenueSchedule(venueId, stored);
+      const res = await reachServer(() => saveVenueSchedule(venueId, stored), {});
       setResult(res);
       if (!res.error) {
         setDirty(false);
@@ -378,16 +421,26 @@ export function ScheduleEditor({
           Bookings are by the hour. To stay open past midnight, pick a closing time marked &ldquo;next day&rdquo;.
         </p>
         <ul className="divide-y divide-border">
-          {WEEKDAY_ORDER.map((d) => (
-            <DayHours
-              key={d}
-              day={d}
-              ranges={week[d]}
-              onChange={(r) => setDay(d, r)}
-              onCopyToAll={() => copyToAll(d)}
-            />
-          ))}
+          {together ? (
+            <DayHours day={null} ranges={week[0]} onChange={setEveryDay} />
+          ) : (
+            WEEKDAY_ORDER.map((d) => (
+              <DayHours
+                key={d}
+                day={d}
+                ranges={week[d]}
+                onChange={(r) => setDay(d, r)}
+                onCopyToAll={() => copyToAll(d)}
+                lastRanges={closedHours[d]}
+              />
+            ))
+          )}
         </ul>
+        {uniform && (
+          <Button variant="secondary" onClick={() => setPerDay((p) => !p)}>
+            {together ? "Set days separately" : "Edit all days together"}
+          </Button>
+        )}
         {hourErrors.length > 0 && (
           <Alert tone="error">
             <ul className="list-disc pl-4">
@@ -401,7 +454,7 @@ export function ScheduleEditor({
 
       <div id="schedule-rates" className="scroll-mt-20 space-y-3">
         <h3 className="font-semibold">Hourly rates</h3>
-        <p className="text-sm text-muted">
+        <p className="text-pretty text-sm text-muted">
           Set different prices by day and time, like a cheaper morning rate and a night rate. Every open hour needs a
           rate. A booking is charged hour by hour.
         </p>
@@ -438,7 +491,7 @@ export function ScheduleEditor({
 
       <div className="space-y-2">
         <h3 className="font-semibold">Week at a glance</h3>
-        <WeekTimeline hours={stored.hours} rates={stored.rates} />
+        <WeekTimeline hours={stored.hours} rates={ruleErrors.length ? expandRates(rules.filter((r) => validateRules([r]).length === 0)) : stored.rates} />
         {gaps.length > 0 && (
           <Alert tone={isActive ? "error" : "warning"}>
             <p className="font-medium">These open hours have no rate:</p>
@@ -452,6 +505,7 @@ export function ScheduleEditor({
         )}
       </div>
 
+      {(dirty || blocked || before || result.error || result.message) && (
       <div
         data-unsaved={dirty ? "" : undefined}
         className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-3 shadow-lg lg:bottom-4"
@@ -466,9 +520,7 @@ export function ScheduleEditor({
             <span className="text-success">✓ {result.message}</span>
           ) : dirty ? (
             <span className="text-muted">Unsaved changes</span>
-          ) : (
-            <span className="text-muted">All changes saved</span>
-          )}
+          ) : null}
         </span>
         {before && (
           <Button variant="secondary" onClick={undo}>
@@ -484,6 +536,7 @@ export function ScheduleEditor({
           </a>
         )}
       </div>
+      )}
     </div>
   );
 }

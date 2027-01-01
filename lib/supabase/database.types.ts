@@ -634,6 +634,11 @@ isOneToOne: false
 "first_name":
 { Args: { "p_full_name": string }; Returns: string
                            },
+"get_courts_days":
+{ Args: { "p_court_ids": string[],"p_from": string,"p_to": string }; Returns: {
+              "cells": Json,"court_id": string
+            }[]
+                           },
 "get_court_week":
 { Args: { "p_court_id": string,"p_week_start": string }; Returns: {
               "closed_reason": string,"day": string,"hour": number,"is_mine": boolean,"open_play_id": string,"rate": number,"slot_start": string,"spots_left": number,"state": string

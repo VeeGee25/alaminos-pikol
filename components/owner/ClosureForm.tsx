@@ -5,6 +5,7 @@ import { createClosure, type ClosureFormState } from "@/lib/closures/actions";
 import type { OwnerVenueCourts } from "@/lib/closures/queries";
 import { bookingTimeLabel, CANCEL_REASON_LABELS, type CancelReason } from "@/lib/bookings/status";
 import { hour12 } from "@/lib/schedule";
+import { formatManila } from "@/lib/time";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -40,7 +41,7 @@ const END_HOURS = Array.from({ length: 24 }, (_, h) => h + 1);
 export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; today: string }) {
   const [result, action, pending] = useActionState<ClosureFormState, FormData>(createClosure, {});
   const [state, check] = useLiveErrors(closureSchema, result, closureOptions);
-  const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
+  const [venueId, setVenueId] = useState(venues.length === 1 ? venues[0].id : "");
   const [allCourts, setAllCourts] = useState(true);
   const [courtIds, setCourtIds] = useState<string[]>([]);
   const [allDay, setAllDay] = useState(true);
@@ -60,6 +61,13 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
     set(v);
     setDismissedFor(state);
   };
+
+  // Said back before closing, so a wrong venue or date is caught here.
+  const courtNames = allCourts ? "all courts" : venue?.courts.filter((c) => courtIds.includes(c.id)).map((c) => c.name).join(", ");
+  const day = (d: string) => (d ? formatManila(`${d}T12:00:00+08:00`, "EEE, MMM d") : "");
+  const when = allDay
+    ? `${startDate === endDate ? day(startDate) : `${day(startDate)} to ${day(endDate)}`}, all day`
+    : `${day(startDate)} ${hour12(Number(startHour))} to ${startDate === endDate ? "" : `${day(endDate)} `}${Number(endHour) === 24 ? "midnight" : hour12(Number(endHour))}`;
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -84,6 +92,11 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
               setCourtIds([]);
             }}
           >
+            {venues.length > 1 && (
+              <option value="" disabled>
+                Choose a venue
+              </option>
+            )}
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
@@ -181,6 +194,9 @@ export function ClosureForm({ venues, today }: { venues: OwnerVenueCourts[]; tod
 
       {confirming ? (
         <div className="space-y-3">
+          <p className="text-pretty font-semibold">
+            Close {courtNames} at {venue?.name}: {when}?
+          </p>
           <Alert tone="warning">
             {state.conflicts === 0 ? (
               "No bookings are affected. Players won't be able to book these hours."

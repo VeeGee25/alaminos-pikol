@@ -56,7 +56,7 @@ export default function LeafletMap({
     if (!el.current) return;
     const start = latest.current.value;
     const center = start ?? ALAMINOS_CENTER;
-    const map = L.map(el.current, { scrollWheelZoom: false }).setView([center.lat, center.lng], start ? zoom : 13);
+    const map = L.map(el.current, { scrollWheelZoom: false, dragging: picker || !L.Browser.mobile }).setView([center.lat, center.lng], start ? zoom : 13);
     L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION }).addTo(map);
     if (picker) map.on("click", (e: L.LeafletMouseEvent) => latest.current.onPick?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
     mapRef.current = map;

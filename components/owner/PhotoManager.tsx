@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { addVenuePhoto, deleteVenuePhoto, moveVenuePhoto } from "@/lib/owner/actions";
 import { BUCKETS, venuePhotoUrl } from "@/lib/storage";
+import { reachServer } from "@/lib/reach-server";
 import { Button } from "@/components/ui/Button";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { FormError } from "@/components/ui/FormError";
@@ -17,7 +18,7 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
   function run(fn: () => Promise<{ error?: string }>) {
     setError(null);
     startTransition(async () => {
-      const res = await fn();
+      const res = await reachServer(fn, {});
       if (res.error) setError(res.error);
     });
   }
@@ -28,7 +29,7 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
         Up to {MAX} photos. The first photo is the cover on search results. JPG, PNG or WebP. Large photos are resized automatically.
       </p>
       {photos.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-busy={pending || undefined}>
+        <ul className="grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2 sm:grid-cols-3" aria-busy={pending || undefined}>
           {photos.map((p, i) => (
             <li key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
               <div className="relative aspect-[4/3] bg-border/40">
@@ -62,8 +63,8 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
                   </Button>
                 </div>
                 <DeleteButton
-                  variant="ghost"
-                  className="px-3 text-error hover:bg-error-soft"
+                  variant="ghost-danger"
+                  className="px-3"
                   aria-label={`Delete photo ${i + 1}`}
                   disabled={pending}
                   confirmMessage="Delete this photo?"
@@ -84,7 +85,7 @@ export function PhotoManager({ venueId, photos }: { venueId: string; photos: Arr
           buttonText={pending ? "Saving…" : "Add photo"}
           disabled={pending}
           onUploaded={async (path) => {
-            const res = await addVenuePhoto(venueId, path);
+            const res = await reachServer(() => addVenuePhoto(venueId, path), {});
             if (res.error) setError(res.error);
           }}
         />

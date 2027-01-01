@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { manilaDateString } from "@/lib/time";
 import { AMENITY_KEYS } from "@/lib/venues/constants";
 import { fullNameSchema, mobileSchema, normalizePhMobile } from "./profile";
 
@@ -130,6 +131,10 @@ export const bookableUntilSchema = z
     if (v === "") return null;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) {
       ctx.addIssue({ code: "custom", message: "Choose a valid date" });
+      return z.NEVER;
+    }
+    if (v < manilaDateString(new Date())) {
+      ctx.addIssue({ code: "custom", message: "Choose today or a later date" });
       return z.NEVER;
     }
     return v;

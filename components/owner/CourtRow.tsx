@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import Link from "next/link";
+import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/layout/Icon";
 import { CourtActiveForm, CourtDetailsForm, DeleteCourtForm } from "@/components/owner/CourtForms";
 
@@ -21,6 +22,15 @@ export function CourtRow({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Bumped on discard, so the fields come back as saved.
+  const [round, setRound] = useState(0);
+  function requestClose() {
+    if (dialog.current?.querySelector("form[data-dirty]")) {
+      if (!window.confirm("Discard your changes to this court?")) return;
+      setRound((r) => r + 1);
+    }
+    dialog.current?.close();
+  }
   return (
     <li className="rounded-xl border border-border p-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -41,21 +51,46 @@ export function CourtRow({
           <Icon name="pencil" />
         </button>
       </div>
+      {!court.is_active && (
+        <div className="mt-3 space-y-2 border-t border-border pt-3">
+          {problems.length > 0 && (
+            <>
+              <ul className="space-y-1 text-sm text-pending">
+                {problems.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+              <Link
+                href={`/owner/venues/${venueId}?section=schedule`}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2"
+              >
+                Open Hours &amp; rates
+              </Link>
+            </>
+          )}
+          <CourtActiveForm courtId={court.id} active={false} problems={problems} compact />
+        </div>
+      )}
       <dialog
         ref={dialog}
         aria-label={`Edit ${court.name}`}
         onClick={(e) => {
-          if (e.target === dialog.current) dialog.current?.close();
+          if (e.target === dialog.current) requestClose();
         }}
+        onCancel={(e) => {
+          e.preventDefault();
+          requestClose();
+        }}
+        onChange={(e) => (e.target as Element).closest("form")?.setAttribute("data-dirty", "")}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40"
       >
-        <div className="space-y-5">
+        <div key={round} className="space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">Edit {court.name}</h2>
             <button
               type="button"
               aria-label="Close"
-              onClick={() => dialog.current?.close()}
+              onClick={requestClose}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-primary-light"
             >
               ✕

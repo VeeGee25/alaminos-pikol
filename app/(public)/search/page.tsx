@@ -2,34 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { Icon } from "@/components/layout/Icon";
-import { CourtSlotPicker } from "@/components/venues/CourtSlotPicker";
-import { DurationSelect } from "@/components/venues/DurationSelect";
-import { TimeSelect } from "@/components/venues/TimeSelect";
-import { ResetOnLeave } from "@/components/venues/ResetOnLeave";
-import { RatingSummary } from "@/components/reviews/ReviewBits";
+import { RefreshOnReturn } from "@/components/venues/RefreshOnReturn";
+import { SearchPanel } from "@/components/venues/SearchPanel";
+import { SlotResults } from "@/components/venues/SlotResults";
 import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
 import { hoursLabel } from "@/lib/bookings/status";
-import { hour12, peso } from "@/lib/schedule";
-import {
-  groupByVenue,
-  MAX_SEARCH_HOURS,
-  parseSearchParams,
-  type SearchParams,
-} from "@/lib/search";
-import { venuePhotoUrl } from "@/lib/storage";
-import {
-  formatManila,
-  manilaDateHourToUtc,
-  manilaDateString,
-  manilaHour,
-} from "@/lib/time";
-import { searchCourtDays, type CourtDay } from "@/lib/venues/queries";
+import { hour12 } from "@/lib/schedule";
+import { fitsAt, groupByVenue, isRealDate, parseSearchParams, searchHref, type SearchParams } from "@/lib/search";
+import { addDaysToDateString, formatManila, manilaDateHourToUtc, manilaDateString, manilaHour } from "@/lib/time";
+import { getVenueSummaries, searchCourtDays, type CourtDay } from "@/lib/venues/queries";
 
 export const metadata: Metadata = {
   title: "Find a court",
@@ -39,184 +22,64 @@ export const metadata: Metadata = {
 
 type Props = PageProps<"/search">;
 
-function SearchForm({
-  p,
-  today,
-  hasDate,
-}: {
-  p: SearchParams;
-  today: string;
-  hasDate: boolean;
-}) {
-  return (
-    <form
-      action="/search"
-      method="get"
-      aria-label="Search courts"
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-end md:p-5"
-    >
-      <div className="grid flex-1 gap-3 sm:grid-cols-3">
-        <div>
-          <Label htmlFor="s-date" className="text-xs">
-            Date
-          </Label>
-          <Input
-            id="s-date"
-            name="date"
-            type="date"
-            min={today}
-            defaultValue={hasDate ? p.date : undefined}
-            required
-            className="text-sm"
-          />
-        </div>
-        <div>
-          <Label htmlFor="s-start" className="text-xs">
-            Start time (preselected)
-          </Label>
-          <TimeSelect id="s-start" name="start" defaultValue={p.start} />
-        </div>
-        <div>
-          <Label htmlFor="s-hours" className="text-xs">
-            How long
-          </Label>
-          <DurationSelect
-            id="s-hours"
-            name="hours"
-            defaultValue={p.hours}
-            options={Array.from({ length: MAX_SEARCH_HOURS }, (_, i) => ({ value: i + 1, label: hoursLabel(i + 1) }))}
-          />
-        </div>
-      </div>
-
-      <Button type="submit" className="w-full shrink-0 sm:w-auto">
-        <Icon name="search" className="h-4 w-4" />
-        Find a court
-      </Button>
-    </form>
-  );
-}
-
 /** Whether every hour of the searched time is free on this court, past midnight too. */
 function windowFree(r: CourtDay, p: SearchParams): boolean {
-  const window = [...r.cells, ...r.overnight].slice(p.start, p.start + p.hours);
-  return (
-    r.cells.length === 24 &&
-    window.length === p.hours &&
-    window.every((c) => c.state === "available")
-  );
+  return fitsAt([...r.cells, ...r.overnight], p.start, p.hours);
 }
 
-/** One venue with each of its courts and every free hour that day, ready to pick. */
-function VenueResultCard({
-  courts,
+function longDate(date: string): string {
+  const otherYear = date.slice(0, 4) !== manilaDateString(new Date()).slice(0, 4);
+  return formatManila(manilaDateHourToUtc(date, 12), otherYear ? "EEE, MMM d, yyyy" : "EEE, MMM d");
+}
+
+/** Why there is nothing to show, and what to do about it. */
+function NoResults({
   p,
+  openThrough,
+  gone,
+  closed,
 }: {
-  courts: CourtDay[];
   p: SearchParams;
+  openThrough: string | null;
+  /** The searched day is today and its time has passed. */
+  gone: boolean;
+  closed: boolean;
 }) {
-  const v = courts[0];
-  const cheapest = Math.min(...courts.map((c) => c.total));
+  const filtered = p.venue !== null || p.setting !== "any" || p.lights || p.max !== null;
+  const notOpen = openThrough !== null && p.date > openThrough;
+  const next = addDaysToDateString(p.date, 1);
+  const message =
+    openThrough === null
+      ? "No courts are taking bookings yet."
+      : notOpen
+        ? `Booking isn't open for ${longDate(p.date)} yet. It's open through ${longDate(openThrough)}.`
+        : filtered
+          ? `No court matching your filters has a free time on ${longDate(p.date)}.`
+          : gone
+            ? "No courts have any free times left today."
+            : closed
+              ? `Courts are closed at ${hour12(p.start)}, and nothing else is free on ${longDate(p.date)}.`
+              : `Every court is booked or closed on ${longDate(p.date)}.`;
+  const link = buttonClasses({ variant: "secondary" });
   return (
-    <article
-      aria-labelledby={`venue-${v.venue_id}`}
-      className="overflow-hidden rounded-card border border-border bg-surface"
-    >
-      <Link
-        href={`/venues/${v.venue_slug}`}
-        className="flex items-center gap-4 border-b border-border p-4 hover:bg-primary-light/30 md:gap-6 md:p-5"
-      >
-        <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-primary-light sm:h-24 sm:w-40">
-          {v.cover_path ? (
-            // eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo
-            <img
-              src={venuePhotoUrl(v.cover_path)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-primary">
-              <Icon name="store" className="h-8 w-8" />
-            </div>
-          )}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <h3
-            id={`venue-${v.venue_id}`}
-            className="text-xl font-extrabold md:text-2xl"
-          >
-            {v.venue_name}
-          </h3>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <Icon name="pin" className="h-4 w-4 text-primary" />
-              {v.barangay}, Alaminos City
-            </span>
-            <RatingSummary avg={v.avg_rating} count={v.review_count} compact />
-          </p>
-          <p className="flex items-center gap-1.5 text-sm">
-            <Icon name="calendar" className="h-4 w-4 text-primary" />
-            <span className="font-semibold">
-              {courts.length} {courts.length === 1 ? "court" : "courts"} with
-              free times
-            </span>
-            <span className="text-muted">· from {peso(cheapest)}/hr</span>
-          </p>
-        </div>
-        <Icon
-          name="chevronRight"
-          className="h-6 w-6 shrink-0"
-          label={`View ${v.venue_name}`}
-        />
-      </Link>
-      <ul className="divide-y divide-border">
-        {courts.map((r) => {
-          // Preselect the searched time when every hour of it is still free.
-          const ok = windowFree(r, p);
-          return (
-            <li key={r.court_id} className="space-y-4 p-4 md:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-lg font-bold">
-                  <Icon name="court" className="h-6 w-6 text-primary" />
-                  {r.court_name}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Badge className="gap-1.5 bg-primary-light px-3 py-1.5 text-sm text-text">
-                    <Icon
-                      name={r.is_indoor ? "home" : "sparkle"}
-                      className="h-4 w-4"
-                    />
-                    {r.is_indoor ? "Indoor" : "Outdoor"}
-                  </Badge>
-                  {r.has_lights && (
-                    <Badge className="gap-1.5 bg-primary-light px-3 py-1.5 text-sm text-text">
-                      <Icon name="bulb" className="h-4 w-4" />
-                      Lights
-                    </Badge>
-                  )}
-                  {r.surface && (
-                    <Badge className="gap-1.5 bg-primary-light px-3 py-1.5 text-sm text-text">
-                      <Icon name="layers" className="h-4 w-4" />
-                      {r.surface}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <CourtSlotPicker
-                key={`${r.court_id}-${p.date}-${p.start}-${p.hours}`}
-                cells={[...r.cells, ...r.overnight]}
-                href={`/venues/${r.venue_slug}/courts/${r.court_id}`}
-                courtName={r.court_name}
-                venueName={r.venue_name}
-                initial={ok ? { start: p.start, count: p.hours } : null}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </article>
+    <Card className="space-y-3 text-center">
+      <p className="font-medium">{message}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {filtered && (
+          <Link href={searchHref({ ...p, venue: null, setting: "any", lights: false, max: null })} className={link}>
+            Clear filters
+          </Link>
+        )}
+        {openThrough !== null && next <= openThrough && (
+          <Link href={searchHref({ ...p, date: next })} className={link}>
+            Try the next day
+          </Link>
+        )}
+        <Link href="/venues" className={link}>
+          Browse all venues
+        </Link>
+      </div>
+    </Card>
   );
 }
 
@@ -226,120 +89,93 @@ async function SearchContent({ searchParams }: Props) {
   await io();
   const now = new Date();
   const p = parseSearchParams(raw, now);
-  // Nothing is searched until the user picks a date (or follows a venue link).
-  const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(
-    String(Array.isArray(raw.date) ? raw.date[0] : (raw.date ?? "")),
-  );
-  const searched = hasDate || p.venue !== null;
+  // Without a date in the address, today's free times show, with nothing preselected.
+  const rawDate = String(Array.isArray(raw.date) ? raw.date[0] : (raw.date ?? ""));
+  const explicit = isRealDate(rawDate);
   const today = manilaDateString(now);
-  const startsAt = manilaDateHourToUtc(p.date, p.start);
-  const past = searched && p.date < today;
+  const past = p.date < today;
   // The searched hour has already started today.
   const gone = p.date === today && p.start <= manilaHour(now);
-  const results = past || !searched ? [] : await searchCourtDays(p);
-  const groups = groupByVenue(results);
+  const [day, summaries] = await Promise.all([past ? null : searchCourtDays(p), p.venue ? getVenueSummaries() : null]);
+  const results = day?.results ?? [];
+  // Courts with the whole searched time free come first.
+  const ordered = explicit ? [...results].sort((a, b) => Number(windowFree(b, p)) - Number(windowFree(a, p))) : results;
+  const groups = groupByVenue(ordered);
+  const fitting = results.filter((r) => windowFree(r, p)).length;
+  const query = searchHref(p);
 
   return (
-    <div className="space-y-5">
-      <SearchForm p={p} today={today} hasDate={hasDate} />
+    <div className="space-y-4" data-searched={explicit || undefined}>
+      <SearchPanel
+        key={`${query}-${explicit}`}
+        p={p}
+        explicit={explicit}
+        today={today}
+        nowHour={manilaHour(now)}
+        openThrough={day?.openThrough ?? null}
+        venueName={summaries?.find((v) => v.id === p.venue)?.name ?? null}
+      />
 
-      {!searched ? (
-        <Card className="text-center">
-          <p className="font-medium">
-            Pick a date to see which courts are free.
-          </p>
-        </Card>
-      ) : past ? (
-        <Alert tone="warning">
-          That date has already passed. Pick today or later.
-        </Alert>
+      {past ? (
+        <Alert tone="warning">That date has already passed. Pick today or later.</Alert>
       ) : (
         <section aria-labelledby="results-heading" className="space-y-3">
-          <h2
-            id="results-heading"
-            className="flex flex-wrap items-center gap-2 text-sm text-muted"
-            aria-live="polite"
-          >
-            <span className="rounded-full bg-primary-light px-3 py-1.5 font-bold text-primary">
-              {results.length} {results.length === 1 ? "court" : "courts"} with
-              free times
-              {groups.length > 0 &&
-                ` at ${groups.length} ${groups.length === 1 ? "venue" : "venues"}`}
-            </span>
-            <span>· {formatManila(startsAt, "EEE, MMM d")}</span>
+          <h2 id="results-heading" className="text-lg font-bold">
+            {explicit
+              ? `${longDate(p.date)} · ${hour12(p.start)} · ${hoursLabel(p.hours)}: ${fitting === 0 ? "no court free" : `${fitting} ${fitting === 1 ? "court" : "courts"} free`}`
+              : `Free times ${p.date === today ? "today, " : "on "}${longDate(p.date)}`}
           </h2>
-          {results.length > 0 && !results.some((r) => windowFree(r, p)) && (
+          {explicit && results.length > 0 && fitting === 0 && (
             <Alert tone="warning">
-              {gone ? (
-                <>{hour12(p.start)} today has already passed.</>
-              ) : (
-                <>
-                  No court is free at {hour12(p.start)} for {hoursLabel(p.hours)}{" "}
-                  on {formatManila(startsAt, "EEE, MMM d")}.
-                </>
-              )}{" "}
-              Here are the other times that are free that day.
+              {gone
+                ? `${hour12(p.start)} today has already passed.`
+                : day?.closedAtStart
+                  ? `Courts are closed at ${hour12(p.start)}.`
+                  : `No court is free at ${hour12(p.start)} for ${hoursLabel(p.hours)}.`}{" "}
+              Here are the other times that day.
             </Alert>
           )}
           {results.length === 0 ? (
-            <Card className="space-y-2 text-center">
-              <p className="font-medium">
-                {gone
-                  ? "No courts have any free times left today."
-                  : `No courts have free times on that day, so none are free at ${hour12(p.start)} either.`}
-              </p>
-              <p className="text-sm text-muted">
-                Try a different date or remove some filters.
-              </p>
-              <Link
-                href="/venues"
-                className="text-sm font-semibold text-primary hover:underline"
-              >
-                Browse all venues
-              </Link>
-        <Link href="/map" className="ml-5 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 md:hidden">
-          View the map
-        </Link>
-            </Card>
+            <NoResults p={p} openThrough={day?.openThrough ?? null} gone={gone} closed={!!day?.closedAtStart} />
           ) : (
-            <ul className="grid items-start gap-4">
-              {groups.map((g) => (
-                <li key={g.venueId}>
-                  <VenueResultCard courts={g.courts} p={p} />
-                </li>
-              ))}
-            </ul>
+            <SlotResults key={`${query}-${explicit}`} groups={groups} p={p} explicit={explicit} />
           )}
+          <Link href="/map" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 md:hidden">
+            View the map
+          </Link>
         </section>
       )}
     </div>
   );
 }
 
+function SearchSkeleton() {
+  return (
+    <div role="status" className="space-y-3">
+      <p className="text-sm font-medium text-muted">Checking free courts…</p>
+      <div aria-hidden="true" className="h-40 animate-pulse rounded-card bg-border/40" />
+      <div aria-hidden="true" className="h-64 animate-pulse rounded-card bg-border/40" />
+    </div>
+  );
+}
+
 export default function SearchPage(props: Props) {
   return (
-    <div className="space-y-5">
+    <div className="group space-y-4">
       <div>
         <h1 className="text-3xl font-bold">Find a court</h1>
-        <p className="mt-1 text-muted">
-          Pick a date, then tap the free times on any court.
-        </p>
-        <Link href="/venues" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 md:hidden">
-          Browse all venues
-        </Link>
+        {/* Once searched, phones give this room to the results. */}
+        <div className="group-has-[[data-searched]]:max-md:hidden">
+          <p className="mt-1 text-muted">Tap a time to book it.</p>
+          <Link href="/venues" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 md:hidden">
+            Browse all venues
+          </Link>
+        </div>
       </div>
-      <ResetOnLeave>
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              className="h-64 animate-pulse rounded-card bg-border/40"
-            />
-          }
-        >
-          <SearchContent {...props} />
-        </Suspense>
-      </ResetOnLeave>
+      <RefreshOnReturn />
+      <Suspense fallback={<SearchSkeleton />}>
+        <SearchContent {...props} />
+      </Suspense>
     </div>
   );
 }

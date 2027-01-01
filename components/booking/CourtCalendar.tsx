@@ -50,6 +50,8 @@ export interface CourtCalendarProps {
   /** Open on this day without picking any hours, `YYYY-MM-DD`. */
   initialDate?: string | null;
   initialHours?: number | null;
+  /** Heading above the calendar; "Book this court" when the page already names it. */
+  title?: string;
 }
 
 const CELL_STYLES: Record<CellState, string> = {
@@ -247,6 +249,20 @@ export function CourtCalendar(props: CourtCalendarProps) {
   // Phones show one day at a time, starting today.
   const firstDay = weekStart === thisWeek ? Math.max(0, dates.indexOf(today)) : 0;
 
+  // The day strip on phones runs a week ahead from today, across into next week.
+  const rollingEnd = addDaysToDateString(today, 6);
+  const shownDate = dates[activeDay];
+  const strip = (
+    shownDate >= today && shownDate <= rollingEnd ? Array.from({ length: 7 }, (_, i) => addDaysToDateString(today, i)) : dates.slice(firstDay)
+  ).filter((d) => d === shownDate || !bookableUntil || d <= bookableUntil);
+
+  function showDay(day: string) {
+    const week = startOfManilaWeek(manilaDateHourToUtc(day, 12));
+    if (week !== weekStart) goToWeek(week);
+    setActiveDay(weekDates(week).indexOf(day));
+    setNotice(null);
+  }
+
   // Phones also list the next day's early hours after this one, so a late game doesn't need a day change.
   const spill: number[] = [];
   if (cells && activeDay < 6) {
@@ -370,7 +386,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
   const heading = (
     <h2 id={`cal-${courtId}`} className="text-lg font-semibold">
-      Book this court
+      {props.title ?? "Book this court"}
     </h2>
   );
 
@@ -435,7 +451,8 @@ export function CourtCalendar(props: CourtCalendarProps) {
     );
   }
 
-  const rowClass = "grid grid-cols-[3.5rem_1fr] gap-1 px-2 py-0.5 md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]";
+  // Phones lay the day's hours out three to a line; wide screens give each hour a row.
+  const rowClass = "flex flex-col gap-0.5 py-1 md:grid md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] md:gap-1 md:px-2 md:py-0.5";
 
   return (
     <section ref={sectionRef} aria-labelledby={`cal-${courtId}`} className="scroll-mt-24 space-y-3">
@@ -456,7 +473,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
             {weekLabel}
           </p>
           {weekStart !== thisWeek && (
-            <button type="button" className="min-h-6 text-xs font-semibold text-primary underline" onClick={() => goToWeek(thisWeek)}>
+            <button type="button" className="min-h-11 px-2 text-xs font-semibold text-primary underline" onClick={() => goToWeek(thisWeek)}>
               Back to this week
             </button>
           )}
@@ -497,26 +514,21 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
       {/* Mobile: one day at a time */}
       <div role="group" aria-label="Day" className="grid auto-cols-fr grid-flow-col gap-1.5 md:hidden">
-        {dates.map((d, i) =>
-          i < firstDay ? null : (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={i === activeDay}
-              onClick={() => {
-                setActiveDay(i);
-                setNotice(null);
-              }}
-              className={cn(
-                "flex min-h-14 max-w-24 flex-col items-center justify-center rounded-xl text-sm font-medium",
-                i === activeDay ? "bg-primary text-on-primary" : "bg-surface text-text ring-1 ring-inset ring-border",
-              )}
-            >
-              <span>{d === today ? "Today" : WEEKDAY_SHORT[weekdayOfDateString(d)]}</span>
-              <span className="text-base">{Number(d.slice(8))}</span>
-            </button>
-          ),
-        )}
+        {strip.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={d === shownDate}
+            onClick={() => showDay(d)}
+            className={cn(
+              "flex min-h-14 max-w-24 flex-col items-center justify-center rounded-xl text-sm font-medium",
+              d === shownDate ? "bg-primary text-on-primary" : "bg-surface text-text ring-1 ring-inset ring-border",
+            )}
+          >
+            <span>{d === today ? "Today" : WEEKDAY_SHORT[weekdayOfDateString(d)]}</span>
+            <span className="text-base">{Number(d.slice(8))}</span>
+          </button>
+        ))}
       </div>
 
       {loadError && (
@@ -531,10 +543,10 @@ export function CourtCalendar(props: CourtCalendarProps) {
       {/* Phones scroll the page; only wide screens scroll the grid itself. */}
       <div
         ref={scrollRef}
-        className="relative rounded-card border border-border bg-surface md:max-h-120 md:overflow-y-auto"
+        className="relative rounded-card border border-border bg-surface md:max-h-[max(30rem,70vh)] md:overflow-y-auto"
         aria-busy={!cells && !loadError}
       >
-        <div role="grid" aria-label={`${props.courtName} schedule, ${weekLabel}`} className="min-w-0 py-1 md:pt-0">
+        <div role="grid" aria-label={`${props.courtName} schedule, ${weekLabel}`} className="min-w-0 py-1 max-md:grid max-md:grid-cols-3 max-md:gap-x-1.5 max-md:px-2 md:pt-0">
           <div
             ref={headRef}
             role="row"
@@ -555,11 +567,11 @@ export function CourtCalendar(props: CourtCalendarProps) {
             ))}
           </div>
 
-          {dayOver && <p className="px-4 py-3 text-sm text-muted md:hidden">No more hours today. Pick another day.</p>}
+          {dayOver && <p className="col-span-3 px-2 py-3 text-sm text-muted md:hidden">No more hours today. Pick another day.</p>}
 
           {hours.map((hour) => (
             <div key={hour} role="row" data-hour={hour} className={cn(rowClass, isPast(activeDay * 24 + hour) && "max-md:hidden")}>
-              <span role="rowheader" className="flex items-center text-xs font-medium text-muted">
+              <span role="rowheader" className="flex items-center justify-center text-xs font-medium text-muted md:justify-start">
                 {hour12(hour)}
               </span>
               {dates.map((d, dayIdx) => renderCell(dayIdx * 24 + hour, dayIdx !== activeDay && "hidden md:flex"))}
@@ -568,12 +580,12 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
           {spill.length > 0 && (
             <>
-              <p className="px-4 pb-1 pt-3 text-xs font-semibold text-muted md:hidden">
+              <p className="col-span-3 px-2 pb-1 pt-3 text-xs font-semibold text-muted md:hidden">
                 After midnight · {WEEKDAY_SHORT[weekdayOfDateString(dates[activeDay + 1])]} {Number(dates[activeDay + 1].slice(8))}
               </p>
               {spill.map((index) => (
                 <div key={index} role="row" className={cn(rowClass, "md:hidden")}>
-                  <span role="rowheader" className="flex items-center text-xs font-medium text-muted">
+                  <span role="rowheader" className="flex items-center justify-center text-xs font-medium text-muted">
                     {hour12(index % 24)}
                   </span>
                   {renderCell(index, false)}
@@ -646,6 +658,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
                     </Button>
                   )}
                 </div>
+                <p className="mt-1 text-xs text-muted">Pay after you play. The venue has 5 minutes to answer, or it&apos;s confirmed automatically.</p>
               </div>
             )}
           </div>

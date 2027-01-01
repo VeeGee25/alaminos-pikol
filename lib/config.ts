@@ -22,7 +22,7 @@ export const THEME_COLOR = "#1f6b45";
 /** Main navigation, shared by the desktop header and the mobile tab bar. */
 export const MAIN_NAV = [
   { href: "/", label: "Home", icon: "home" },
-  { href: "/search", label: "Search", icon: "search" },
+  { href: "/search", label: "Find a court", icon: "search" },
   { href: "/map", label: "Map", icon: "map" },
   { href: "/open-play", label: "Open Play", icon: "users" },
 ] as const;

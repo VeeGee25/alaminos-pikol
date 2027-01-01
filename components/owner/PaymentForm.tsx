@@ -2,7 +2,10 @@
 
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
+import { keepInput, reachServer } from "@/lib/reach-server";
+import { MarkSaved } from "@/components/owner/UnsavedGuard";
 import { updateVenuePayment } from "@/lib/owner/actions";
+import { formatPhMobile } from "@/lib/validators/profile";
 import { createClient } from "@/lib/supabase/client";
 import { BUCKETS } from "@/lib/storage";
 import { Button } from "@/components/ui/Button";
@@ -22,7 +25,7 @@ export function PaymentForm({
   defaults: { gcash_name: string; gcash_number: string; qr_image_path: string };
   qrUrl: string | null;
 }) {
-  const [result, action] = useActionState<FormState, FormData>(updateVenuePayment, {});
+  const [result, action] = useActionState<FormState, FormData>((prev, fd) => reachServer(() => updateVenuePayment(prev, fd), {}), {});
   const [state, check] = useLiveErrors(venuePaymentSchema, result);
   const [qr, setQr] = useState<{ path: string; url: string | null }>({ path: defaults.qr_image_path, url: qrUrl });
   const v = state.values;
@@ -33,11 +36,12 @@ export function PaymentForm({
   }
 
   return (
-    <form onChange={check} action={action} className="space-y-5" noValidate>
+    <form onChange={check} onReset={keepInput} action={action} className="space-y-5" noValidate>
+      <MarkSaved state={result} />
       <FormMessages state={state} />
       <input type="hidden" name="venue_id" value={venueId} />
       <input type="hidden" name="qr_image_path" value={qr.path} />
-      <p className="text-sm text-muted">
+      <p className="text-pretty text-sm text-muted">
         Players pay you directly by GCash, then upload proof in the app. Only signed-in players see these details.
       </p>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -53,7 +57,7 @@ export function PaymentForm({
           type="tel"
           inputMode="tel"
           placeholder="0917 123 4567"
-          defaultValue={v?.gcash_number ?? defaults.gcash_number}
+          defaultValue={v?.gcash_number ?? formatPhMobile(defaults.gcash_number)}
           errors={state.fieldErrors?.gcash_number}
         />
       </div>

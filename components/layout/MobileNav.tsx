@@ -38,7 +38,8 @@ export function MobileNav() {
                 <ThirdTab visitor={item} />
               </Suspense>
             ) : (
-              <Tab {...item} />
+              // The venue list and venue pages are part of finding a court.
+              <Tab {...item} also={item.href === "/search" ? ["/venues"] : undefined} />
             )}
           </li>
         ))}
