@@ -116,8 +116,10 @@ function buildPhone(w: number, h: number, screen: THREE.Texture, colors: { ball:
   });
   const ball = new THREE.MeshStandardMaterial({ map: holes, color: 0xbdbdbd, roughness: 0.75, envMapIntensity: 0.25 });
   // Depth is what gives the parallax: one well behind the phone, one in front.
-  add(new THREE.SphereGeometry(30, 32, 24), ball, w * 0.52, h * 0.33, -100).rotation.set(0.6, 0.4, 0);
-  add(new THREE.SphereGeometry(20, 32, 24), ball, -w * 0.6, -h * 0.22, 90).rotation.set(-0.4, 1.1, 0.3);
+  // Pulled inwards on narrow screens, where the phone is centred and they would run off the edge.
+  const half = document.documentElement.clientWidth / 2;
+  add(new THREE.SphereGeometry(30, 32, 24), ball, Math.min(w * 0.52, half - 79), h * 0.33, -100).rotation.set(0.6, 0.4, 0);
+  add(new THREE.SphereGeometry(20, 32, 24), ball, -Math.min(w * 0.6, half - 70), -h * 0.22, 90).rotation.set(-0.4, 1.1, 0.3);
 
   return phone;
 }

@@ -58,12 +58,12 @@ export function PhoneMockup() {
 
   return (
     <div ref={root} className="relative mx-auto w-full max-w-[13rem] sm:max-w-[19rem]">
-      {/* Bigger than the phone, so turning never clips it. */}
+      {/* Bigger than the phone, so neither turning nor the balls beside it get clipped. */}
       <canvas
         ref={canvas}
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute -left-[30%] -top-[15%] z-10 h-[130%] w-[160%]",
+          "pointer-events-none absolute -left-1/2 -top-[15%] z-10 h-[130%] w-[200%] sm:-left-[30%] sm:w-[160%]",
           !live && "invisible",
         )}
       />
