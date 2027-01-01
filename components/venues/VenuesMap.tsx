@@ -64,7 +64,10 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
 
   return (
     <div className={cn("grid gap-4", showList && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
-      <div className={cn("relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border", className)} role="region" aria-label="Map of venues" ref={mapRef}>
+      <div className={cn("relative h-[60vh] min-h-80 overflow-hidden rounded-card border border-border", className)} role="region" aria-label="Map of venues" ref={mapRef} tabIndex={-1}>
+        <p role="status" className="sr-only">
+          {tapToUse && active ? "Map is active" : ""}
+        </p>
         {near ? (
           <AllVenuesLeaflet venues={venues} selectedId={selectedId} onSelect={setSelectedId} />
         ) : (
@@ -73,11 +76,15 @@ export function VenuesMap({ venues, showList = true, tapToUse = false, className
         {!active && (
           <button
             type="button"
-            onClick={() => setActive(true)}
+            onClick={() => {
+              setActive(true);
+              // The button goes away: keep the keyboard's place on the map.
+              mapRef.current?.focus({ preventScroll: true });
+            }}
             className="absolute inset-0 z-10 flex items-end justify-center pb-8"
           >
             <span className="inline-flex min-h-11 items-center rounded-xl bg-surface px-5 text-sm font-semibold text-primary shadow-lg">
-              Tap to explore the map
+              Explore the map
             </span>
           </button>
         )}

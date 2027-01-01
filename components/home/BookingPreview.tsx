@@ -23,10 +23,10 @@ const SLOTS: Array<{ time: string; state: CellState; price?: number }> = [
 ];
 
 const cellStyles: Record<CellState, string> = {
-  available: "border-primary bg-surface text-primary",
-  selected: "border-primary bg-primary text-on-primary",
-  pending: "border-transparent bg-pending-soft text-pending",
-  booked: "border-transparent bg-closed-soft text-closed",
+  available: "bg-background text-text",
+  selected: "bg-primary text-on-primary",
+  pending: "bg-pending-soft text-pending",
+  booked: "bg-booked-soft text-booked",
 };
 
 function peso(n: number) {
@@ -67,8 +67,8 @@ export function BookingPreview({ today }: { today: string }) {
             <div
               key={d.day}
               className={cn(
-                "flex flex-col items-center rounded-lg border py-1.5",
-                i === 0 ? "border-primary bg-primary text-on-primary" : "border-border bg-background text-text",
+                "flex flex-col items-center rounded-lg py-1.5",
+                i === 0 ? "bg-primary text-on-primary" : "bg-background text-text",
               )}
             >
               <span className={cn("text-xs", i === 0 ? "text-on-primary" : "text-muted")}>{d.weekday}</span>
@@ -78,14 +78,19 @@ export function BookingPreview({ today }: { today: string }) {
         </div>
 
         <p className="mt-3 text-xs text-muted">
-          6 AM–5 PM ₱200/hr · 5 PM–12 AM ₱300/hr · 12–6 AM ₱250/hr
+          {["6 AM–5 PM ₱200/hr", "5 PM–12 AM ₱300/hr", "12–6 AM ₱250/hr"].map((band, i) => (
+            <span key={band}>
+              {i > 0 && " · "}
+              <span className="whitespace-nowrap">{band}</span>
+            </span>
+          ))}
         </p>
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           {SLOTS.map((s) => (
             <div
               key={s.time}
-              className={cn("flex flex-col items-center rounded-xl border-[1.5px] py-2", cellStyles[s.state])}
+              className={cn("flex flex-col items-center rounded-xl py-2", cellStyles[s.state])}
             >
               <span className="text-sm font-semibold">{s.time}</span>
               <span className="text-xs opacity-90">
@@ -97,16 +102,16 @@ export function BookingPreview({ today }: { today: string }) {
 
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <Swatch className="border-primary bg-surface" /> Available
+            <Swatch className="border-border bg-background" /> Available
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Swatch className="border-primary bg-primary" /> Your pick
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Swatch className="border-transparent bg-pending-soft" /> Pending
+            <Swatch className="border-pending bg-pending-soft" /> Pending (held)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Swatch className="border-transparent bg-closed-soft" /> Booked
+            <Swatch className="border-booked bg-booked-soft" /> Booked
           </span>
         </div>
 
@@ -115,9 +120,7 @@ export function BookingPreview({ today }: { today: string }) {
             <p className="text-xs text-muted">{days[0].weekday} · 1 hour selected</p>
             <p className="text-2xl font-bold">{peso(250)}</p>
           </div>
-          <span className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary">
-            Request booking
-          </span>
+          <p className="text-sm text-muted">Then: Request booking</p>
         </div>
         <p className="mt-3 text-xs text-muted">
           The owner replies within 5 minutes, or your booking is accepted automatically.

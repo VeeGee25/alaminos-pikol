@@ -74,6 +74,9 @@ export function OpenPlaySection() {
             Whether you come with a group or on your own, you can join open spots in upcoming games. Pick a session, pay your
             share to the host, and just show up.
           </p>
+          <p className="mt-5 hidden max-w-xl text-pretty text-base text-on-primary/90 group-has-[[data-empty]]/op:block">
+            Open Play is a booked court that others can join, each paying a share to the host.
+          </p>
           <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-start">
             <LinkButton href="/open-play" variant="accent" size="lg" className="w-full justify-center text-center group-has-[[data-empty]]/op:hidden sm:w-64">
               Browse Open Play

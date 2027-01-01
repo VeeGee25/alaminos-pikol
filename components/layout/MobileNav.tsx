@@ -44,7 +44,8 @@ export function MobileNav() {
           </li>
         ))}
         <li>
-          <Suspense fallback={<Tab {...ACCOUNT} />}>
+          {/* Most first loads are visitors, so the placeholder says "Log in". */}
+          <Suspense fallback={<Tab href="/login" label="Log in" icon="user" />}>
             <AccountTab />
           </Suspense>
         </li>

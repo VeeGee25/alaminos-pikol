@@ -32,6 +32,8 @@ const busyStyles: Partial<Record<CellState, string>> = {
   closed: "border-transparent bg-closed-soft text-closed",
 };
 const offStyle = "border-dashed border-white/30 bg-white/5 text-white/85";
+/** Free hours listed before "More hours". */
+const SHOWN_OPEN = 8;
 
 function Swatch({ className }: { className: string }) {
   return <span className={cn("inline-block h-2.5 w-2.5 rounded-sm border", className)} />;
@@ -40,7 +42,7 @@ function Swatch({ className }: { className: string }) {
 /**
  * A booking card with real courts: pick a venue and court, a day,
  * then a start hour and an end hour to select the whole run (every hour in
- * between must be free, up to 12). "Book now" opens the court's booking page
+ * between must be free, up to 12). "Request booking" opens the court's booking page
  * with those hours picked. Updates live from the court's broadcast topic,
  * and every minute so past hours roll over.
  */
@@ -93,6 +95,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
   const [day, setDay] = useState<string | null>(() => defaultDay(data.initialCells));
   const [selection, setSelection] = useState<Selection | null>(null);
   const [restarted, setRestarted] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   // (Re)load the week for the chosen court: on change, on every live update, and each minute.
   useEffect(() => {
@@ -141,14 +144,23 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
 
   // Roving tab stop over the bookable hours.
   const open = upcoming.filter(({ cell }) => cell.state === "available");
-  const tabStop = open.some(({ index }) => index === focusAt) ? focusAt : (open[0]?.index ?? 0);
+  // From the first free hour to the eighth; the rest waits behind "More hours".
+  const from = open.length ? upcoming.indexOf(open[0]) : 0;
+  const to = open.length ? upcoming.indexOf(open[Math.min(SHOWN_OPEN, open.length) - 1]) + 1 : SHOWN_OPEN;
+  const shown = showAll ? upcoming : upcoming.slice(from, to);
+  const hasMore = upcoming.length > to - from;
+  const states = new Set(shown.map(({ cell }) => cell.state));
+  const notOpen = [...states].some((s) => s !== "available" && !busyStyles[s]);
+  const tabStop = shown.some(({ cell, index }) => cell.state === "available" && index === focusAt) ? focusAt : (open[0]?.index ?? 0);
   const onHourKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const buttons = [...e.currentTarget.parentElement!.querySelectorAll("button")];
-    const at = buttons.indexOf(e.currentTarget);
-    buttons[Math.max(0, Math.min(buttons.length - 1, at + step))].focus();
+    // Move by grid position, passing over hours that can't be picked.
+    const grid = [...e.currentTarget.parentElement!.children] as HTMLElement[];
+    for (let at = grid.indexOf(e.currentTarget) + step; at >= 0 && at < grid.length; at += step) {
+      if (grid[at].tagName === "BUTTON") return grid[at].focus();
+    }
   };
 
   const courtHref = `/venues/${court.venueSlug}/courts/${court.id}`;
@@ -189,6 +201,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
               setCourtId(e.target.value);
               setSelection(null);
               setRestarted(false);
+              setShowAll(false);
             }}
             className="mt-1 border-transparent font-semibold text-text"
           >
@@ -205,7 +218,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
         </div>
       <p className="mt-1.5 text-xs text-white/90">
         <Link href={`/venues/${court.venueSlug}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {court.venueName}
+          View venue
         </Link>
         {" · "}
         {court.isIndoor ? "Indoor" : "Outdoor"}
@@ -231,7 +244,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
               </button>
             </p>
           )}
-          <div role="group" aria-label="Day" className="mt-2 grid grid-cols-7 gap-1">
+          <div role="group" aria-label="Day" className="mt-2 flex gap-1 overflow-x-auto p-0.5">
             {tabs.map((t) => {
               const active = t.day === activeDay;
               return (
@@ -244,9 +257,10 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
                     setDay(t.day);
                     setSelection(null);
                     setRestarted(false);
+                    setShowAll(false);
                   }}
                   className={cn(
-                    "flex min-h-12 flex-col items-center justify-center rounded-lg border py-1.5 transition-colors",
+                    "min-w-11 flex-1 shrink-0 flex min-h-12 flex-col items-center justify-center rounded-lg border py-1.5 transition-colors",
                     active
                       ? "border-accent bg-accent text-on-accent shadow-md shadow-accent/30"
                       : "border-white/15 bg-white/10 text-white hover:border-accent/70 hover:bg-white/15",
@@ -265,7 +279,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
 
           <div role="group" aria-label="Hours" className="mt-3 grid grid-cols-4 gap-1.5">
             {upcoming.length === 0 && <p className="col-span-4 py-4 text-center text-sm text-white/90">No more hours today. Pick another day.</p>}
-            {upcoming.map(({ cell: s, index }) => {
+            {shown.map(({ cell: s, index }) => {
               const label = hour12(s.hour);
               if (s.state !== "available") {
                 return (
@@ -311,28 +325,48 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
             })}
           </div>
 
+          {hasMore && (
+            <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className="mt-2 min-h-11 w-full rounded-lg border border-white/30 text-sm font-semibold hover:bg-white/10">
+              {showAll ? "Fewer hours" : "More hours"}
+            </button>
+          )}
+
           <div aria-hidden="true" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/90">
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-transparent bg-surface" /> Available
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-accent bg-primary" /> Your pick
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-pending bg-pending-soft" /> Pending (held)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-booked bg-booked-soft" /> Booked
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-openplay bg-openplay-soft" /> Open Play
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-closed bg-closed-soft" /> Closed
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Swatch className="border-dashed border-white/30 bg-white/5" /> Not open
-            </span>
+            {states.has("available") && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-transparent bg-surface" /> Available
+              </span>
+            )}
+            {sel && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-accent bg-primary" /> Your pick
+              </span>
+            )}
+            {states.has("pending") && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-pending bg-pending-soft" /> Pending (held)
+              </span>
+            )}
+            {states.has("booked") && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-booked bg-booked-soft" /> Booked
+              </span>
+            )}
+            {states.has("open_play") && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-openplay bg-openplay-soft" /> Open Play
+              </span>
+            )}
+            {states.has("closed") && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-closed bg-closed-soft" /> Closed
+              </span>
+            )}
+            {notOpen && (
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch className="border-dashed border-white/30 bg-white/5" /> Not open
+              </span>
+            )}
           </div>
           {restarted && sel && (
             <p role="status" className="mt-3 rounded-xl bg-surface px-3 py-2 text-sm text-text">
@@ -357,13 +391,13 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
             </>
           ) : (
             <p className="text-balance text-sm text-white">
-              Tap a start time, then an end time
-              <span className="block text-xs text-white/90">Up to {MAX_BOOKING_HOURS} hours in a row</span>
+              Tap an hour
+              <span className="block text-xs text-white/90">Tap a later one to add more, up to {MAX_BOOKING_HOURS}</span>
             </p>
           )}
         </div>
         <LinkButton href={bookHref} variant="accent" className="shrink-0 font-semibold">
-          {sel ? "Book now" : "Full schedule"}
+          {sel ? "Request booking" : "Full schedule"}
         </LinkButton>
       </div>
       <p className="mt-3 text-pretty text-xs text-white/90">

@@ -40,7 +40,9 @@ export function HeroSearch() {
   const [firstHour, setFirstHour] = useState(0);
 
   const limitHours = () => {
-    const next = defaultStart(new Date());
+    const now = new Date();
+    const next = defaultStart(now);
+    if (date.current) date.current.min = manilaDateString(now);
     const first = date.current?.value === next.date ? next.start : 0;
     setFirstHour(first);
     if (start.current && Number(start.current.value) < first) start.current.value = String(first);
@@ -52,19 +54,26 @@ export function HeroSearch() {
     const now = new Date();
     const next = defaultStart(now);
     if (!date.current || !start.current) return;
-    date.current.min = manilaDateString(now);
     // Leave values the browser restored (back button) alone.
     if (!date.current.value) {
       date.current.value = next.date;
       start.current.value = String(next.start);
     }
     limitHours();
+    // A tab left open: drop hours that have passed since.
+    window.addEventListener("focus", limitHours);
+    document.addEventListener("visibilitychange", limitHours);
+    return () => {
+      window.removeEventListener("focus", limitHours);
+      document.removeEventListener("visibilitychange", limitHours);
+    };
   }, []);
 
   return (
     <form
       action="/search"
       method="get"
+      onSubmit={limitHours}
       aria-label="Find a court"
       className="on-light grid grid-cols-2 gap-2 rounded-2xl bg-surface/95 p-2 shadow-xl shadow-black/20 backdrop-blur sm:flex sm:items-stretch"
     >
@@ -79,7 +88,7 @@ export function HeroSearch() {
           className={`${control} relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0`}
         />
       </SearchField>
-      <SearchField id="search-start" label="Time" icon="clock">
+      <SearchField id="search-start" label="Start" icon="clock">
         <select ref={start} id="search-start" name="start" defaultValue="18" className={`${control} cursor-pointer`}>
           {HOURS.map((h) => (
             <option key={h} value={h} disabled={h < firstHour}>

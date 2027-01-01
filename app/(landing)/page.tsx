@@ -5,7 +5,6 @@ import { HowItWorks } from "@/components/home/HowItWorks";
 import { WhySection } from "@/components/home/WhySection";
 import { CourtsShowcase } from "@/components/home/CourtsShowcase";
 import { OpenPlaySection } from "@/components/home/OpenPlaySection";
-import { MapTeaser } from "@/components/home/MapTeaser";
 import { OwnersSection } from "@/components/home/OwnersSection";
 import { FinalCta } from "@/components/home/FinalCta";
 import { ScuffTrail } from "@/components/home/ScuffTrail";
@@ -22,10 +21,9 @@ export default function LandingPage() {
       </Suspense>
       <Hero />
       <WhySection />
-      <CourtsShowcase />
       <HowItWorks />
+      <CourtsShowcase />
       <OpenPlaySection />
-      <MapTeaser />
       <OwnersSection />
       <FinalCta />
     </div>

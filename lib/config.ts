@@ -36,4 +36,3 @@ export const HEADER_NAV = [
 ] as const;
 
 export const TAGLINE = "Pickleball court booking for Alaminos City, Pangasinan.";
-export const COPYRIGHT_YEAR = 2026;

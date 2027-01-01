@@ -23,8 +23,8 @@ export function PhoneMockup() {
   useEffect(() => {
     let cancelled = false;
     let unmount: (() => void) | undefined;
-    // Load three.js only when the section is about to scroll into view (it sits just below the hero,
-    // so a bigger margin would pull it into the initial load).
+    // Load three.js only when the section is about to scroll into view (a bigger margin
+    // could pull it into the initial load).
     const near = new IntersectionObserver(
       async ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -57,7 +57,7 @@ export function PhoneMockup() {
   }, []);
 
   return (
-    <div ref={root} className="relative mx-auto w-full max-w-[17rem] sm:max-w-[19rem]">
+    <div ref={root} className="relative mx-auto w-full max-w-[13rem] sm:max-w-[19rem]">
       {/* Bigger than the phone, so turning never clips it. */}
       <canvas
         ref={canvas}
@@ -79,7 +79,7 @@ export function PhoneMockup() {
                 src={screen}
                 alt="Two hours, 5 PM and 6 PM, picked on a court page in the Alaminos Pikol app"
                 fill
-                sizes="(min-width: 640px) 19rem, 17rem"
+                sizes="(min-width: 640px) 19rem, 13rem"
                 className="object-cover object-top"
               />
               <span aria-hidden="true" className="absolute left-1/2 top-2.5 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />

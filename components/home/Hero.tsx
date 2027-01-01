@@ -6,7 +6,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="on-dark relative flex overflow-hidden bg-[#2b1a14] min-h-[calc(100svh-4rem-3.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-4rem)]"
+      className="on-dark relative flex overflow-hidden bg-[#2b1a14] bg-[url(/images/hero/background-sm.webp)] bg-cover bg-center md:bg-[url(/images/hero/background.webp)] min-h-[calc(100svh-4rem-3.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-4rem)] [[data-next-booking]~&]:min-h-[calc(100svh-4rem-3.5rem-4.875rem-env(safe-area-inset-bottom))] md:[[data-next-booking]~&]:min-h-[calc(100svh-4rem-4.875rem)]"
     >
       {/*
         Scene fills the whole hero behind the copy at every size (the solid
@@ -33,7 +33,7 @@ export function Hero() {
             <span className="block text-accent">one tap away.</span>
           </h1>
           <p className="max-w-md text-pretty text-base text-on-primary [text-shadow:0_1px_3px_rgb(0_0_0/0.5),0_1px_14px_rgb(0_0_0/0.6)] md:text-lg [@media(max-height:760px)]:text-sm">
-            Discover, check availability, and book pickleball courts across Alaminos City — fast, easy, and hassle-free.
+            See open hours and prices, then request your court. Pay after you play, by GCash or cash at the venue.
           </p>
         </div>
 

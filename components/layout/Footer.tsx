@@ -1,5 +1,7 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { APP_NAME, COPYRIGHT_YEAR, TAGLINE } from "@/lib/config";
+import { APP_NAME, TAGLINE } from "@/lib/config";
+import { manilaDateString } from "@/lib/time";
 import { ReportProblemButton } from "@/components/reports/ReportProblemButton";
 import { Container } from "./Container";
 import { LogoMark } from "./Logo";
@@ -14,6 +16,12 @@ const LINKS = [
   { href: "/privacy", label: "Privacy" },
 ];
 
+async function Year() {
+  "use cache";
+  cacheLife("days");
+  return manilaDateString(new Date()).slice(0, 4);
+}
+
 export function Footer() {
   return (
     // Extra bottom padding on phones clears the fixed tab bar.
@@ -27,7 +35,7 @@ export function Footer() {
           </Link>
           <p className="text-sm text-muted">{TAGLINE}</p>
           <p className="text-xs text-muted">
-            © {COPYRIGHT_YEAR} {APP_NAME}
+            © <Year /> {APP_NAME}
           </p>
         </div>
         <nav aria-label="Footer">

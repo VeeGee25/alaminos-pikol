@@ -20,6 +20,17 @@ export function NavLinks() {
             </NavLink>
           </li>
         ))}
+        {/* Owners' way in; too wide for the header below lg. */}
+        <li className="hidden lg:block">
+          <NavLink
+            href="/owner/apply"
+            className="inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium transition-colors"
+            activeClassName="bg-primary-light text-primary"
+            inactiveClassName="text-muted hover:bg-primary-light/60 hover:text-text"
+          >
+            List your court
+          </NavLink>
+        </li>
       </ul>
     </nav>
   );

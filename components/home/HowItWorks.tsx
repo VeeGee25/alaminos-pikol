@@ -6,7 +6,7 @@ import { PhoneMockup } from "./PhoneMockup";
 const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
   { icon: "search", title: "Search a court", body: "Explore available pickleball courts in Alaminos." },
   { icon: "calendarDays", title: "Choose your schedule", body: "Pick a date and time that works for you." },
-  { icon: "check", title: "Book & play", body: "The owner has 5 minutes to answer, or your booking is accepted. You'll need a free account. Each venue sets its own cancellation cutoff." },
+  { icon: "check", title: "Book & play", body: "The owner has 5 minutes to answer, or your booking is accepted. Pay after you play, by GCash or cash at the venue. You'll need a free account. Each venue sets its own cancellation cutoff." },
 ];
 
 export function HowItWorks() {
@@ -14,7 +14,7 @@ export function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-title"
-      className="relative overflow-hidden border-y border-border/70 bg-surface py-12 md:py-24"
+      className="relative overflow-hidden border-y border-border/70 bg-surface py-12 md:py-16"
     >
       {/* The soft green sweep behind the phone. */}
       <svg
@@ -26,7 +26,7 @@ export function HowItWorks() {
         <path d="M0 100C30 94 38 66 58 46S86 24 100 0V100Z" />
       </svg>
       <Reveal>
-      <Container className="relative z-[2] grid items-center gap-14 lg:grid-cols-2 lg:gap-12">
+      <Container className="relative z-[2] grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
         <div className="space-y-8">
           <div>
             <h2

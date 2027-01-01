@@ -10,11 +10,16 @@ import { peso } from "@/lib/schedule";
 export async function NextBooking() {
   const session = await getSessionProfile();
   if (!session) return null;
-  const [toPay, upcoming] = await Promise.all([getBookingsToPay(session.userId), getMyBookings(session.userId, "upcoming")]);
+  // The banner is a shortcut: if the lookup fails, the home page still loads without it.
+  const found = await Promise.all([getBookingsToPay(session.userId), getMyBookings(session.userId, "upcoming")]).catch(() => null);
+  if (!found) return null;
+  const [toPay, upcoming] = found;
   const booking = toPay[0] ?? upcoming[0];
   if (!booking) return null;
   return (
-    <Container className="relative z-[2] pt-3">
+    // The hero below shortens by this banner's height (see Hero).
+    <div data-next-booking className="relative z-[2] pt-3">
+    <Container>
       <Link
         href={`/bookings/${booking.id}`}
         className="flex min-h-14 items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 hover:border-primary"
@@ -31,5 +36,6 @@ export async function NextBooking() {
         <Icon name="arrowRight" className="h-5 w-5 shrink-0 text-muted" />
       </Link>
     </Container>
+    </div>
   );
 }

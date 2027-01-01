@@ -1,6 +1,6 @@
 import { io } from "next/cache";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
@@ -10,18 +10,30 @@ import { BookingPreview } from "./BookingPreview";
 import { LiveBookingPreview } from "./LiveBookingPreview";
 
 const REASONS = [
-  "All pickleball courts in one place",
-  "Real-time schedules and availability",
-  "Quick and hassle-free booking",
-  "Support for local court owners",
+  "Live hours for each listed court",
+  "The price shown before you request",
+  "Your hours held while the owner answers",
+  "No online payment: GCash or cash after you play",
 ];
 
-/** A real court's week when a venue is live; otherwise the illustration. */
-async function BookingCard() {
+/** Shared by the heading and the card, so one request loads the courts once. */
+const loadCourts = cache(async () => {
   // Availability depends on the current time: render at request time.
   await io();
   const now = new Date();
-  const featured = await getFeaturedCourts(now);
+  return { now, featured: await getFeaturedCourts(now) };
+});
+
+/** Only promises bookable hours when there is a live court to show. */
+async function Title() {
+  const { featured } = await loadCourts();
+  if (featured === null) return "How a booking looks";
+  return featured === "error" ? "Open hours this week" : "Open hours this week, bookable now";
+}
+
+/** A real court's week when a venue is live; otherwise the illustration. */
+async function BookingCard() {
+  const { now, featured } = await loadCourts();
   if (featured === "error") {
     return (
       <p className="rounded-card border border-dashed border-white/30 p-8 text-center">
@@ -66,10 +78,13 @@ export function WhySection() {
               id="why-title"
               className="max-w-lg text-balance text-4xl font-extrabold tracking-tight md:text-5xl"
             >
-              Free hours this week, bookable now
+              <Suspense fallback="Open hours this week">
+                <Title />
+              </Suspense>
             </h2>
           </div>
-          <ul className="order-last space-y-3">
+          <div className="order-last space-y-3">
+          <ul className="space-y-3">
             {REASONS.map((reason) => (
               <li
                 key={reason}
@@ -83,6 +98,11 @@ export function WhySection() {
               </li>
             ))}
           </ul>
+          {/* The header carries this link on wide screens. */}
+          <Link href="#owners" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4 lg:hidden">
+            Own a court? List it for free
+          </Link>
+          </div>
         </div>
         <div className="lg:order-1">
           <Suspense
