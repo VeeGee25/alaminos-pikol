@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel, spotsLabel, viewerAction, choiceDates,
-  suggestedTitle,
-} from "./display";
+import { canHostOpenPlay, openPlaySessionState, pricePerPersonLabel, spotsLabel, viewerAction, choiceDates } from "./display";
 
 const now = new Date("2027-01-04T02:00:00Z");
 const later = "2027-01-05T10:00:00Z";
@@ -78,11 +76,3 @@ describe("choiceDates", () => {
   });
 });
 
-
-describe("suggestedTitle", () => {
-  it("names the Manila weekday and part of day", () => {
-    expect(suggestedTitle("2027-01-06T10:00:00Z")).toBe("Wednesday evening game");
-    expect(suggestedTitle("2027-01-05T23:00:00Z")).toBe("Wednesday morning game");
-    expect(suggestedTitle("2027-01-06T05:00:00Z")).toBe("Wednesday afternoon game");
-  });
-});

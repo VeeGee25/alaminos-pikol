@@ -33,7 +33,6 @@ export function ShareBookingButton({
       // Closing the share sheet isn't a failure.
       if (e instanceof Error && e.name === "AbortError") return;
       setNote("Couldn't share");
-      setTimeout(() => setNote(null), 4000);
     }
   }
 

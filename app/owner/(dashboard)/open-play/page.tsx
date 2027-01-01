@@ -20,14 +20,13 @@ import { EditorSection } from "@/components/owner/EditorSection";
 export const metadata: Metadata = { title: "Open Play" };
 
 function SessionItem({ s, taken, ownerId, now }: { s: OwnerSession; taken: number; ownerId: string; now: Date }) {
-  const stored = openPlaySessionState(s.status, s.booking.starts_at, s.booking.ends_at, now);
-  const state = s.closed_at && (stored === "open" || stored === "full") ? "closed" : stored;
+  const state = openPlaySessionState(s.status, s.booking.starts_at, s.booking.ends_at, now);
   return (
     <li className="space-y-3 rounded-card border border-border bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold">
-            <Link href={`/open-play/${s.id}`} className="inline-flex min-h-11 items-center hover:underline">
+            <Link href={`/open-play/${s.id}`} className="hover:underline">
               {s.title}
             </Link>
           </p>
@@ -41,7 +40,7 @@ function SessionItem({ s, taken, ownerId, now }: { s: OwnerSession; taken: numbe
           <OpenPlayStateBadge state={state} />
         </div>
       </div>
-      {(state === "open" || state === "full") && (
+      {state !== "cancelled" && (
         <div className="space-y-1 text-sm">
           <SpotsMeter taken={taken} max={s.max_players} />
           <p>
@@ -49,14 +48,6 @@ function SessionItem({ s, taken, ownerId, now }: { s: OwnerSession; taken: numbe
             <span className="text-muted"> · {pricePerPersonLabel(s.price_per_person)}</span>
           </p>
         </div>
-      )}
-      {(state === "closed" || state === "started" || state === "completed") && (
-        <p className="text-sm">
-          <span className="font-medium">
-            {taken} {state === "completed" ? "played" : state === "started" ? "playing" : "going"}
-          </span>
-          <span className="text-muted"> · {pricePerPersonLabel(s.price_per_person)}</span>
-        </p>
       )}
       <div className="flex flex-wrap gap-4 text-sm">
         <Link href={`/open-play/${s.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
@@ -74,14 +65,12 @@ async function OpenPlayContent() {
   const { userId } = await requireRole("owner", "/owner/open-play");
   await io();
   const now = new Date();
-  const [venues, notEnded, past] = await Promise.all([
+  const [venues, upcoming, past] = await Promise.all([
     getOwnerVenueCourts(userId),
     getOwnerSessions(userId, "upcoming"),
     getOwnerSessions(userId, "past"),
   ]);
-  const upcoming = notEnded.filter((s) => s.status !== "cancelled");
-  const over = [...notEnded.filter((s) => s.status === "cancelled"), ...past];
-  const counts = await getTakenCounts([...upcoming, ...over.slice(0, 20)].map((s) => s.id));
+  const counts = await getTakenCounts([...upcoming, ...past.slice(0, 20)].map((s) => s.id));
   const activeCourts = venues.flatMap((v) =>
     v.courts.filter((c) => c.is_active).map((c) => ({ id: c.id, label: venues.length > 1 ? `${v.name} · ${c.name}` : c.name })),
   );
@@ -129,11 +118,11 @@ async function OpenPlayContent() {
         </div>
       </details>
 
-      {over.length > 0 && (
+      {past.length > 0 && (
         <details className="space-y-3">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-semibold">Past and cancelled ({over.length})</summary>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-semibold">Past ({past.length})</summary>
           <ul className="space-y-3">
-            {over.slice(0, 20).map((s) => (
+            {past.slice(0, 20).map((s) => (
               <SessionItem key={s.id} s={s} taken={counts[s.id] ?? 0} ownerId={userId} now={now} />
             ))}
           </ul>
