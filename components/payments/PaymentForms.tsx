@@ -6,7 +6,6 @@ import { confirmPayment, rejectPayment, setNoShow, submitPaymentProof, unmarkPay
 import { BUCKETS } from "@/lib/storage";
 import { FileUpload } from "@/components/owner/FileUpload";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { FormMessages } from "@/components/ui/FormMessages";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -25,7 +24,7 @@ function useFocusSwap(open: boolean, question: RefObject<HTMLElement | null>, tr
   }, [open, question, trigger]);
 }
 
-/** Player: upload a GCash screenshot, enter the reference, send. */
+/** Player: upload a GCash screenshot and send it. */
 export function PaymentProofForm({ bookingId }: { bookingId: string }) {
   const [result, action] = useActionState<FormState, FormData>(
     (prev, fd) => reachServer(() => submitPaymentProof(prev, fd), prev),
@@ -61,18 +60,6 @@ export function PaymentProofForm({ bookingId }: { bookingId: string }) {
         />
         <FormError message={state.fieldErrors?.proof_path?.[0]} />
       </div>
-
-      <Field
-        id={`reference-${bookingId}`}
-        name="reference"
-        label="Reference number"
-        hint="From your GCash receipt, e.g. 1009 876 543210."
-        autoComplete="off"
-        inputMode="numeric"
-        maxLength={100}
-        defaultValue={state.values?.reference}
-        errors={state.fieldErrors?.reference}
-      />
 
       <SubmitButton pendingText="Sending…" disabled={!path}>
         Send payment proof
@@ -301,7 +288,7 @@ export function ReplaceProof({ bookingId }: { bookingId: string }) {
   return (
     <div className="space-y-3 border-t border-border pt-3">
       <p ref={question} tabIndex={-1} className="font-medium">
-        The new screenshot and reference replace the ones you sent.
+        The new screenshot replaces the one you sent.
       </p>
       <PaymentProofForm bookingId={bookingId} />
       <Button variant="ghost" onClick={() => setOpen(false)}>

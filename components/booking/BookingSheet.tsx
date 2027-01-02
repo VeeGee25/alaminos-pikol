@@ -47,7 +47,7 @@ interface Quote {
 }
 
 const PAYMENT_HELP: Record<PaymentMethod, string> = {
-  gcash_qr: "After your game, send the amount to the venue's GCash and upload a screenshot with the reference number.",
+  gcash_qr: "After your game, send the amount to the venue's GCash and upload a screenshot of the receipt.",
   pay_at_venue: "Pay the venue in cash after your game.",
 };
 

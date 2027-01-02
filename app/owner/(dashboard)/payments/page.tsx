@@ -80,7 +80,7 @@ async function PaymentsContent({ searchParams }: PageProps<"/owner/payments">) {
       <Form action="/owner/payments" scroll={false} role="search" className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="tab" value={tab.id} />
         <div className="min-w-48 flex-1">
-          <Label htmlFor="payment-search">Player name or reference</Label>
+          <Label htmlFor="payment-search">Player name</Label>
           <Input key={q} id="payment-search" type="search" name="q" defaultValue={q} />
         </div>
         {venues.length > 1 && (

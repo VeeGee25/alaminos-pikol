@@ -47,7 +47,6 @@ async function leftBehind(
 export async function submitPaymentProof(_prev: FormState, fd: FormData): Promise<FormState> {
   const values = {
     id: String(fd.get("id") ?? ""),
-    reference: String(fd.get("reference") ?? ""),
     proof_path: String(fd.get("proof_path") ?? ""),
   };
   const session = await getSessionProfile();
@@ -64,7 +63,8 @@ export async function submitPaymentProof(_prev: FormState, fd: FormData): Promis
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_payment_proof", {
     p_booking_id: parsed.data.id,
-    p_reference: parsed.data.reference,
+    // No longer collected. The database function keeps the argument and ignores it.
+    p_reference: "",
     p_proof_path: parsed.data.proof_path,
   });
   if (error) {

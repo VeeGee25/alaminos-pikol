@@ -189,7 +189,7 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
               Send <span className="font-semibold">{amount}</span> to the venue&apos;s GCash below.
             </li>
             <li>Take a screenshot of the receipt.</li>
-            <li>Upload it with the reference number.</li>
+            <li>Upload the screenshot below.</li>
           </ol>
           {venue.gcash_number || qrUrl ? (
             <div className="flex flex-wrap items-start gap-4 rounded-xl bg-primary-light/50 p-4">
@@ -353,7 +353,7 @@ export async function OwnerPaymentPanel({
               <p className="text-muted">
                 {booking.payment_reference
                   ? `Check that ${amount} reached your GCash with this reference, then confirm.`
-                  : `No reference number was given. Check that ${amount} reached your GCash, then confirm.`}
+                  : `Check that ${amount} reached your GCash, then confirm.`}
               </p>
             )}
           </div>

@@ -75,7 +75,7 @@ export default function TermsPage() {
       <Section title="Payments">
         <ul className="list-disc space-y-2 pl-5">
           <li>You pay after you play, directly to the venue, by GCash or in cash.</li>
-          <li>For GCash, send the correct reference number and a genuine receipt. The venue confirms the payment.</li>
+          <li>For GCash, send a genuine screenshot of your receipt. The venue confirms the payment.</li>
           <li>
             We do not receive, hold or refund your money. Settle payment disputes and refunds with the venue. You can
             report a problem to us and we will help where we can.

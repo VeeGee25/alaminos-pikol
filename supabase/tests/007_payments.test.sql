@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(41);
+select plan(40);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -84,8 +84,6 @@ set local role authenticated;
 select pg_temp.act_as('a7000000-0000-0000-0000-000000000003');
 select throws_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select c from ids), '1234567890123', (select c from ids)::text || '/proof.png'),
   'P0001', 'You can send payment once your booking starts.', 'proof can''t be sent before the booking starts');
-select throws_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), 'x', (select a from ids)::text || '/proof.png'),
-  'P0001', null, 'a reference number is required');
 select throws_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), '1234567890123', (select a from ids)::text || '/missing.png'),
   'P0001', 'Upload a screenshot of your payment.', 'the screenshot must exist');
 select throws_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), '1234567890123', (select c from ids)::text || '/proof.png'),
@@ -101,12 +99,12 @@ select pg_temp.act_as('a7000000-0000-0000-0000-000000000003');
 select lives_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), ' 1234 5678 90123 ', (select a from ids)::text || '/proof.png'),
   'the player sends proof after the booking starts');
 select is((pg_temp.pay((select a from ids))).payment_status, 'proof_submitted'::public.payment_status, 'the payment is waiting for review');
-select is((pg_temp.pay((select a from ids))).payment_reference, '1234 5678 90123', 'the reference is stored trimmed');
-select ok((pg_temp.last('a7000000-0000-0000-0000-000000000001', 'payment_proof_submitted')).body like 'Player P1 sent ₱500 by GCash%Reference: 1234 5678 90123.%',
-  'the owner is notified with the amount and reference');
+select is((pg_temp.pay((select a from ids))).payment_reference, null, 'no reference is stored');
+select ok((pg_temp.last('a7000000-0000-0000-0000-000000000001', 'payment_proof_submitted')).body like 'Player P1 sent ₱500 by GCash%Check it and confirm.',
+  'the owner is notified with the amount');
 select lives_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), '1234567890123', (select a from ids)::text || '/proof.png'),
   'proof can be replaced until the venue confirms it');
-select ok(pg_temp.replaced('a7000000-0000-0000-0000-000000000001') like '%Reference: 1234567890123.%',
+select ok(pg_temp.replaced('a7000000-0000-0000-0000-000000000001') like '%new GCash screenshot%',
   'the owner is told about the new proof');
 
 -- ---------------------------------------------------------------- owner review

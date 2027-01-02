@@ -72,12 +72,6 @@ export const ownerHostSchema = z.object({
 
 export const proofSchema = z.object({
   id: z.guid(),
-  reference: z
-    .string()
-    .trim()
-    .min(4, "Enter the reference number from your GCash receipt.")
-    .max(100, "That reference number is too long.")
-    .regex(/^[A-Za-z0-9][A-Za-z0-9 -]*$/, "Use only the letters and numbers of the reference."),
   proof_path: z.string().min(1, "Upload a screenshot of your payment.").max(300),
 });
 

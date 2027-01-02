@@ -48,7 +48,7 @@ export default function PrivacyPage() {
             replies.
           </li>
           <li>
-            <strong>Payments:</strong> the payment method, reference number and receipt image you submit. Payments are
+            <strong>Payments:</strong> the payment method and receipt image you submit. Payments are
             made directly to the venue; we do not process or store card or e-wallet credentials.
           </li>
           <li>
