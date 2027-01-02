@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/layout/Icon";
-import { createClient } from "@/lib/supabase/client";
+import type { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { notificationAction, type NotificationType } from "@/lib/notifications/display";
 import { buttonClasses } from "@/components/ui/Button";
@@ -47,53 +47,68 @@ export function NotificationBell({ userId, initialCount }: Props) {
   }
 
   useEffect(() => {
-    const supabase = createClient();
     let cancelled = false;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let disconnect: (() => void) | undefined;
 
-    const recount = async () => {
-      const { count: n } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .is("read_at", null);
-      if (!cancelled && typeof n === "number") setCount(n);
+    // The Supabase client is large and this bell is in the site header, so it is
+    // imported here: signed-out visitors never download it.
+    const connect = (supabase: ReturnType<typeof createClient>) => {
+      let channel: ReturnType<typeof supabase.channel> | null = null;
+      disconnect = () => {
+        if (channel) supabase.removeChannel(channel);
+      };
+
+      const recount = async () => {
+        const { count: n } = await supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .is("read_at", null);
+        if (!cancelled && typeof n === "number") setCount(n);
+      };
+
+      supabase.auth.getSession().then(({ data }) => {
+        if (cancelled || !data.session) return;
+        supabase.realtime.setAuth(data.session.access_token);
+        channel = supabase
+          .channel(`notifications-${userId}`)
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+            (payload) => {
+              void recount();
+              if (payload.eventType !== "INSERT") return;
+              const row = payload.new as { id: string; title: string; body: string; type: NotificationType };
+              if (window.location.pathname.endsWith("/notifications")) {
+                router.refresh();
+                return;
+              }
+              // Owner pages have their own request bar and sound.
+              if (row.type === "booking_request" && /^\/owner(\/|$)/.test(window.location.pathname)) return;
+              const cta = notificationAction(row.type);
+              setToast((prev) => ({
+                id: row.id,
+                title: row.title,
+                body: cta ? row.body : null,
+                cta,
+                more: prev ? prev.more + 1 : 0,
+              }));
+            },
+          )
+          .subscribe();
+      });
     };
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (cancelled || !data.session) return;
-      supabase.realtime.setAuth(data.session.access_token);
-      channel = supabase
-        .channel(`notifications-${userId}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-          (payload) => {
-            void recount();
-            if (payload.eventType !== "INSERT") return;
-            const row = payload.new as { id: string; title: string; body: string; type: NotificationType };
-            if (window.location.pathname.endsWith("/notifications")) {
-              router.refresh();
-              return;
-            }
-            // Owner pages have their own request bar and sound.
-            if (row.type === "booking_request" && /^\/owner(\/|$)/.test(window.location.pathname)) return;
-            const cta = notificationAction(row.type);
-            setToast((prev) => ({
-              id: row.id,
-              title: row.title,
-              body: cta ? row.body : null,
-              cta,
-              more: prev ? prev.more + 1 : 0,
-            }));
-          },
-        )
-        .subscribe();
-    });
+    void import("@/lib/supabase/client")
+      .then((m) => {
+        if (!cancelled) connect(m.createClient());
+      })
+      // Offline or a stale deploy: the count from the server stays.
+      .catch(() => undefined);
 
     return () => {
       cancelled = true;
-      if (channel) supabase.removeChannel(channel);
+      disconnect?.();
     };
   }, [userId, router]);
 

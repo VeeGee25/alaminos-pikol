@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Reveal } from "./Reveal";
@@ -30,15 +31,13 @@ function FeaturedCard({ venue: v, wide }: { venue: VenueSummary; wide: boolean }
       {v.cover_path ? (
         <div className={`relative overflow-hidden bg-primary-light ${PHOTO}`}>
             {/* A blurred copy fills the frame, so logos are never cropped. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-            <img src={venuePhotoUrl(v.cover_path)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover blur-lg" />
-            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-            <img
+            <Image src={venuePhotoUrl(v.cover_path)} alt="" fill sizes="64px" className="scale-110 object-cover blur-lg" />
+            <Image
               src={venuePhotoUrl(v.cover_path)}
               alt=""
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+              fill
+              sizes={wide ? "(min-width: 1024px) 36rem, 32rem" : "(min-width: 1024px) 22rem, (min-width: 640px) 50vw, 100vw"}
+              className="object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
             />
         </div>
       ) : (

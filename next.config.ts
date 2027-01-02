@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
+// Venue photos are uploaded at full size; next/image serves them resized, as WebP.
+const storage = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: storage ? [new URL("/storage/v1/object/public/venue-photos/**", storage)] : [],
+    // The local Supabase stack is on a private address.
+    dangerouslyAllowLocalIP: storage?.hostname === "127.0.0.1" || storage?.hostname === "localhost",
+    // Every upload gets a new file name, so a resized copy never goes stale.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
+  },
   /* config options here */
   // Dev only: let phones on the local network load dev JS (hydration) via this PC's LAN IP.
   allowedDevOrigins: ["192.168.100.234"],

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
@@ -191,10 +192,8 @@ async function VenueDetail({ params, searchParams }: PageProps<"/venues/[slug]">
       {cover && (
         <div className="relative aspect-[4/1] overflow-hidden rounded-card bg-primary-light md:aspect-auto md:h-48">
           {/* The whole picture always shows (venues often upload logos); a blurred copy fills the frame. */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-          <img src={venuePhotoUrl(cover.path)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-          <img src={venuePhotoUrl(cover.path)} alt={venue.name} className="absolute inset-0 h-full w-full object-contain" fetchPriority="high" />
+          <Image src={venuePhotoUrl(cover.path)} alt="" fill sizes="64px" className="scale-110 object-cover opacity-50 blur-2xl" />
+          <Image src={venuePhotoUrl(cover.path)} alt={venue.name} fill sizes="(min-width: 1280px) 80rem, 100vw" loading="eager" fetchPriority="high" className="object-contain" />
           <PhotoViewer venueName={venue.name} photos={photos.map((ph) => ({ id: ph.id, url: venuePhotoUrl(ph.path) }))} />
         </div>
       )}

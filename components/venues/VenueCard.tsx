@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/layout/Icon";
 import { RatingSummary } from "@/components/reviews/ReviewBits";
@@ -23,15 +24,13 @@ export function VenueCard({ venue: v, headingLevel = "h3" }: { venue: VenueSumma
         {v.cover_path ? (
           <>
             {/* The whole picture shows (venues often upload logos); a blurred copy fills the frame. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-            <img src={venuePhotoUrl(v.cover_path)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
-            {/* eslint-disable-next-line @next/next/no-img-element -- static or storage-hosted venue photo */}
-            <img
+            <Image src={venuePhotoUrl(v.cover_path)} alt="" fill sizes="64px" className="scale-110 object-cover opacity-50 blur-2xl" />
+            <Image
               src={venuePhotoUrl(v.cover_path)}
               alt=""
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+              fill
+              sizes="(min-width: 1024px) 22rem, (min-width: 640px) 50vw, 100vw"
+              className="object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
             />
           </>
         ) : (

@@ -62,9 +62,11 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v));
  * Fills its (positioned) parent; purely decorative.
  *
  * At rest every layer sits at its original place in the source photo; motion
- * is only ever a translate offset on top of that. Transforms are written
- * straight to the DOM from one requestAnimationFrame loop (no React state per
- * frame), and the loop only runs while the scene is on screen.
+ * is only ever a translate offset on top of that. With a pointer, transforms are
+ * written straight to the DOM from one requestAnimationFrame loop (no React
+ * state per frame). On touch devices the glide is worked out once and handed to
+ * the browser as keyframes, so it costs the main thread nothing while it plays.
+ * Either way it only runs while the scene is on screen.
  */
 export function ParallaxScene({ className }: { className?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -102,28 +104,19 @@ export function ParallaxScene({ className }: { className?: string }) {
     let onScreen = true;
     let rafId = 0;
     let lastFrame = 0;
-    let autoStart = -1;
     let firstFrame = -1;
+    let glide: Animation[] = [];
 
     const intensity = () => (desktop.matches ? 1 : tablet.matches ? 0.6 : 0.4);
 
-    const frame = (now: number) => {
-      rafId = requestAnimationFrame(frame);
-      const touchOnly = !finePointer.matches;
-      if (firstFrame < 0) firstFrame = now;
+    /**
+     * Moves the camera on by one frame and returns each layer's transform.
+     * `now` is the clock for the sway; `age` is the time since the scene began.
+     */
+    const step = (now: number, dt: number, age: number, s: number) => {
       // 1 while the scene glides on its own, easing to 0 over the last two seconds.
-      const settle = Math.max(0, Math.min(1, (SETTLE_MS - (now - firstFrame)) / 2000));
-      if (touchOnly) {
-        // No pointer to follow: drive the target along the auto path instead.
-        if (autoStart < 0) autoStart = now;
-        const a = autoPoint(now - autoStart);
-        target.x = a.x * settle;
-        target.y = a.y * settle;
-      }
-
+      const settle = Math.max(0, Math.min(1, (SETTLE_MS - age) / 2000));
       // Frame-rate independent easing: `ease(speed)` is the per-frame factor at this dt.
-      const dt = lastFrame ? Math.min(now - lastFrame, 100) : 16.67;
-      lastFrame = now;
       const ease = (speed: number) => 1 - Math.pow(1 - speed, dt / 16.67);
 
       // Idle sway of the whole camera: slow, incommensurate sines so it never
@@ -135,8 +128,7 @@ export function ParallaxScene({ className }: { className?: string }) {
         target.x + (Math.sin((t * 2 * Math.PI) / 17) * 0.8 + Math.sin((t * 2 * Math.PI) / 7.3) * 0.2) * idleAmp;
       const camY = target.y + Math.sin((t * 2 * Math.PI) / 13) * idleAmp;
 
-      const s = touchOnly ? AUTO_INTENSITY : intensity();
-      layers.forEach(({ layer, el }, i) => {
+      return layers.map(({ layer }, i) => {
         const p = lagged[i];
         const k = ease(layer.speed);
         p.x += (camX - p.x) * k;
@@ -148,12 +140,50 @@ export function ParallaxScene({ className }: { className?: string }) {
           x += Math.sin(phase) * layer.drift.x * idleWeight * settle;
           y += Math.sin(phase * 0.7 + 1) * layer.drift.y * idleWeight * settle;
         }
-        el.style.transform = `translate3d(${(x * s).toFixed(2)}px, ${(y * s).toFixed(2)}px, 0)`;
+        return `translate3d(${(x * s).toFixed(2)}px, ${(y * s).toFixed(2)}px, 0)`;
       });
     };
 
+    const frame = (now: number) => {
+      rafId = requestAnimationFrame(frame);
+      if (firstFrame < 0) firstFrame = now;
+      const dt = lastFrame ? Math.min(now - lastFrame, 100) : 16.67;
+      lastFrame = now;
+      step(now, dt, now - firstFrame, intensity()).forEach((transform, i) => {
+        layers[i].el.style.transform = transform;
+      });
+    };
+
+    /** Touch devices: no pointer to follow, so the whole glide is known in advance. */
+    const buildGlide = () => {
+      const DT = 1000 / 60;
+      const frames = Math.round(SETTLE_MS / DT);
+      const keyframes: Keyframe[][] = layers.map(() => []);
+      for (let n = 0; n <= frames; n++) {
+        const age = n * DT;
+        const settle = Math.max(0, Math.min(1, (SETTLE_MS - age) / 2000));
+        const a = autoPoint(age);
+        target.x = a.x * settle;
+        target.y = a.y * settle;
+        const transforms = step(age, DT, age, AUTO_INTENSITY);
+        // Every sixth frame is plenty: the motion is slow and smooth.
+        if (n % 6 === 0 || n === frames) {
+          transforms.forEach((transform, i) => keyframes[i].push({ transform, offset: n / frames }));
+        }
+      }
+      return layers.map(({ el }, i) => el.animate(keyframes[i], { duration: SETTLE_MS, fill: "forwards" }));
+    };
+
     const start = () => {
-      if (rafId || reducedMotion.matches || !onScreen || document.hidden) return;
+      if (reducedMotion.matches || !onScreen || document.hidden) return;
+      if (!finePointer.matches) {
+        if (glide.length === 0) glide = buildGlide();
+        // Calling play() on a finished animation would start it over.
+        else for (const animation of glide) if (animation.playState === "paused") animation.play();
+        root.dataset.animating = "true";
+        return;
+      }
+      if (rafId) return;
       root.dataset.animating = "true";
       lastFrame = 0;
       rafId = requestAnimationFrame(frame);
@@ -161,12 +191,14 @@ export function ParallaxScene({ className }: { className?: string }) {
     const stop = () => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
+      for (const animation of glide) if (animation.playState === "running") animation.pause();
       delete root.dataset.animating;
     };
     const resetToRest = () => {
       target.x = target.y = 0;
       for (const p of lagged) p.x = p.y = 0;
-      autoStart = -1;
+      for (const animation of glide) animation.cancel();
+      glide = [];
       for (const { el } of layers) el.style.transform = "";
     };
 
@@ -212,6 +244,7 @@ export function ParallaxScene({ className }: { className?: string }) {
 
     return () => {
       stop();
+      for (const animation of glide) animation.cancel();
       window.clearTimeout(revealTimer);
       observer.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
