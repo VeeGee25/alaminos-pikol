@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { VenuesMap } from "@/components/venues/VenuesMap";
+import { getHomeVenues } from "@/lib/home/queries";
 import { getMapVenues } from "@/lib/venues/map";
 
 /** The venues on a map, under their cards. Nothing when none has a pin. */
 export async function MapTeaser() {
-  const venues = await getMapVenues().catch(() => null);
+  const venues = await getMapVenues(getHomeVenues).catch(() => null);
   if (!venues) return <p className="text-muted">We couldn&apos;t load the map. Refresh to try again.</p>;
   if (venues.length === 0) return null;
   return (

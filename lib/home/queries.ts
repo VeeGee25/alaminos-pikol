@@ -1,9 +1,12 @@
 import "server-only";
 
+import { cacheLife } from "next/cache";
 import { toCells, type WeekCell, type WeekRow } from "@/lib/bookings/week";
 import { getVenueRatings } from "@/lib/reviews/queries";
 import { createPublicClient } from "@/lib/supabase/public";
 import { manilaDateString } from "@/lib/time";
+import { listOpenPlay } from "@/lib/open-play/queries";
+import { getVenueSummaries } from "@/lib/venues/queries";
 
 export interface CourtOption {
   id: string;
@@ -64,4 +67,32 @@ export async function getFeaturedCourts(now: Date): Promise<FeaturedCourts | nul
   } catch {
     return "error";
   }
+}
+
+/*
+ * The home page shows the same public data to everyone, so it is cached and
+ * built into the page: visitors don't wait on the database. "minutes" refreshes
+ * it in the background about once a minute, so a change can take a moment to
+ * show. Failures throw, so they are never cached.
+ */
+
+export async function getHomeCourts(): Promise<{ now: Date; featured: FeaturedCourts | null }> {
+  "use cache";
+  cacheLife("minutes");
+  const now = new Date();
+  const featured = await getFeaturedCourts(now);
+  if (featured === "error") throw new Error("Could not load the home page courts");
+  return { now, featured };
+}
+
+export async function getHomeVenues() {
+  "use cache";
+  cacheLife("minutes");
+  return getVenueSummaries();
+}
+
+export async function getHomeSessions() {
+  "use cache";
+  cacheLife("minutes");
+  return listOpenPlay({}, { anonymous: true, limit: 1 });
 }

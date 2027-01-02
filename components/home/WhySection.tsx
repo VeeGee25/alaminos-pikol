@@ -1,10 +1,9 @@
-import { io } from "next/cache";
 import Link from "next/link";
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/layout/Icon";
-import { getFeaturedCourts } from "@/lib/home/queries";
+import { getHomeCourts } from "@/lib/home/queries";
 import { manilaDateString } from "@/lib/time";
 import { BookingPreview } from "./BookingPreview";
 import { LiveBookingPreview } from "./LiveBookingPreview";
@@ -16,13 +15,8 @@ const REASONS = [
   "No online payment: GCash or cash after you play",
 ];
 
-/** Shared by the heading and the card, so one request loads the courts once. */
-const loadCourts = cache(async () => {
-  // Availability depends on the current time: render at request time.
-  await io();
-  const now = new Date();
-  return { now, featured: await getFeaturedCourts(now) };
-});
+/** The courts for the heading and the card. The card refreshes the hours itself once in view. */
+const loadCourts = () => getHomeCourts().catch(() => ({ now: new Date(0), featured: "error" as const }));
 
 /** Only promises bookable hours when there is a live court to show. */
 async function Title() {

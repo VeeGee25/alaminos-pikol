@@ -7,7 +7,8 @@ import { Icon } from "@/components/layout/Icon";
 import { formatRating } from "@/lib/reviews/display";
 import { peso } from "@/lib/schedule";
 import { venuePhotoUrl } from "@/lib/storage";
-import { getVenueSummaries, type VenueSummary } from "@/lib/venues/queries";
+import { getHomeVenues } from "@/lib/home/queries";
+import type { VenueSummary } from "@/lib/venues/queries";
 import { LinkButton } from "@/components/ui/Button";
 import { MapTeaser } from "./MapTeaser";
 import { SectionHeading } from "./SectionHeading";
@@ -84,7 +85,7 @@ function FeaturedCard({ venue: v, wide }: { venue: VenueSummary; wide: boolean }
 
 async function FeaturedVenues() {
   // All venues, so the best-rated are picked from the whole list rather than the first few by name.
-  const all = await getVenueSummaries().catch(() => null);
+  const all = await getHomeVenues().catch(() => null);
   if (!all) {
     return <p className="rounded-card border border-dashed border-border p-8 text-center text-muted">We couldn&apos;t load the courts. Refresh to try again.</p>;
   }

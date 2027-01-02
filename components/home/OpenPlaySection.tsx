@@ -1,4 +1,3 @@
-import { io } from "next/cache";
 import { Suspense } from "react";
 import { Reveal } from "./Reveal";
 import { Container } from "@/components/layout/Container";
@@ -6,13 +5,12 @@ import { Icon } from "@/components/layout/Icon";
 import { LinkButton } from "@/components/ui/Button";
 import { bookingTimeLabel } from "@/lib/bookings/status";
 import { SKILL_LABELS, pricePerPersonLabel } from "@/lib/open-play/display";
-import { listOpenPlay } from "@/lib/open-play/queries";
+import { getHomeSessions } from "@/lib/home/queries";
 import { CourtSurface } from "./CourtSurface";
 
 /** The next public session with spots left. */
 async function NextSession() {
-  await io();
-  const sessions = await listOpenPlay({}, { anonymous: true, limit: 1 }).catch(() => null);
+  const sessions = await getHomeSessions().catch(() => null);
   if (!sessions) return <p className="p-6 text-center">We couldn&apos;t load Open Play sessions. Refresh to try again.</p>;
   const [s] = sessions;
   if (!s) {
