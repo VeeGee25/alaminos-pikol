@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(41);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -122,8 +122,9 @@ select ok((pg_temp.last('a7000000-0000-0000-0000-000000000003', 'payment_rejecte
   'the player is told why');
 
 select pg_temp.act_as('a7000000-0000-0000-0000-000000000003');
-select lives_ok(format('select public.submit_payment_proof(%L, %L, %L)', (select a from ids), '9999999999999', (select a from ids)::text || '/proof.png'),
-  'the player can send proof again');
+select lives_ok(format('select public.submit_payment_proof(%L, %L, %L, %L)', (select a from ids), '', (select a from ids)::text || '/proof.png', ' 2 waters, ₱40 '),
+  'the player can send proof again, with a note');
+select is((pg_temp.pay((select a from ids))).payment_player_note, '2 waters, ₱40', 'the note is stored trimmed');
 select is((pg_temp.pay((select a from ids))).payment_note, null, 'resending clears the owner''s note');
 
 select pg_temp.act_as('a7000000-0000-0000-0000-000000000001');

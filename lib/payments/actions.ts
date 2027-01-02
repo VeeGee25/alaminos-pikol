@@ -48,6 +48,7 @@ export async function submitPaymentProof(_prev: FormState, fd: FormData): Promis
   const values = {
     id: String(fd.get("id") ?? ""),
     proof_path: String(fd.get("proof_path") ?? ""),
+    note: String(fd.get("note") ?? ""),
   };
   const session = await getSessionProfile();
   if (!session) redirect(`/login?next=${encodeURIComponent(`/bookings/${values.id}`)}`);
@@ -66,6 +67,7 @@ export async function submitPaymentProof(_prev: FormState, fd: FormData): Promis
     // No longer collected. The database function keeps the argument and ignores it.
     p_reference: "",
     p_proof_path: parsed.data.proof_path,
+    p_note: parsed.data.note,
   });
   if (error) {
     // The upload form goes away once the booking stops awaiting proof, so report that on the page.

@@ -73,6 +73,7 @@ export const ownerHostSchema = z.object({
 export const proofSchema = z.object({
   id: z.guid(),
   proof_path: z.string().min(1, "Upload a screenshot of your payment.").max(300),
+  note: z.string().trim().max(300, "Keep the note under 300 characters."),
 });
 
 export const rejectSchema = z.object({

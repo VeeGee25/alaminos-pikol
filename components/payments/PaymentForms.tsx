@@ -25,7 +25,7 @@ function useFocusSwap(open: boolean, question: RefObject<HTMLElement | null>, tr
 }
 
 /** Player: upload a GCash screenshot and send it. */
-export function PaymentProofForm({ bookingId }: { bookingId: string }) {
+export function PaymentProofForm({ bookingId, note }: { bookingId: string; note?: string | null }) {
   const [result, action] = useActionState<FormState, FormData>(
     (prev, fd) => reachServer(() => submitPaymentProof(prev, fd), prev),
     {},
@@ -60,6 +60,17 @@ export function PaymentProofForm({ bookingId }: { bookingId: string }) {
         />
         <FormError message={state.fieldErrors?.proof_path?.[0]} />
       </div>
+
+      <TextareaField
+        id={`note-${bookingId}`}
+        name="note"
+        label="Note to the venue (optional)"
+        hint="For example, items you bought from the pantry and their total."
+        rows={2}
+        maxLength={300}
+        defaultValue={state.values?.note ?? note ?? ""}
+        errors={state.fieldErrors?.note}
+      />
 
       <SubmitButton pendingText="Sending…" disabled={!path}>
         Send payment proof
@@ -272,7 +283,7 @@ export function NoShowForm({
 }
 
 /** Player: swap proof the venue hasn't confirmed yet. */
-export function ReplaceProof({ bookingId }: { bookingId: string }) {
+export function ReplaceProof({ bookingId, note }: { bookingId: string; note?: string | null }) {
   const [open, setOpen] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -290,7 +301,7 @@ export function ReplaceProof({ bookingId }: { bookingId: string }) {
       <p ref={question} tabIndex={-1} className="font-medium">
         The new screenshot replaces the one you sent.
       </p>
-      <PaymentProofForm bookingId={bookingId} />
+      <PaymentProofForm bookingId={bookingId} note={note} />
       <Button variant="ghost" onClick={() => setOpen(false)}>
         Back
       </Button>

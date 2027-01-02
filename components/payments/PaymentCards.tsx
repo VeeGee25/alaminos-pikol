@@ -123,6 +123,7 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
             Reference: <span className="font-mono font-semibold">{booking.payment_reference}</span>
           </p>
         )}
+        <PlayerNote note={booking.payment_player_note} label="Your note" />
         {path && <ProofImage url={urls[path]} alt="Your payment screenshot" />}
         {venue.contact_number && (
           <LinkButton external href={`tel:${venue.contact_number}`} variant="secondary">
@@ -234,7 +235,7 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
               {venue.contact_number ? ` at ${formatPhMobile(venue.contact_number)}` : ""}, then upload your proof here.
             </Alert>
           )}
-          <PaymentProofForm bookingId={booking.id} />
+          <PaymentProofForm bookingId={booking.id} note={booking.payment_player_note} />
         </div>
       )}
 
@@ -250,9 +251,10 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
               Reference: <span className="font-mono font-semibold">{booking.payment_reference}</span>
             </p>
           )}
+          <PlayerNote note={booking.payment_player_note} label="Your note" />
           {booking.payment_proof_path && <ProofImage url={proofUrls[booking.payment_proof_path]} alt="Your payment screenshot" />}
           {/* Keyed so a replacement closes the form again. */}
-          <ReplaceProof key={booking.payment_submitted_at} bookingId={booking.id} />
+          <ReplaceProof key={booking.payment_submitted_at} bookingId={booking.id} note={booking.payment_player_note} />
         </div>
       )}
 
@@ -263,6 +265,16 @@ export async function PlayerPaymentCard({ booking, now }: { booking: PlayerBooki
         </p>
       )}
     </Card>
+  );
+}
+
+/** What the player wrote with their proof, such as pantry items. */
+function PlayerNote({ note, label }: { note: string | null; label: string }) {
+  if (!note) return null;
+  return (
+    <p className="whitespace-pre-line break-words">
+      {label}: <span className="font-semibold">{note}</span>
+    </p>
   );
 }
 
@@ -306,6 +318,7 @@ export async function OwnerPaymentPanel({
             Reference: <span className="font-mono font-semibold">{booking.payment_reference}</span>
           </p>
         )}
+        <PlayerNote note={booking.payment_player_note} label="Player's note" />
         {path && <ProofImage url={signed} alt="Player's payment screenshot" />}
       </div>
     );
@@ -349,6 +362,7 @@ export async function OwnerPaymentPanel({
                 <CopyButton value={booking.payment_reference} label="Copy" />
               </div>
             )}
+            <PlayerNote note={booking.payment_player_note} label="Player's note" />
             {hasProof && (
               <p className="text-muted">
                 {booking.payment_reference
