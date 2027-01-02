@@ -153,6 +153,7 @@ export function DeleteButton({
         disabled={off}
         aria-busy={pending || undefined}
         aria-haspopup="dialog"
+        aria-label={rest["aria-label"]}
         onClick={() => dialog.current?.showModal()}
       >
         {pending ? (pendingText ?? "Please wait…") : children}

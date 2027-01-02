@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
@@ -10,6 +10,7 @@ import type { FormState } from "@/lib/auth/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPlaceholderEmail, placeholderEmail } from "@/lib/claims/placeholder";
 import { issueClaim } from "@/lib/claims/server";
+import { viewQuery } from "@/lib/reports/inbox";
 import { requestOrigin } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/slug";
@@ -111,10 +112,10 @@ async function deleteReportsBy(supabase: Supabase, userId: string): Promise<void
 }
 
 /** Mark a problem report resolved, or open it again. */
-export async function setReportResolved(fd: FormData): Promise<void> {
+export async function setReportResolved(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireRole("admin", "/admin/problems");
   const id = z.guid().safeParse(str(fd, "id"));
-  if (!id.success) return;
+  if (!id.success) return { error: "Report not found." };
   const resolve = str(fd, "resolved") === "true";
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -122,9 +123,13 @@ export async function setReportResolved(fd: FormData): Promise<void> {
     .update({ resolved_at: resolve ? new Date().toISOString() : null })
     .eq("id", id.data)
     .select("id");
-  // The card leaves this tab either way, so the page says what happened.
-  const done = error || !data?.length ? "failed" : resolve ? "resolved" : "reopened";
-  redirect(`/admin/problems?${new URLSearchParams({ ...(!resolve && { filter: "resolved" }), done, report: id.data })}`);
+  if (error) return { error: dbMessage(error) };
+  if (!data.length) return { error: "That report no longer exists. Refresh to update the list." };
+  // Back to the list they were on, with an Undo.
+  const query = viewQuery(str(fd, "view"));
+  query.set("done", resolve ? "resolved" : "reopened");
+  query.set("report", id.data);
+  redirect(`/admin/problems?${query}`, RedirectType.replace);
 }
 
 /** Delete a problem report and its screenshot for good. */
@@ -133,11 +138,22 @@ export async function deleteReport(_prev: FormState, fd: FormData): Promise<Form
   const id = z.guid().safeParse(str(fd, "id"));
   if (!id.success) return { error: "Report not found." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("problem_reports").delete().eq("id", id.data).select("screenshot_path");
+  const { data: report, error: readError } = await supabase
+    .from("problem_reports")
+    .select("screenshot_path")
+    .eq("id", id.data)
+    .maybeSingle();
+  if (readError) return { error: dbMessage(readError) };
+  const query = viewQuery(str(fd, "view"));
+  // The screenshot goes first: once the row is gone, nothing would find the file.
+  if (report?.screenshot_path) {
+    const { error } = await supabase.storage.from(BUCKETS.problemScreenshots).remove([report.screenshot_path]);
+    if (error) return { error: "Couldn't delete the screenshot, so the report was kept. Please try again." };
+  }
+  const { data, error } = await supabase.from("problem_reports").delete().eq("id", id.data).select("id");
   if (error) return { error: dbMessage(error) };
-  const paths = data.flatMap((r) => r.screenshot_path ?? []);
-  if (paths.length) await supabase.storage.from(BUCKETS.problemScreenshots).remove(paths);
-  redirect("/admin/problems?done=deleted");
+  query.set("done", data.length ? "deleted" : "gone");
+  redirect(`/admin/problems?${query}`, RedirectType.replace);
 }
 
 /**

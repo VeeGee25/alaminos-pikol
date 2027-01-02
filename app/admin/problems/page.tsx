@@ -1,107 +1,99 @@
 import type { Metadata } from "next";
 import { after } from "next/server";
 import { Suspense } from "react";
+import { EmptyList } from "@/components/admin/EmptyList";
+import { HoldNewReports } from "@/components/admin/HoldNewReports";
+import { ListToolbar } from "@/components/admin/ListToolbar";
+import { ReportCard } from "@/components/admin/ReportCard";
+import { ReportToast } from "@/components/admin/ReportToast";
 import { PageSkeleton } from "@/components/auth/RoleGate";
 import { LinkTabs } from "@/components/booking/BookingBits";
 import { PageHeader } from "@/components/owner/PageHeader";
-import { DeleteReportForm } from "@/components/reports/DeleteReportForm";
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { SubmitButton } from "@/components/ui/SubmitButton";
-import { setReportResolved } from "@/lib/admin/actions";
 import { requireRole } from "@/lib/auth/guards";
+import { KIND_LABELS, parseKind, viewQuery } from "@/lib/reports/inbox";
 import { purgeOldScreenshots, SCREENSHOT_DAYS } from "@/lib/reports/purge";
-import { getProblemReports } from "@/lib/reports/queries";
-import { formatManila } from "@/lib/time";
+import { getProblemReports, REPORTS_PAGE_SIZE, REPORTS_READ_LIMIT } from "@/lib/reports/queries";
 
 export const metadata: Metadata = { title: "Problems · Admin" };
+
+function one(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
 
 async function ProblemsContent({ searchParams }: PageProps<"/admin/problems">) {
   await requireRole("admin", "/admin/problems");
   after(purgeOldScreenshots);
-  const { filter, done, report } = await searchParams;
-  const resolved = filter === "resolved";
-  const reports = await getProblemReports(resolved);
+  const sp = await searchParams;
+  const resolved = one(sp.filter) === "resolved";
+  const kind = parseKind(one(sp.kind));
+  const q = one(sp.q).trim().slice(0, 100);
+  const now = new Date();
+  const { reports, page, total, openCount, resolvedCount, capped } = await getProblemReports({
+    resolved,
+    kind,
+    q,
+    page: Math.max(1, Number.parseInt(one(sp.page), 10) || 1),
+  });
+  const params = { filter: resolved ? "resolved" : "", kind: kind ?? "", q };
+  const view = viewQuery(new URLSearchParams({ ...params, page: page > 1 ? String(page) : "" }).toString()).toString();
+  const filtered = Boolean(kind || q);
 
   return (
-    <div className="space-y-5">
+    <div className="max-w-3xl space-y-5">
       <PageHeader
         title="Problems"
-        description={`What people reported. Screenshots are deleted after ${SCREENSHOT_DAYS} days.`}
+        description={`Problem reports, questions and requests people sent. Screenshots are deleted after ${SCREENSHOT_DAYS} days.`}
       />
       <LinkTabs
         variant="underline"
         label="Filter reports"
         items={[
-          { href: "/admin/problems", label: "New", icon: "bell", active: !resolved },
-          { href: "/admin/problems?filter=resolved", label: "Resolved", icon: "check", active: resolved },
+          { href: "/admin/problems", label: "Open", icon: "bell", active: !resolved, count: openCount || undefined },
+          { href: "/admin/problems?filter=resolved", label: "Resolved", icon: "check", active: resolved, count: resolvedCount || undefined },
         ]}
       />
 
-      {done === "failed" && <Alert tone="error">That didn&apos;t save. Please try again.</Alert>}
-      {done === "deleted" && <Alert tone="success">Report deleted.</Alert>}
-      {(done === "resolved" || done === "reopened") && typeof report === "string" && (
-        <Alert tone="success">
-          <form action={setReportResolved} className="flex flex-wrap items-center gap-3">
-            {done === "resolved" ? "Marked resolved." : "Reopened."}
-            <input type="hidden" name="id" value={report} />
-            <input type="hidden" name="resolved" value={done === "resolved" ? "false" : "true"} />
-            <SubmitButton variant="secondary" pendingText="Undoing…">
-              Undo
-            </SubmitButton>
-          </form>
-        </Alert>
+      {((resolved ? resolvedCount : openCount) > 0 || filtered) && (
+        <ListToolbar
+          path="/admin/problems"
+          params={params}
+          filters={[
+            {
+              name: "kind",
+              label: "Type",
+              icon: "chat",
+              none: "",
+              options: [["", "All types"], ...Object.entries(KIND_LABELS)],
+            },
+          ]}
+          searchLabel="Search reports"
+          placeholder="Name, words or page"
+          page={page}
+          pageSize={REPORTS_PAGE_SIZE}
+          total={total}
+          noun={["report", "reports"]}
+        />
       )}
-      {reports.length >= 100 && <p className="text-sm text-muted">Showing the newest 100 reports.</p>}
+      {capped && <p className="text-sm text-muted">Searching the newest {REPORTS_READ_LIMIT} reports only.</p>}
 
       {reports.length === 0 ? (
-        <Card className="text-center text-sm text-muted">{resolved ? "Nothing resolved yet." : "No new reports."}</Card>
+        <EmptyList
+          text={filtered ? "No reports match this search and type." : resolved ? "Nothing resolved yet." : "You're all caught up."}
+          clearHref={filtered ? (resolved ? "/admin/problems?filter=resolved" : "/admin/problems") : undefined}
+        />
       ) : (
-        <ul className="space-y-3">
-          {reports.map((r) => (
-            <li key={r.id}>
-              <Card className="space-y-3">
-                <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
-                  <span>
-                    <strong className="text-text">
-                      {r.reporter?.full_name ?? (r.user_id ? "Unnamed user" : "Visitor, not signed in")}
-                    </strong>{" "}
-                    on {r.page_path}
-                  </span>
-                  <time dateTime={r.created_at}>{formatManila(r.created_at, "MMM d, h:mm a")}</time>
-                </div>
-                <p className="whitespace-pre-wrap break-words text-sm">{r.description}</p>
-                {r.screenshotUrl && (
-                  <a href={r.screenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-block">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                    <img src={r.screenshotUrl} alt="Screenshot of the problem" className="max-h-48 rounded-lg border border-border" />
-                  </a>
-                )}
-                {r.diagnostics && (
-                  <details className="text-xs text-muted">
-                    <summary className="cursor-pointer py-1 font-medium">
-                      Diagnostics ({r.diagnostics.errors.length} errors)
-                    </summary>
-                    <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all">
-                      {JSON.stringify({ appVersion: r.app_version, ...r.diagnostics }, null, 2)}
-                    </pre>
-                  </details>
-                )}
-                <div className="flex flex-wrap items-start gap-2">
-                  <form action={setReportResolved}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <input type="hidden" name="resolved" value={resolved ? "false" : "true"} />
-                    <SubmitButton variant="secondary" pendingText="Saving…">
-                      {resolved ? "Reopen" : "Mark resolved"}
-                    </SubmitButton>
-                  </form>
-                  <DeleteReportForm id={r.id} />
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <HoldNewReports
+          key={view}
+          loadedAt={now.toISOString()}
+          items={reports.map((r) => ({
+            id: r.id,
+            createdAt: r.created_at,
+            node: <ReportCard report={r} resolved={resolved} view={view} now={now} />,
+          }))}
+        />
       )}
+
+      <ReportToast done={one(sp.done) || undefined} report={one(sp.report) || undefined} view={view} />
     </div>
   );
 }

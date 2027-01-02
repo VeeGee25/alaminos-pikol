@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyList } from "@/components/admin/EmptyList";
+import { ScrollToHash } from "@/components/ui/ScrollToHash";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminReviews } from "@/lib/reviews/queries";
 import { formatManila } from "@/lib/time";
@@ -54,8 +55,9 @@ async function AdminReviewsContent({ searchParams }: PageProps<"/admin/reviews">
         />
       ) : (
         <ul className="space-y-3">
+          <ScrollToHash />
           {reviews.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} id={`review-${r.id}`} className="scroll-mt-20 rounded-card target:ring-2 target:ring-primary">
               <Card className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                   <Link href={`/venues/${r.venue.slug}`} className="font-medium text-primary hover:underline">

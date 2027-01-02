@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { isActivePath } from "@/components/layout/ActiveLink";
 import { Icon } from "@/components/layout/Icon";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,18 @@ import type { NavItem } from "./DashboardNav";
 const tab = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium";
 
 /** Phone navigation for the dashboards: the four daily pages, and the rest under More. */
-export function OwnerTabBar({ label, main, more }: { label: string; main: NavItem[]; more: NavItem[] }) {
+export function OwnerTabBar({
+  label,
+  main,
+  more,
+  moreBadge,
+}: {
+  label: string;
+  main: NavItem[];
+  more: NavItem[];
+  /** Shown on More, so something waiting inside it isn't hidden. */
+  moreBadge?: ReactNode;
+}) {
   const pathname = usePathname();
   const pending = usePendingCount();
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -83,8 +94,9 @@ export function OwnerTabBar({ label, main, more }: { label: string; main: NavIte
             onClick={() => setOpenOn(open ? null : pathname)}
             className={cn(tab, moreActive || open ? "text-primary" : "text-muted")}
           >
-            <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", moreActive && "bg-primary-light")}>
+            <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", moreActive && "bg-primary-light")}>
               <Icon name="dotsHorizontal" />
+              {moreBadge && <span className="absolute -top-1 right-0">{moreBadge}</span>}
             </span>
             More
           </button>

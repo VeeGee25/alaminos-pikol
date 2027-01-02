@@ -54,6 +54,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             label="Admin"
             main={[DASHBOARD, { ...OWNERS, label: "Owners" }, BOOKINGS, USERS]}
             more={[VENUES, REVIEWS, PROBLEMS, REPORTS, SETTINGS]}
+            moreBadge={count("problems")}
           />
         </Suspense>
       }

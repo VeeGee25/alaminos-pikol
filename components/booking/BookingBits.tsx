@@ -68,7 +68,7 @@ export function LinkTabs({
                 variant === "pill"
                   ? cn("rounded-full", t.active ? "bg-text text-surface" : "bg-surface text-muted ring-1 ring-border hover:text-text")
                   : cn(
-                      "min-w-11 justify-center rounded-xl border-b-2 max-sm:gap-1.5 max-sm:px-2",
+                      "min-w-11 justify-center rounded-t-xl border-b-2 max-sm:gap-1.5 max-sm:px-2",
                       t.active
                         ? "border-primary bg-primary-light text-primary"
                         : "border-transparent text-muted hover:bg-primary-light hover:text-text",
