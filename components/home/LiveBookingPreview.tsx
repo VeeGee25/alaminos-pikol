@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CourtPicker } from "@/components/home/CourtPicker";
 import { Icon } from "@/components/layout/Icon";
 import { LinkButton } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Select";
 import { hoursLabel } from "@/lib/bookings/status";
 import {
   isSelected,
@@ -78,7 +78,6 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
       io.disconnect();
     };
   }, [importKey]);
-  const pickerId = useId();
   // The hour that Tab lands on; arrow keys move from there.
   const [focusAt, setFocusAt] = useState(0);
 
@@ -173,14 +172,6 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
         )} · ${hoursLabel(sel.count)}`
       : null;
 
-  // Venues in order, each with its courts, for the picker.
-  const groups = courts.reduce<Array<{ venue: string; items: typeof courts }>>((acc, c) => {
-    const last = acc[acc.length - 1];
-    if (last && last.venue === c.venueName) last.items.push(c);
-    else acc.push({ venue: c.venueName, items: [c] });
-    return acc;
-  }, []);
-
   return (
     <section
       ref={sectionRef}
@@ -191,30 +182,16 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-leaf/40 blur-3xl" />
       <div className="relative">
         <div className="on-light min-w-0">
-          <label htmlFor={pickerId} className="text-xs font-semibold uppercase tracking-wide text-white">
-            Venue and court
-          </label>
-          <Select
-            id={pickerId}
+          <CourtPicker
+            courts={courts}
             value={courtId}
-            onChange={(e) => {
-              setCourtId(e.target.value);
+            onChange={(id) => {
+              setCourtId(id);
               setSelection(null);
               setRestarted(false);
               setShowAll(false);
             }}
-            className="mt-1 border-transparent font-semibold text-text"
-          >
-            {groups.map((g) => (
-              <optgroup key={g.venue} label={g.venue}>
-                {g.items.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.venueName} · {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
+          />
         </div>
       <p className="mt-1.5 text-xs text-white/90">
         <Link href={`/venues/${court.venueSlug}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
