@@ -73,8 +73,17 @@ export function ProblemReporter() {
   const [sending, startSending] = useTransition();
   const [ask, setAsk] = useState(false);
   const contactId = useId();
+  /** The receipt, shown once the dialog has closed. */
+  const [receipt, setReceipt] = useState<{ text: string; warning?: string } | null>(null);
 
   useShakeToReport();
+
+  // A warning is longer and matters more, so it stays up longer.
+  useEffect(() => {
+    if (!receipt) return;
+    const timer = setTimeout(() => setReceipt(null), receipt.warning ? 8000 : 4000);
+    return () => clearTimeout(timer);
+  }, [receipt]);
 
   // Free the preview's memory when it's replaced.
   useEffect(() => () => {
@@ -95,6 +104,7 @@ export function ProblemReporter() {
       setShot(null);
       setShotError("");
       setResult({});
+      setReceipt(null);
       setCapturing(!asking);
       // The dialog is left out of the picture, so it can open straight away.
       if (!asking) {
@@ -131,8 +141,10 @@ export function ProblemReporter() {
     startSending(async () => {
       try {
         const next = await submitProblemReport(form);
-        setResult(next);
-        if (next.sent) setDescription("");
+        if (!next.sent) return setResult(next);
+        setDescription("");
+        dialog.current?.close();
+        setReceipt({ text: ask ? "Thanks! Your question was sent." : "Thanks! Your report was sent.", warning: next.warning });
       } catch {
         setResult({ error: "Couldn't send your report. Check your connection and try again." });
       }
@@ -140,36 +152,28 @@ export function ProblemReporter() {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      data-report-ui=""
-      aria-labelledby={titleId}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40"
-    >
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id={titleId} className="text-lg font-bold">
-            {ask ? "Ask the admin" : "Report a problem"}
-          </h2>
-          <button
-            type="button"
-            aria-label="Close"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl hover:bg-primary-light"
-            onClick={() => dialog.current?.close()}
-          >
-            <Icon name="x" />
-          </button>
-        </div>
+    <>
+      <dialog
+        ref={dialog}
+        data-report-ui=""
+        aria-labelledby={titleId}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-border bg-surface p-5 text-text shadow-lg backdrop:bg-text/40"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id={titleId} className="text-lg font-bold">
+              {ask ? "Ask the admin" : "Report a problem"}
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl hover:bg-primary-light"
+              onClick={() => dialog.current?.close()}
+            >
+              <Icon name="x" />
+            </button>
+          </div>
 
-        {result.sent ? (
-          <>
-            <Alert tone="success">{ask ? "Thanks! Your question was sent." : "Thanks! Your report was sent."}</Alert>
-            {result.warning && <Alert tone="warning">{result.warning}</Alert>}
-            <Button fullWidth onClick={() => dialog.current?.close()}>
-              Done
-            </Button>
-          </>
-        ) : (
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -255,8 +259,14 @@ export function ProblemReporter() {
               {sending ? "Sending…" : ask ? "Send question" : "Send report"}
             </Button>
           </form>
-        )}
-      </div>
-    </dialog>
+        </div>
+      </dialog>
+      {receipt && (
+        <div data-report-ui="" className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md space-y-2 md:bottom-6">
+          <Alert tone="success" className="shadow-lg">{receipt.text}</Alert>
+          {receipt.warning && <Alert tone="warning" className="shadow-lg">{receipt.warning}</Alert>}
+        </div>
+      )}
+    </>
   );
 }
