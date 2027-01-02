@@ -713,7 +713,7 @@ export function CourtCalendar(props: CourtCalendarProps) {
 
       {/* Selection bar: sticky above the mobile tab bar */}
       {(sel || message) && (
-        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 md:bottom-4">
+        <div className="sticky bottom-[calc(4rem+var(--tab-inset))] z-20 md:bottom-4">
           <div className="space-y-2 rounded-card border border-primary/30 bg-surface p-3 shadow-lg">
             {message && (
               <p className="flex items-start gap-2 rounded-xl bg-pending-soft px-3 py-2 text-sm text-pending">

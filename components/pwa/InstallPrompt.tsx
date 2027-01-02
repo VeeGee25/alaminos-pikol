@@ -99,7 +99,7 @@ export function InstallPrompt() {
   return (
     <aside
       aria-label="Add to Home Screen"
-      className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-card border border-border bg-surface p-4 shadow-lg md:bottom-4"
+      className="fixed inset-x-3 bottom-[calc(4.25rem+var(--tab-inset))] z-50 mx-auto max-w-md rounded-card border border-border bg-surface p-4 shadow-lg md:bottom-4"
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small static icon */}

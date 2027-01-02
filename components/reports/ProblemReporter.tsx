@@ -262,7 +262,7 @@ export function ProblemReporter() {
         </div>
       </dialog>
       {receipt && (
-        <div data-report-ui="" className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md space-y-2 md:bottom-6">
+        <div data-report-ui="" className="fixed inset-x-3 bottom-[calc(5rem+var(--tab-inset))] z-50 mx-auto max-w-md space-y-2 md:bottom-6">
           <Alert tone="success" className="shadow-lg">{receipt.text}</Alert>
           {receipt.warning && <Alert tone="warning" className="shadow-lg">{receipt.warning}</Alert>}
         </div>

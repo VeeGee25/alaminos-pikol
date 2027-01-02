@@ -39,7 +39,7 @@ export function OwnerTabBar({
   }, [open]);
 
   return (
-    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[var(--tab-inset)] lg:hidden">
       {open && (
         <>
           <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setOpenOn(null)} className="fixed inset-0 -z-10 bg-text/30" />

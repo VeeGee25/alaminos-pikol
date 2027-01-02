@@ -357,7 +357,7 @@ export function LiveBookingPreview({ data }: { data: FeaturedCourts }) {
       <div
         className={cn(
           "mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-4",
-          sel && "sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-2 rounded-xl border bg-primary-deep p-3 shadow-xl md:bottom-4",
+          sel && "sticky bottom-[calc(4rem+var(--tab-inset))] z-10 -mx-2 rounded-xl border bg-primary-deep p-3 shadow-xl md:bottom-4",
         )}
       >
         <div aria-live="polite" className="min-w-0">

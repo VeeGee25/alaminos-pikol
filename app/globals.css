@@ -60,6 +60,13 @@ body:has(.dashboard-shell) .site-chrome {
   --color-field: #858d88;
 }
 
+/* The room left under a bottom tab bar. An iPhone's full home-indicator inset
+   (34px) looks empty below the labels; this much still clears the indicator.
+   Sheets and dialogs keep the full inset. */
+:root {
+  --tab-inset: max(0px, env(safe-area-inset-bottom) - 0.875rem);
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

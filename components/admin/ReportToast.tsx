@@ -40,7 +40,7 @@ export function ReportToast({ done, report, view }: { done?: string; report?: st
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md lg:bottom-6"
+      className="pointer-events-none fixed inset-x-3 bottom-[calc(5rem+var(--tab-inset))] z-30 mx-auto max-w-md lg:bottom-6"
     >
       {flag && <DropQueryParams key={flag} names={["done", "report"]} />}
       {shown && (

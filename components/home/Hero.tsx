@@ -6,7 +6,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="on-dark relative flex overflow-hidden bg-[#2b1a14] bg-[url(/images/hero/background-sm.webp)] bg-cover bg-center md:bg-[url(/images/hero/background.webp)] min-h-[calc(100svh-4rem-3.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100svh-4rem)] [[data-next-booking]~&]:min-h-[calc(100svh-4rem-3.5rem-5.625rem-env(safe-area-inset-bottom))] md:[[data-next-booking]~&]:min-h-[calc(100svh-4rem-5.625rem)]"
+      className="on-dark relative flex overflow-hidden bg-[#2b1a14] bg-[url(/images/hero/background-sm.webp)] bg-cover bg-center md:bg-[url(/images/hero/background.webp)] min-h-[calc(100svh-4rem-3.5rem-var(--tab-inset))] md:min-h-[calc(100svh-4rem)] [[data-next-booking]~&]:min-h-[calc(100svh-4rem-3.5rem-5.625rem-var(--tab-inset))] md:[[data-next-booking]~&]:min-h-[calc(100svh-4rem-5.625rem)]"
     >
       {/*
         Scene fills the whole hero behind the copy at every size (the solid
