@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
 
 /** A screenshot that opens large on the page, so an installed app is never left. */
 export function ScreenshotPreview({ url, name }: { url: string; name: string }) {
@@ -34,13 +33,15 @@ export function ScreenshotPreview({ url, name }: { url: string; name: string }) 
       <dialog
         ref={dialog}
         aria-label={`Screenshot: ${name}`}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] space-y-3 rounded-card border border-border bg-surface p-3 text-text shadow-lg backdrop:bg-text/60 open:block"
+        // A tap on the picture or outside it closes the preview, as do Esc and the back gesture.
+        onClick={() => dialog.current?.close()}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] rounded-card border border-border bg-surface p-3 text-text shadow-lg backdrop:bg-text/60 open:block"
       >
-        <Button variant="secondary" fullWidth onClick={() => dialog.current?.close()}>
-          Close
-        </Button>
-        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-        <img src={src} alt="Screenshot of the problem" loading="lazy" className="mx-auto h-auto max-w-full rounded-lg" />
+        {/* A button, so keyboards and screen readers have a way to close too. */}
+        <button type="button" aria-label="Close screenshot" className="block w-full cursor-zoom-out rounded-lg">
+          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+          <img src={src} alt="Screenshot of the problem" loading="lazy" className="mx-auto h-auto max-w-full rounded-lg" />
+        </button>
       </dialog>
     </>
   );
